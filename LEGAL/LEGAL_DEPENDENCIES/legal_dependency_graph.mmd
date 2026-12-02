@@ -1,0 +1,64 @@
+flowchart LR
+    subgraph Ring1_Core["Ring 1: Core EU Schengen Normative Rules"]
+        C["C: Visa List (Reg 2018/1806)"]
+        B["B: Visa Code (Reg 810/2009)"]
+        A["A: Schengen Borders Code (Reg 2016/399 & 2024/1717)"]
+        D["D: CISA Arts. 18, 20, 21, 25"]
+    end
+
+    subgraph Ring1_IT["Ring 1: EU Large-Scale IT & Interoperability Systems"]
+        E["E: EES (Reg 2017/2226 & 2025/1534)"]
+        F["F: VIS (Reg 767/2008 & 2021/1134)"]
+        G["G: SIS (Regs 2018/1860, 1861, 1862)"]
+        H["H: ETIAS (Reg 2018/1240)"]
+        I["I: Interoperability CIR/MID/ESP (Regs 2019/817, 818)"]
+    end
+
+    subgraph Ring3_Cross["Ring 3: Cross-Regime EU Law"]
+        J["J: EU Free Movement (Dir 2004/38)"]
+        K["K: Long-Term Residents (Dir 2003/109)"]
+        L["L: Family Reunification (Dir 2003/86)"]
+        M["M: International Protection & 2024 Pact"]
+        N["N: Return Procedures (Dir 2008/115)"]
+        O["O: Residence & Migration Directives + Reg 1030/2002"]
+    end
+
+    subgraph Ring2_Nat["Ring 2: Member State Domestic Law (29 Schengen States)"]
+        P["P: National Statutes, Procedures, Appeals & N.SIS/NUI"]
+    end
+
+    C -->|Annex I visa req| B
+    C -->|Annex II ETIAS req| H
+    B -->|Art. 6.1.b condition| A
+    H -->|Travel auth condition| A
+    D -->|Art. 21 circulation & Art. 39 list| A
+    D -->|Art. 20.2 bilateral / Art. 2.3 exempt| E
+    A -->|Entry/exit records & Art. 12 presumption| E
+    B -->|Visa lifecycle data| F
+    O -->|Upgraded VIS D-visa & permits| F
+    F -->|EES-VIS direct sync| E
+    G -->|Art. 24 refusal alert| A
+    G -->|Arts. 27-30 & CISA Art. 25 consult| D
+    G -->|Visa refusal/revocation| B
+    G -->|Automated hit & revocation| H
+    N -->|Return & entry-ban alerts| G
+    E -->|Identity & biometrics| I
+    F -->|Identity & biometrics| I
+    H -->|Identity & screening| I
+    G -->|Alert & MID links| I
+    J -->|Overrides SBC Art. 6| A
+    J -->|Art. 2.3 EES exemption| E
+    J -->|Art. 26 elevated threat threshold| G
+    K -->|Intra-EU mobility & MS-1/MS-2 shift| D
+    L -->|Sponsor-derived permit dependency| O
+    M -->|Non-refoulement & non-entry fiction| A
+    M -->|Right to remain / linked return| N
+    M -->|Screening & Eurodac CIR/MID| I
+    O -->|Art. 2.3 exempt & Art. 35.6 erasure| E
+    O -->|Sectoral >90/180 mobility| D
+    O -->|Dir 2008/115 Art. 6.2 redirect| N
+    P -->|Renewal receipts & Art. 39 status| D
+    P -->|Effective dates, lapse & revocation| O
+    P -->|Appeal suspensive effect| N
+    P -->|DB update & erasure latency| E
+    P -->|Internal border controls & Art. 23a| A

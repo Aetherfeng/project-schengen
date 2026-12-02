@@ -1,0 +1,376 @@
+{
+  "schema_version": "1.0.0",
+  "project": "Project SCHENGEN — Stage 4 Phase 1",
+  "generated_date": "2026-12-02",
+  "description": "Typed normative, procedural, and data-flow dependency graph across EU Schengen acquis (Modules A-I), cross-regime EU migration/asylum/free-movement law (Modules J-O), and national law of all 29 Schengen participating states (Module P).",
+  "nodes": [
+    {"id": "A", "name": "Schengen Borders Code", "ring": 1, "primary_celex": ["32016R0399", "32024R1717"]},
+    {"id": "B", "name": "Visa Code", "ring": 1, "primary_celex": ["32009R0810", "32019R1155", "32023R2667"]},
+    {"id": "C", "name": "Visa List Regulation", "ring": 1, "primary_celex": ["32018R1806"]},
+    {"id": "D", "name": "CISA (Arts. 18, 20, 21, 25)", "ring": 1, "primary_celex": ["42000A0922(02)"]},
+    {"id": "E", "name": "Entry/Exit System (EES)", "ring": 1, "primary_celex": ["32017R2226", "32025R1534"]},
+    {"id": "F", "name": "Visa Information System (VIS)", "ring": 1, "primary_celex": ["32008R0767", "32021R1134"]},
+    {"id": "G", "name": "Schengen Information System (SIS)", "ring": 1, "primary_celex": ["32018R1861", "32018R1860", "32018R1862"]},
+    {"id": "H", "name": "ETIAS", "ring": 1, "primary_celex": ["32018R1240"]},
+    {"id": "I", "name": "Interoperability (CIR/MID/ESP/sBMS)", "ring": 1, "primary_celex": ["32019R0817", "32019R0818"]},
+    {"id": "J", "name": "EU Free Movement Law", "ring": 3, "primary_celex": ["32004L0038"]},
+    {"id": "K", "name": "Long-Term Residents", "ring": 3, "primary_celex": ["32003L0109"]},
+    {"id": "L", "name": "Family Reunification", "ring": 3, "primary_celex": ["32003L0086"]},
+    {"id": "M", "name": "International Protection & 2024 Pact", "ring": 3, "primary_celex": ["32024R1347", "32024R1348", "32024R1351", "32024R1356", "32024L1346"]},
+    {"id": "N", "name": "Return Procedures", "ring": 3, "primary_celex": ["32008L0115"]},
+    {"id": "O", "name": "EU Residence & Migration Directives", "ring": 3, "primary_celex": ["32024L1233", "32021L1883", "32016L0801", "32014L0066", "32014L0036", "32002R1030"]},
+    {"id": "P", "name": "National Law (29 Schengen States)", "ring": 2, "primary_celex": ["NATIONAL_STATUTES"]}
+  ],
+  "edges": [
+    {
+      "id": "E01",
+      "source": "C",
+      "target": "B",
+      "relation_type": "GOVERNS_APPLICABILITY",
+      "statutory_anchor": "Reg 2018/1806 Annex I -> Reg 810/2009 Art. 1",
+      "description": "Annex I nationality triggers short-stay visa requirement under Visa Code unless exempt by residence permit/D-visa or Art. 6 exception.",
+      "target_engines": ["A", "F"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E02",
+      "source": "C",
+      "target": "H",
+      "relation_type": "GOVERNS_APPLICABILITY",
+      "statutory_anchor": "Reg 2018/1806 Annex II -> Reg 2018/1240 Art. 2(1)",
+      "description": "Annex II visa-exempt nationality triggers ETIAS authorisation requirement unless exempt under ETIAS Art. 2(2).",
+      "target_engines": ["A", "E", "F"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E03",
+      "source": "B",
+      "target": "A",
+      "relation_type": "FULFILLS_ENTRY_CONDITION",
+      "statutory_anchor": "Reg 810/2009 Art. 30 & SBC Art. 6(1)(b)",
+      "description": "Valid visa satisfies SBC Art. 6(1)(b) but does not confer automatic right of entry; border check independently verifies all Art. 6 conditions.",
+      "target_engines": ["A", "C", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E04",
+      "source": "H",
+      "target": "A",
+      "relation_type": "FULFILLS_ENTRY_CONDITION",
+      "statutory_anchor": "Reg 2018/1240 Art. 36(6) & SBC Art. 6(1)(b)",
+      "description": "Valid ETIAS satisfies travel authorisation condition for visa-exempt TCNs without conferring automatic entry right.",
+      "target_engines": ["A", "B", "D"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E05",
+      "source": "D",
+      "target": "A",
+      "relation_type": "EXEMPTS_AND_GRANTS_MOBILITY",
+      "statutory_anchor": "CISA Art. 21(1)-(2a) & SBC Art. 6(1)(b), Art. 6(5)(a), Art. 39",
+      "description": "Valid MS residence permit or D-visa notified under SBC Art. 39 replaces short-stay visa and grants 90/180 circulation in other Schengen MSs plus transit right.",
+      "target_engines": ["A", "C", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E06",
+      "source": "D",
+      "target": "E",
+      "relation_type": "EXEMPTS_OR_MODIFIES_CALCULATION",
+      "statutory_anchor": "CISA Art. 20(2) & EES Reg Art. 2(3), Art. 60(2)",
+      "description": "Residence permits/D-visas exempt holder from EES; pre-Schengen bilateral visa-waiver agreements create stay extensions that automated EES 90/180 calculator may not natively encode.",
+      "target_engines": ["A", "B", "D", "F"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E07",
+      "source": "A",
+      "target": "E",
+      "relation_type": "FEEDS_DATABASE_AND_PRESUMPTION",
+      "statutory_anchor": "SBC Art. 12 & EES Reg Arts. 14-18",
+      "description": "External border entry/exit/refusal decisions write EES records; missing EES exit record triggers SBC Art. 12 rebuttable presumption of irregular stay.",
+      "target_engines": ["B", "D", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E08",
+      "source": "B",
+      "target": "F",
+      "relation_type": "FEEDS_DATABASE",
+      "statutory_anchor": "VIS Reg 767/2008 Arts. 9-14 & Visa Code Art. 34",
+      "description": "Visa application, issuance, refusal, extension, annulment, and revocation decisions update VIS.",
+      "target_engines": ["B", "D"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E09",
+      "source": "O",
+      "target": "F",
+      "relation_type": "FEEDS_DATABASE",
+      "statutory_anchor": "Reg 2021/1134 amending VIS Reg 767/2008 Chapter IIIb",
+      "description": "Upgraded VIS expands registration to long-stay visas (D) and national/EU residence permits, creating cross-border visibility of permit issuance and revocation.",
+      "target_engines": ["C", "D", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E10",
+      "source": "F",
+      "target": "E",
+      "relation_type": "SYNCHRONIZES_WITH",
+      "statutory_anchor": "EES Reg Art. 8 & VIS Reg Art. 18a",
+      "description": "Direct EES-VIS interoperability retrieves visa status and updates EES entry/exit records for visa holders.",
+      "target_engines": ["B", "D"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E11",
+      "source": "G",
+      "target": "A",
+      "relation_type": "BLOCKS_ENTRY_UNLESS_EXCEPTION",
+      "statutory_anchor": "Reg 2018/1861 Art. 24 & SBC Art. 6(1)(d), Art. 6(5)",
+      "description": "SIS refusal-of-entry alert mandates refusal at external borders unless Art. 6(5) transit/humanitarian exception or EU free movement override applies.",
+      "target_engines": ["A", "C", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E12",
+      "source": "G",
+      "target": "D",
+      "relation_type": "TRIGGERS_MANDATORY_CONSULTATION",
+      "statutory_anchor": "Reg 2018/1861 Arts. 27-30, Reg 2018/1860 Arts. 9-12 & CISA Art. 25",
+      "description": "Conflict between an active SIS alert by MS-B and an existing or pending residence permit/D-visa in MS-A triggers mandatory SIRENE bilateral consultation.",
+      "target_engines": ["A", "B", "C", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E13",
+      "source": "G",
+      "target": "B",
+      "relation_type": "BLOCKS_OR_REVOKES_AUTHORISATION",
+      "statutory_anchor": "Visa Code Arts. 32(1)(a)(v), 34 & Reg 2018/1861 Art. 24",
+      "description": "SIS refusal alert bars uniform visa issuance (except LTV Art. 25) and is grounds for revoking an existing visa.",
+      "target_engines": ["A", "C", "D"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E14",
+      "source": "G",
+      "target": "H",
+      "relation_type": "TRIGGERS_AUTOMATED_HIT_AND_REVOCATION",
+      "statutory_anchor": "Reg 2018/1240 Arts. 20, 41",
+      "description": "New SIS alert triggers automated ETIAS verification hit and revocation proceedings.",
+      "target_engines": ["B", "D", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E15",
+      "source": "N",
+      "target": "G",
+      "relation_type": "MANDATES_ALERT_ENTRY_AND_DELETION",
+      "statutory_anchor": "Dir 2008/115 Arts. 6, 11, 13 -> Reg 2018/1860 Arts. 3, 14 & Reg 2018/1861 Art. 24",
+      "description": "Return decisions mandate SIS return alerts; entry bans mandate SIS refusal alerts; confirmed exit, suspension, or lawful stay mandates immediate deletion.",
+      "target_engines": ["B", "C", "D", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E16",
+      "source": "E",
+      "target": "I",
+      "relation_type": "FEEDS_CIR_AND_MID",
+      "statutory_anchor": "Reg 2019/817 Arts. 17-29",
+      "description": "EES identity and biometric data populate CIR and undergo MID multiple-identity detection across EU databases.",
+      "target_engines": ["D", "E", "F"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E17",
+      "source": "F",
+      "target": "I",
+      "relation_type": "FEEDS_CIR_AND_MID",
+      "statutory_anchor": "Reg 2019/817 Arts. 17-29",
+      "description": "VIS identity/biometric files populate CIR/MID, linking short-stay visas (and upgraded D-visas/permits) to EES/ETIAS/SIS identities.",
+      "target_engines": ["D", "E", "F"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E18",
+      "source": "H",
+      "target": "I",
+      "relation_type": "FEEDS_CIR_AND_MID",
+      "statutory_anchor": "Reg 2019/817 Arts. 17-29",
+      "description": "ETIAS identity records populate CIR and trigger MID identity cross-checks upon passport or biographical changes.",
+      "target_engines": ["D", "E", "F"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E19",
+      "source": "G",
+      "target": "I",
+      "relation_type": "LINKED_VIA_MID_AND_ESP",
+      "statutory_anchor": "Reg 2019/817 & 2019/818 Arts. 6, 25-34",
+      "description": "SIS alerts are queried via ESP and linked through MID yellow/red/white/green identity links.",
+      "target_engines": ["D", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E20",
+      "source": "J",
+      "target": "A",
+      "relation_type": "OVERRIDES_GENERAL_TCN_RULES",
+      "statutory_anchor": "Dir 2004/38 Arts. 5, 27-28 & SBC Art. 3(a), Art. 8(2)",
+      "description": "EU free movement beneficiaries (including qualifying TCN family members) are governed by minimum checks and elevated public-policy thresholds rather than SBC Art. 6.",
+      "target_engines": ["A", "C", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E21",
+      "source": "J",
+      "target": "E",
+      "relation_type": "EXEMPTS_FROM_SYSTEM",
+      "statutory_anchor": "EES Reg Art. 2(3)(a)-(b) & Dir 2004/38 Arts. 10, 20",
+      "description": "TCN family members holding Art. 10/20 residence cards are exempt from EES registration and 90/180 calculation; declaratory status without card creates edge cases.",
+      "target_engines": ["A", "D", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E22",
+      "source": "J",
+      "target": "G",
+      "relation_type": "RAISES_THRESHOLD_AND_REQUIRES_VERIFICATION",
+      "statutory_anchor": "Reg 2018/1861 Art. 26 & CJEU C-503/03 Commission v Spain",
+      "description": "Pre-existing SIS Art. 24 alert cannot automatically bar an EU citizen's TCN family member without verifying genuine, present, sufficiently serious threat.",
+      "target_engines": ["A", "C", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E23",
+      "source": "K",
+      "target": "D",
+      "relation_type": "EXTENDS_MOBILITY_AND_RESIDENCE_RIGHTS",
+      "statutory_anchor": "Dir 2003/109 Arts. 9, 14-23 & CISA Art. 21",
+      "description": "EU Long-Term Resident permit confers Schengen short-stay mobility and right to reside >3 months in MS-2; acquiring LTR in MS-2 extinguishes LTR in MS-1.",
+      "target_engines": ["B", "C", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E24",
+      "source": "L",
+      "target": "O",
+      "relation_type": "DERIVED_STATUS_DEPENDENCY",
+      "statutory_anchor": "Dir 2003/86 Arts. 13, 15, 16",
+      "description": "Family member residence permit depends on sponsor's underlying permit until Art. 15 autonomous permit is acquired; sponsor revocation cascades to family members.",
+      "target_engines": ["B", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E25",
+      "source": "M",
+      "target": "A",
+      "relation_type": "OVERRIDES_REFUSAL_AND_CREATES_NON_ENTRY_FICTION",
+      "statutory_anchor": "SBC Art. 3(b), Reg 2024/1348 Arts. 10, 43, Reg 2024/1356 Art. 6",
+      "description": "Non-refoulement and asylum application override ordinary border refusal, while Screening and Asylum Border Procedure establish a legal fiction of non-entry.",
+      "target_engines": ["A", "B", "D"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E26",
+      "source": "M",
+      "target": "N",
+      "relation_type": "SUSPENDS_OR_LINKS_RETURN",
+      "statutory_anchor": "Reg 2024/1348 Arts. 10, 37, 68 & Dir 2008/115 Art. 5",
+      "description": "Right to remain during asylum examination/appeal suspends return enforcement; rejection under 2024 Pact triggers linked return decision.",
+      "target_engines": ["A", "B", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E27",
+      "source": "M",
+      "target": "I",
+      "relation_type": "FEEDS_EURODAC_CIR_MID",
+      "statutory_anchor": "Reg 2024/1356 & Reg 2019/818",
+      "description": "Screening and asylum procedures query ESP/CIR/MID and update Eurodac identity links cross-referenced against border/visa systems.",
+      "target_engines": ["D", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E28",
+      "source": "O",
+      "target": "E",
+      "relation_type": "EXEMPTS_AND_MANDATES_ERASURE",
+      "statutory_anchor": "EES Reg Art. 2(3)(c)-(d), Art. 35(6) & Reg 1030/2002",
+      "description": "Grant of a uniform-format residence permit or D-visa exempts TCN from EES and mandates erasure of prior EES individual file without delay.",
+      "target_engines": ["B", "D", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E29",
+      "source": "O",
+      "target": "D",
+      "relation_type": "CONFERRED_INTRA_EU_MOBILITY_BEYOND_90_180",
+      "statutory_anchor": "Dir 2021/1883 Arts. 20-21, Dir 2016/801 Arts. 27-31, Dir 2014/66 Arts. 20-22",
+      "description": "Sectoral EU directives confer notification-based intra-EU mobility (up to 180/360 or 360 days) exceeding standard CISA Art. 21 90/180 cap.",
+      "target_engines": ["A", "C", "E", "F"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E30",
+      "source": "O",
+      "target": "N",
+      "relation_type": "BARS_RETURN_TO_THIRD_COUNTRY_TRIGGERS_ART6_2",
+      "statutory_anchor": "Dir 2008/115 Art. 6(2) & Art. 6(5)",
+      "description": "Valid residence permit in MS-2 requires MS-1 to direct TCN to return to MS-2 rather than issuing a third-country return decision (unless public policy/security threat).",
+      "target_engines": ["A", "C", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    },
+    {
+      "id": "E31",
+      "source": "P",
+      "target": "D",
+      "relation_type": "DEFINES_PENDING_RENEWAL_AND_SBC_ART39_DOCUMENTS",
+      "statutory_anchor": "SBC Art. 2(16), Art. 39 & National Immigration Statutes",
+      "description": "Domestic law defines whether a renewal receipt confers lawful stay, whether it is notified under SBC Art. 39, and whether it allows re-entry/circulation.",
+      "target_engines": ["B", "C", "E", "F"],
+      "authority_status": "CANDIDATE_NATIONAL_LAW_AUDIT_REQUIRED"
+    },
+    {
+      "id": "E32",
+      "source": "P",
+      "target": "O",
+      "relation_type": "TRANSPOSES_AND_SETS_PROCEDURAL_TIMING",
+      "statutory_anchor": "National Administrative Procedure & Immigration Codes",
+      "description": "Domestic law governs permit revocation effective time (adoption vs service), lapse upon absence, and automatic vs discretionary appeal suspensive effect.",
+      "target_engines": ["B", "C", "E"],
+      "authority_status": "CANDIDATE_NATIONAL_LAW_AUDIT_REQUIRED"
+    },
+    {
+      "id": "E33",
+      "source": "P",
+      "target": "N",
+      "relation_type": "GOVERNS_APPEAL_SUSPENSIVE_EFFECT",
+      "statutory_anchor": "Dir 2008/115 Art. 13 & National Judicial Procedure Codes",
+      "description": "National procedural law determines whether appealing a return decision/entry ban automatically suspends enforcement and triggers SIS alert withdrawal.",
+      "target_engines": ["B", "C", "D", "E"],
+      "authority_status": "CANDIDATE_NATIONAL_LAW_AUDIT_REQUIRED"
+    },
+    {
+      "id": "E34",
+      "source": "P",
+      "target": "E",
+      "relation_type": "CONTROLS_DB_ENTRY_AND_ERASURE_LATENCY",
+      "statutory_anchor": "National EES/NUI/VIS/N.SIS Operating Procedures",
+      "description": "National institutional splits (e.g., municipal/prefectural immigration office vs national border police) create measurable latency between legal status change and EES/VIS/SIS update.",
+      "target_engines": ["B", "C", "D", "E", "F"],
+      "authority_status": "CANDIDATE_NATIONAL_LAW_AUDIT_REQUIRED"
+    },
+    {
+      "id": "E35",
+      "source": "P",
+      "target": "A",
+      "relation_type": "INTERNAL_BORDER_CONTROLS_AND_BILATERAL_TRANSFERS",
+      "statutory_anchor": "SBC Arts. 23a, 25-35 (as amended by Reg 2024/1717) & Bilateral Readmission Agreements",
+      "description": "Member State activation of internal border controls or Art. 23a police transfer procedures reshapes de facto mobility of TCNs holding pending national documents.",
+      "target_engines": ["A", "C", "E"],
+      "authority_status": "AUTHORITATIVE_EURLEX_VERIFIED"
+    }
+  ]
+}
