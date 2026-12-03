@@ -121,7 +121,9 @@ class EventTimestamps:
             and self.t_execution >= self.t_decision
         ):
             return False
-        if self.t_application is not None and self.t_application > self.t_decision:
+        if self.t_application is not None and (
+            self.t_application > self.t_decision or self.t_application > self.t_execution
+        ):
             return False
         if self.t_pre_boarding_check is not None and self.t_pre_boarding_check > self.t_execution:
             return False
@@ -150,7 +152,22 @@ class EventTimestamps:
                 False,
                 f"Non-monotonic clock: t_execution ({self.t_execution}) < current_clock ({current_clock})",
             )
+        if self.t_pre_boarding_check is not None and self.t_pre_boarding_check < current_clock:
+            return (
+                False,
+                f"Non-monotonic pre-boarding clock: t_pre_boarding_check ({self.t_pre_boarding_check}) < current_clock ({current_clock})",
+            )
         return True, "OK"
+
+    def is_post_cutover(self, at_tick: Optional[int] = None) -> bool:
+        """
+        Return True when no progressive cutover is specified (`t_cutover is None`)
+        or the evaluation tick is at/after `t_cutover`.
+        """
+        if self.t_cutover is None:
+            return True
+        tick = self.t_execution if at_tick is None else at_tick
+        return tick >= self.t_cutover
 
     def detect_temporal_windows(self) -> Dict[str, bool]:
         """Classify key temporal anomaly windows defined in Stage 4 design."""

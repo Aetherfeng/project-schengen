@@ -121,25 +121,56 @@
 
 ---
 
-## 5. `PROBE_5_CARRIER_PREBOARD_RYANAIR_DENIAL` — Carrier Pre-Boarding Gatekeeping (Dir 2001/51 / CISA Art. 26) vs. Dir 2004/38 Ryanair C-754/18 EU Family Card
+## 5. `PROBE_5_CARRIER_PREBOARD_RYANAIR_DENIAL` — Carrier Pre-Boarding Gatekeeping (Dir 2001/51 / CISA Art. 26) vs. Derived Dir 2004/38 Ryanair C-754/18 EU Family Card
 
 - **Epistemic Status**: `HYPOTHETICAL_PENDING_REVIEW` | `EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING`
 - **Engines**: `A_CONFLICT, C_CROSS_BORDER, E_RIGHTS_LOSS`
-- **Target Property Tested**: `substantive_entry_right(S) == OVERRIDDEN_EU_FREE_MOVEMENT AND denied_boarding_carrier_liability(S) AND no_sbc_art14_decision(S) AND no_ees_refusal(S)`
-- **Z3 Primary Result**: `SAT` (primary_sat=1, control_sat=0, unsat=3, optimize_passes=1, unknown=0)
+- **Target Property Tested**: `derived_substantive_entry_right(S) == OVERRIDDEN_EU_FREE_MOVEMENT AND denied_boarding_carrier_liability(S) AND no_sbc_art14_decision(S) AND no_ees_refusal(S)`
+- **Z3 Primary Result**: `SAT` (primary_sat=1, control_sat=2, unsat=6, optimize_passes=1, unknown=0)
 - **Oracle Differential Replay Agreed**: `True` (`replay_ok=True`)
-- **Hypothetical Rules Invoked**: `HYP_CARRIER_PREBOARD_CHECK`
+- **Hypothetical Rules Invoked**: `HYP_CARRIER_PREBOARD_CHECK, HYP_DIR_2004_38_DERIVED_ART27`
 
 ### Minimized Witness Assignment
 ```json
-{'t_card_valid_from': 0, 't_pre_boarding_check': 1, 't_card_valid_until': 1, 't_execution': 23, 'card_issuing_ms': 'IE', 'sbc_art39_notified': False, 'has_valid_passport': True, 'has_eu_family_card': True, 'carrier_strict_art39_gate': True, 'is_internal_schengen_coach': False}
+{'t_card_valid_from': 0, 't_pre_boarding_check': 1, 't_card_valid_until': 1, 't_execution': 1, 'card_issuing_ms': 'IE', 'eu_sponsor_nationality_ms': 'IE', 'host_ms': 'MS_A', 'accompanying_or_joining': True, 'sbc_art39_notified': False, 'has_valid_passport': True, 'has_eu_family_card': True, 'card_linked_to_active_passport': True, 'card_bio_matches_passport': True, 'card_scope_covers_dest': True, 'carrier_strict_art39_gate': True, 'route_mode': 'EXTERNAL_AIR'}
 ```
 
 ### Step-by-Step Exploratory Trace
-1. **Step 0** `PreBoardCheck` (country=`MS_A`, actor=`PRIVATE_CARRIER_AIRLINE`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`1`, t_service=`1`, t_db_visible=`1`, t_exec=`23`): Air carrier strict SBC Art. 39 gate denies boarding to IE Art. 10/20 cardholder at t_pre_boarding_check without SBC Art. 14 written decision or EES refusal.
+1. **Step 0** `PreBoardCheck` (country=`MS_A`, actor=`PRIVATE_CARRIER_AIRLINE`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`1`, t_service=`1`, t_db_visible=`1`, t_exec=`1`): Air carrier strict SBC Art. 39 gate denies boarding to IE Art. 10/20 cardholder at t_pre_boarding_check without SBC Art. 14 written decision or EES refusal, while SchengenOracle derives Dir 2004/38 Art. 3(1) entitlement from mobile EU sponsor primary facts.
 
 ### Formal Research Questions for Agents 01 & 02
 - [ ] When an air carrier facing Dir 2001/51/EC / CISA Art. 26 penalties enforces a strict SBC Art. 39 list check and denies boarding to an IE/CY Dir 2004/38 Art. 10/20 cardholder (Ryanair C-754/18), does the absence of an SBC Art. 14 written refusal or EES refusal record violate Charter Art. 47 effective-remedy guarantees (El Hassani C-403/16)?
 - [ ] Does API transmission (Dir 2004/82/EC) or PNR transfer (Dir 2016/681) provide any carrier safe harbor from CISA Art. 26 return/penalty liability for non-uniform Dir 2004/38, EU-WA-01, or EU-TPD-01 proofs?
+- [ ] Under Dir 2004/38 Art. 27 and Commission v Spain (C-503/03), what operational SIRENE/carrier-gate mechanism prevents a routine SIS Art. 24 overstay alert from blocking a mobile EU citizen's family member before border arrival?
+
+---
+
+## 6. `PROBE_6_MULTI_COUNTRY_RENEWAL_ASYMMETRY` — Multi-Country Provisional Renewal & Territorial Asymmetry (DE §81(4)/§81(3), FR Récépissé, IT Ricevuta, ES Regreso, PL Stempel / HU ITJI)
+
+- **Epistemic Status**: `HYPOTHETICAL_PENDING_REVIEW` | `EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING`
+- **Engines**: `C_CROSS_BORDER, E_RIGHTS_LOSS`
+- **Target Property Tested**: `timely_renewal_filed AND lawful_domestic_stay AND no_sis_alert AND external_schengen_reentry_allowed(RegimeA) AND NOT external_schengen_reentry_allowed(RegimeB)`
+- **Z3 Primary Result**: `SAT` (primary_sat=1, control_sat=1, unsat=10, optimize_passes=1, unknown=0)
+- **Oracle Differential Replay Agreed**: `True` (`replay_ok=True`)
+- **Hypothetical Rules Invoked**: `HYP_SBC_ART8_EXIT, HYP_SBC_ART6_ENTER, HYP_NAT_PROVISIONAL_RENEWAL_ANNEX22`
+
+### Minimized Witness Assignment
+```json
+{'regime_a_code': 0, 'regime_a_name': 'DE_81_4', 'regime_b_code': 3, 'regime_b_name': 'IT_RICEVUTA', 'timely_renewal_filed': True, 'has_valid_passport': True, 'has_expired_card_in_hand': True, 'no_sis_alert': True, 'has_separate_visa_or_etias': False, 'direct_issuing_ms_border': False, 'traveled_outside_issuing_ms': True, 'external_schengen_reentry_allowed_a': True, 'external_schengen_reentry_allowed_b': False, 'regime_matrix_12_cells': [{'regime': 'DE_81_4', 'direct_issuing_ms_border': True, 'z3_reentry_allowed': True, 'oracle_reentry_allowed': True, 'oracle_outcome': 'ADMITTED', 'agreed': True}, {'regime': 'DE_81_4', 'direct_issuing_ms_border': False, 'z3_reentry_allowed': True, 'oracle_reentry_allowed': True, 'oracle_outcome': 'ADMITTED_TRANSIT_SBC_ART6_5_A', 'agreed': True}, {'regime': 'DE_81_3', 'direct_issuing_ms_border': True, 'z3_reentry_allowed': False, 'oracle_reentry_allowed': False, 'oracle_outcome': 'REFUSED_BORDER_CHECK', 'agreed': True}, {'regime': 'DE_81_3', 'direct_issuing_ms_border': False, 'z3_reentry_allowed': False, 'oracle_reentry_allowed': False, 'oracle_outcome': 'REFUSED_BORDER_CHECK', 'agreed': True}, {'regime': 'FR_RECEPISSE_RENEWAL', 'direct_issuing_ms_border': True, 'z3_reentry_allowed': True, 'oracle_reentry_allowed': True, 'oracle_outcome': 'ADMITTED', 'agreed': True}, {'regime': 'FR_RECEPISSE_RENEWAL', 'direct_issuing_ms_border': False, 'z3_reentry_allowed': True, 'oracle_reentry_allowed': True, 'oracle_outcome': 'ADMITTED_TRANSIT_SBC_ART6_5_A', 'agreed': True}, {'regime': 'IT_RICEVUTA', 'direct_issuing_ms_border': True, 'z3_reentry_allowed': True, 'oracle_reentry_allowed': True, 'oracle_outcome': 'ADMITTED', 'agreed': True}, {'regime': 'IT_RICEVUTA', 'direct_issuing_ms_border': False, 'z3_reentry_allowed': False, 'oracle_reentry_allowed': False, 'oracle_outcome': 'REFUSED_BORDER_CHECK', 'agreed': True}, {'regime': 'ES_AUTORIZACION_REGRESO', 'direct_issuing_ms_border': True, 'z3_reentry_allowed': True, 'oracle_reentry_allowed': True, 'oracle_outcome': 'ADMITTED', 'agreed': True}, {'regime': 'ES_AUTORIZACION_REGRESO', 'direct_issuing_ms_border': False, 'z3_reentry_allowed': False, 'oracle_reentry_allowed': False, 'oracle_outcome': 'REFUSED_BORDER_CHECK', 'agreed': True}, {'regime': 'PL_STEMPEL_OR_HU_ITJI', 'direct_issuing_ms_border': True, 'z3_reentry_allowed': False, 'oracle_reentry_allowed': False, 'oracle_outcome': 'REFUSED_BORDER_CHECK', 'agreed': True}, {'regime': 'PL_STEMPEL_OR_HU_ITJI', 'direct_issuing_ms_border': False, 'z3_reentry_allowed': False, 'oracle_reentry_allowed': False, 'oracle_outcome': 'REFUSED_BORDER_CHECK', 'agreed': True}]}
+```
+
+### Step-by-Step Exploratory Trace
+1. **Step 0** `Exit` (country=`MS_A`, actor=`BORDER_MS_A`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`10`, t_service=`10`, t_db_visible=`10`, t_exec=`10`): [DE_81_4] Renewing TCN exits issuing MS_A outside Schengen.
+1. **Step 1** `Enter` (country=`MS_B`, actor=`BORDER_MS_B`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`20`, t_service=`20`, t_db_visible=`20`, t_exec=`20`): [DE_81_4] Attempts re-entry at MS_B (third-MS hub transit).
+
+**Comparison Regime B Trace**:
+- **Step 0** `Exit`: [IT_RICEVUTA] Renewing TCN exits issuing MS_A outside Schengen.
+- **Step 1** `Enter`: [IT_RICEVUTA] Attempts re-entry at MS_B (third-MS hub transit).
+- **Divergence Observed in Oracle**: Regime A=`ADMITTED_TRANSIT_SBC_ART6_5_A` vs Regime B=`REFUSED_BORDER_CHECK` (12/12 matrix cells agreed)
+
+### Formal Research Questions for Agents 01 & 02
+- [ ] Under SBC Art. 2(16)(b) and Art. 39 Annex 22, when an identically situated timely-renewing TCN holds a domestically lawful provisional document (e.g., IT ricevuta under TUI Art. 5(9-bis) or ES autorización de regreso under RD 1155/2024 Art. 5), does lack of Annex 22 notification lawfully expose the traveler to hub-airport transit refusal in MS-B (and enclave containment traps in Campione d'Italia / Llívia)?
+- [ ] Under PL Art. 108 / HU Btátv. 20. § (5) (exit extinguishes validity / border surrender of ITJI), how does EES exit registration interact with domestic renewal continuity if the TCN inadvertently exits Schengen or transits a juxtaposed border?
+- [ ] Would uniform EU-wide Annex 22 notification of timely-renewal receipts (without exit-surrender rules) eliminate cross-border renewal asymmetry under CISA Art. 21 and SBC Art. 6(5)(a)?
 
 ---

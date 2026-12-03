@@ -1,7 +1,7 @@
 """
 Track 1 Exploratory Runner & Differential Verification Harness (`run_exploratory.py`).
 
-Executes all 5 bounded Z3 exploratory probes, replays every minimized witness
+Executes all 6 bounded Z3 exploratory probes, replays every minimized witness
 trace in `SchengenOracle` to verify 100% differential agreement and P1/P3/P4
 invariants, and writes repo-relative outputs:
   - <REPO_ROOT>/EXPERIMENTS/discovery/exploratory_wave1_manifest.json
@@ -199,6 +199,47 @@ def _verify_probe_against_oracle(
             "api_pnr_submissions_len": len(final_a.databases.api_pnr_submissions),
         }
 
+    if probe.probe_id == "PROBE_6_MULTI_COUNTRY_RENEWAL_ASYMMETRY":
+        assert probe.branch_b_steps is not None and probe.branch_b_initial_state is not None
+        ok_b, states_b, report_b = oracle.replay_trace(
+            probe.branch_b_initial_state, probe.branch_b_steps
+        )
+        final_b = states_b[-1]
+        admitted_outcomes = ("ADMITTED", "ADMITTED_TRANSIT_SBC_ART6_5_A")
+        a_allowed = ok_a and (final_a.spatial.last_border_outcome in admitted_outcomes)
+        b_allowed = ok_b and (final_b.spatial.last_border_outcome in admitted_outcomes)
+        matrix_cells = probe.additional_pair_verifications or []
+        all_12_agreed = len(matrix_cells) == 12 and all(
+            cell.get("agreed", False) for cell in matrix_cells
+        )
+        oracle_outcome = {
+            "regime_a_reentry_allowed": a_allowed,
+            "regime_b_reentry_allowed": b_allowed,
+            "all_12_matrix_cells_agreed": all_12_agreed,
+        }
+        agreed = (
+            ok_a
+            and ok_b
+            and report_a["p1_precondition_soundness"]
+            and report_a["p3_history_immutability"]
+            and report_a["p4_sync_non_creation"]
+            and report_b["p1_precondition_soundness"]
+            and report_b["p3_history_immutability"]
+            and report_b["p4_sync_non_creation"]
+            and oracle_outcome == probe.z3_expected_outcome
+        )
+        return {
+            "agreed": agreed,
+            "replay_ok": ok_a and ok_b,
+            "invariants_regime_a": {k: v for k, v in report_a.items() if k != "steps"},
+            "invariants_regime_b": {k: v for k, v in report_b.items() if k != "steps"},
+            "z3_expected": probe.z3_expected_outcome,
+            "oracle_actual": oracle_outcome,
+            "regime_a_outcome": final_a.spatial.last_border_outcome,
+            "regime_b_outcome": final_b.spatial.last_border_outcome,
+            "regime_matrix_12_cells": matrix_cells,
+        }
+
     raise ValueError(f"Unknown probe_id: {probe.probe_id}")
 
 
@@ -249,16 +290,28 @@ def _write_questions_markdown(
             )
         if p.branch_b_steps is not None:
             lines.append("")
-            lines.append("**Permuted Order (`B` then `A`)**:")
+            branch_label = (
+                "**Comparison Regime B Trace**:"
+                if p.branch_b_initial_state is not None
+                else "**Permuted Order (`B` then `A`)**:"
+            )
+            lines.append(branch_label)
             for st in p.branch_b_steps:
                 lines.append(
                     f"- **Step {st.step_index}** `{st.action.action_type.value}`: {st.note}"
                 )
-            lines.append(
-                f"- **Divergence Observed in Oracle**: "
-                f"AB VIS=`{rep['branch_ab_vis_status']}` queue_len=`{rep['branch_ab_sync_queue_len']}` vs "
-                f"BA VIS=`{rep['branch_ba_vis_status']}` queue_len=`{rep['branch_ba_sync_queue_len']}`"
-            )
+            if "branch_ab_vis_status" in rep:
+                lines.append(
+                    f"- **Divergence Observed in Oracle**: "
+                    f"AB VIS=`{rep['branch_ab_vis_status']}` queue_len=`{rep['branch_ab_sync_queue_len']}` vs "
+                    f"BA VIS=`{rep['branch_ba_vis_status']}` queue_len=`{rep['branch_ba_sync_queue_len']}`"
+                )
+            elif "regime_a_outcome" in rep:
+                lines.append(
+                    f"- **Divergence Observed in Oracle**: "
+                    f"Regime A=`{rep['regime_a_outcome']}` vs "
+                    f"Regime B=`{rep['regime_b_outcome']}` (12/12 matrix cells agreed)"
+                )
 
         lines.extend(["", "### Formal Research Questions for Agents 01 & 02"])
         for q in p.research_questions_for_legal_team:

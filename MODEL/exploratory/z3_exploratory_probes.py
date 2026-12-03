@@ -65,6 +65,7 @@ from schengen_oracle import (
     SpatialState,
     StayBasis,
     VISRecord,
+    ZoneType,
 )
 
 DEFAULT_TIMEOUT_MS = 5000
@@ -96,6 +97,7 @@ class ProbeRunResult:
     witness_steps: List[TransitionStep[SchengenAction]]
     z3_expected_outcome: Dict[str, Any]
     branch_b_steps: Optional[List[TransitionStep[SchengenAction]]] = None
+    branch_b_initial_state: Optional[SchengenState] = None
     primary_sat: int = 0
     control_sat: int = 0
     optimize_passes: int = 0
@@ -1825,12 +1827,13 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
 
 def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
     """
-    Probe 5 (Engine A/C/E — Wave 2 Carrier Pre-Boarding Gatekeeping):
-    Dir 2001/51/EC / CISA Art. 26 / API-PNR strict SBC Art. 39 gate at
-    t_pre_boarding_check denies boarding to a Dir 2004/38 EU family member
-    holding a valid non-SBC-Art. 39 IE/CY Art. 10/20 card (Ryanair C-754/18)
-    without creating an EES refusal record or SBC Art. 14 written appeal decision,
-    while substantive entry right remains OVERRIDDEN_EU_FREE_MOVEMENT.
+    Probe 5 (Engine A/C/E — Wave 2 Carrier Pre-Boarding Gatekeeping, DSP-019/DSP-020 Remediated):
+    Derives Dir 2004/38 Art. 3(1) free-movement entitlement from primary facts
+    (mobile EU citizen sponsor host_ms != nationality_ms + accompanying/joining +
+    bound unexpired Art. 10/20 card or proven family link) and models Art. 27
+    Commission v Spain (C-503/03) SIS proportionality, full document/passport/bio/scope
+    binding, independent sbc_art39_notified regime parameterization, and a genuinely
+    non-tautological Touring Tours (C-412/17) control across internal Schengen transport modes.
     """
     t_start = time.perf_counter()
 
@@ -1846,54 +1849,110 @@ def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             "t_card_valid_until": z3.Int("t_card_valid_until"),
             "t_execution": z3.Int("t_execution"),
             "has_valid_passport": z3.Bool("has_valid_passport"),
+            "is_eu_citizen": z3.Bool("is_eu_citizen"),
+            "eu_sponsor_nationality_ms": z3.Int("eu_sponsor_nationality_ms"),  # 0=IE, 1=CY, 2=MS_A, 3=MS_B
+            "host_ms": z3.Int("host_ms"),  # 0=IE, 1=CY, 2=MS_A, 3=MS_B
+            "accompanying_or_joining": z3.Bool("accompanying_or_joining"),
+            "family_link_proven": z3.Bool("family_link_proven"),
             "has_eu_family_card": z3.Bool("has_eu_family_card"),
+            "card_linked_to_active_passport": z3.Bool("card_linked_to_active_passport"),
+            "card_bio_matches_passport": z3.Bool("card_bio_matches_passport"),
+            "card_scope_covers_dest": z3.Bool("card_scope_covers_dest"),
             "card_issuing_ms": z3.Int("card_issuing_ms"),  # 0=IE, 1=CY, 2=MS_A
             "sbc_art39_notified": z3.Bool("sbc_art39_notified"),
             "has_valid_etias_or_visa": z3.Bool("has_valid_etias_or_visa"),
+            "has_sis_art24_alert": z3.Bool("has_sis_art24_alert"),
+            "art27_public_policy_genuine_present_threat": z3.Bool(
+                "art27_public_policy_genuine_present_threat"
+            ),
             "carrier_strict_art39_gate": z3.Bool("carrier_strict_art39_gate"),
-            "is_internal_schengen_coach": z3.Bool("is_internal_schengen_coach"),
+            # 0=EXTERNAL_AIR, 1=INTERNAL_SCHENGEN_COACH, 2=INTERNAL_SCHENGEN_AIR, 3=INTERNAL_SCHENGEN_FERRY
+            "route_mode": z3.Int("route_mode"),
+            "reintroduced_sbc_art25_controls": z3.Bool("reintroduced_sbc_art25_controls"),
         }
         s.add(v["t_card_valid_from"] >= 0, v["t_card_valid_from"] <= 10)
         s.add(v["t_pre_boarding_check"] >= 1, v["t_pre_boarding_check"] <= 100)
-        s.add(v["t_card_valid_until"] >= 1, v["t_card_valid_until"] <= 365)
+        s.add(v["t_card_valid_until"] >= 0, v["t_card_valid_until"] <= 365)
         s.add(v["t_execution"] >= 1, v["t_execution"] <= 100)
         s.add(v["card_issuing_ms"] >= 0, v["card_issuing_ms"] <= 2)
+        s.add(v["eu_sponsor_nationality_ms"] >= 0, v["eu_sponsor_nationality_ms"] <= 3)
+        s.add(v["host_ms"] >= 0, v["host_ms"] <= 3)
+        s.add(v["route_mode"] >= 0, v["route_mode"] <= 3)
 
-        # Causal & validity bounds
-        s.add(v["t_card_valid_from"] <= v["t_pre_boarding_check"])
-        s.add(v["t_pre_boarding_check"] <= v["t_card_valid_until"])
+        # Causal timestamp ordering (DSP-021 aligned)
+        s.add(v["t_card_valid_from"] <= v["t_card_valid_until"])
         s.add(v["t_pre_boarding_check"] <= v["t_execution"])
 
-        # Non-Schengen EU Member States (IE=0, CY=1) do not notify cards under SBC Art. 39;
-        # Schengen MS_A (2) residence/family permits are notified under SBC Art. 39.
+        # Non-Schengen MS (IE=0, CY=1) do not notify under SBC Art. 39; MS_A (2) may or may not notify
+        # (independent sbc_art39_notified regime variable — never hardcoded to card_issuing_ms == 2).
         s.add(
-            v["sbc_art39_notified"]
-            == z3.If(v["card_issuing_ms"] == 2, z3.BoolVal(True), z3.BoolVal(False))
+            z3.Implies(
+                z3.Or(v["card_issuing_ms"] == 0, v["card_issuing_ms"] == 1),
+                z3.Not(v["sbc_art39_notified"]),
+            )
         )
 
-        # Touring Tours (C-412/17) / SBC Art. 23: systematic carrier checks on internal coach routes unlawful
+        # Touring Tours (C-412/17) / SBC Art. 23: systematic carrier checks on internal Schengen routes
+        # (coach, air, ferry) are unlawful absent reintroduced SBC Art. 25 internal border controls.
+        is_internal_schengen_route = v["route_mode"] != 0
         if enforce_touring_tours:
-            s.add(z3.Not(v["is_internal_schengen_coach"]))
+            s.add(z3.Or(z3.Not(is_internal_schengen_route), v["reintroduced_sbc_art25_controls"]))
 
-        substantive_eu_right = z3.And(v["has_valid_passport"], v["has_eu_family_card"])
+        card_valid_at_check = z3.And(
+            v["t_card_valid_from"] <= v["t_pre_boarding_check"],
+            v["t_pre_boarding_check"] <= v["t_card_valid_until"],
+        )
+        card_legally_valid_and_bound = z3.And(
+            v["has_eu_family_card"],
+            card_valid_at_check,
+            v["card_linked_to_active_passport"],
+            v["card_bio_matches_passport"],
+            v["card_scope_covers_dest"],
+        )
+        # Dir 2004/38 Art. 3(1) + McCarthy (C-434/09): mobile EU sponsor + accompanying/joining + proof
+        eu_sponsor_mobile = v["host_ms"] != v["eu_sponsor_nationality_ms"]
+        dir_2004_38_derived = z3.And(
+            v["has_valid_passport"],
+            eu_sponsor_mobile,
+            v["accompanying_or_joining"],
+            z3.Or(card_legally_valid_and_bound, v["family_link_proven"]),
+        )
+        # Dir 2004/38 Art. 27 & Commission v Spain (C-503/03): routine SIS alert does not extinguish entry right
+        sis_art27_bars_entry = z3.And(
+            v["has_sis_art24_alert"],
+            z3.Not(v["art27_public_policy_genuine_present_threat"]),
+        )
+        substantive_eu_right = z3.And(
+            z3.Or(v["is_eu_citizen"], dir_2004_38_derived),
+            z3.Implies(v["has_sis_art24_alert"], z3.Not(v["art27_public_policy_genuine_present_threat"])),
+        )
+
         carrier_clears_boarding = z3.And(
             v["has_valid_passport"],
             z3.Or(
+                v["is_eu_citizen"],
                 v["has_valid_etias_or_visa"],
                 z3.And(
-                    v["has_eu_family_card"],
+                    card_legally_valid_and_bound,
                     z3.Or(v["sbc_art39_notified"], z3.Not(v["carrier_strict_art39_gate"])),
                 ),
+                z3.And(dir_2004_38_derived, z3.Not(v["carrier_strict_art39_gate"])),
             ),
         )
+        # Non-tautological carrier denial outcome (does NOT embed Not(is_internal_schengen_route))
         denied_boarding_carrier_liability = z3.And(
-            z3.Not(v["is_internal_schengen_coach"]),
             v["has_valid_passport"],
             z3.Not(carrier_clears_boarding),
         )
         sbc_art14_decision_issued = z3.BoolVal(False)
         ees_refusal_recorded = z3.BoolVal(False)
 
+        v["is_internal_schengen_route"] = is_internal_schengen_route
+        v["card_valid_at_check"] = card_valid_at_check
+        v["card_legally_valid_and_bound"] = card_legally_valid_and_bound
+        v["eu_sponsor_mobile"] = eu_sponsor_mobile
+        v["dir_2004_38_derived"] = dir_2004_38_derived
+        v["sis_art27_bars_entry"] = sis_art27_bars_entry
         v["substantive_eu_right"] = substantive_eu_right
         v["carrier_clears_boarding"] = carrier_clears_boarding
         v["denied_boarding_carrier_liability"] = denied_boarding_carrier_liability
@@ -1904,8 +1963,13 @@ def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             extra_fn(s, v)
         else:
             s.add(
+                v["is_eu_citizen"] == False,
+                v["host_ms"] == 2,  # MS_A destination
+                v["family_link_proven"] == False,
+                card_legally_valid_and_bound == True,
                 substantive_eu_right == True,
                 v["has_valid_etias_or_visa"] == False,
+                v["has_sis_art24_alert"] == False,
                 v["carrier_strict_art39_gate"] == True,
                 denied_boarding_carrier_liability == True,
                 sbc_art14_decision_issued == False,
@@ -1922,11 +1986,21 @@ def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         opt.add(c)
     opt.minimize(vars_map["t_pre_boarding_check"])
     opt.minimize(vars_map["card_issuing_ms"])
+    opt.minimize(vars_map["eu_sponsor_nationality_ms"])
     opt_res, m = _safe_optimize_model(opt, solver, primary_res)
     assert m is not None, "Probe 5 primary query unexpectedly failed"
 
-    issuing_map = {0: "IE", 1: "CY", 2: "MS_A"}
+    ms_map = {0: "IE", 1: "CY", 2: "MS_A", 3: "MS_B"}
+    route_map = {
+        0: "EXTERNAL_AIR",
+        1: "INTERNAL_SCHENGEN_COACH",
+        2: "INTERNAL_SCHENGEN_AIR",
+        3: "INTERNAL_SCHENGEN_FERRY",
+    }
     issuing_code = m[vars_map["card_issuing_ms"]].as_long()
+    sponsor_nat_code = m[vars_map["eu_sponsor_nationality_ms"]].as_long()
+    host_code = m[vars_map["host_ms"]].as_long()
+    route_code = m[vars_map["route_mode"]].as_long()
     tpbc = m[vars_map["t_pre_boarding_check"]].as_long()
     texec = m[vars_map["t_execution"]].as_long()
     tvalid_from = m[vars_map["t_card_valid_from"]].as_long()
@@ -1937,50 +2011,118 @@ def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         "t_pre_boarding_check": tpbc,
         "t_card_valid_until": tvalid_until,
         "t_execution": texec,
-        "card_issuing_ms": issuing_map[issuing_code],
+        "card_issuing_ms": ms_map[issuing_code],
+        "eu_sponsor_nationality_ms": ms_map[sponsor_nat_code],
+        "host_ms": ms_map[host_code],
+        "accompanying_or_joining": z3.is_true(m[vars_map["accompanying_or_joining"]]),
         "sbc_art39_notified": z3.is_true(m[vars_map["sbc_art39_notified"]]),
         "has_valid_passport": z3.is_true(m[vars_map["has_valid_passport"]]),
         "has_eu_family_card": z3.is_true(m[vars_map["has_eu_family_card"]]),
+        "card_linked_to_active_passport": z3.is_true(m[vars_map["card_linked_to_active_passport"]]),
+        "card_bio_matches_passport": z3.is_true(m[vars_map["card_bio_matches_passport"]]),
+        "card_scope_covers_dest": z3.is_true(m[vars_map["card_scope_covers_dest"]]),
         "carrier_strict_art39_gate": z3.is_true(m[vars_map["carrier_strict_art39_gate"]]),
-        "is_internal_schengen_coach": z3.is_true(m[vars_map["is_internal_schengen_coach"]]),
+        "route_mode": route_map[route_code],
     }
 
     controls: List[Dict[str, Any]] = []
     control_res_list: List[str] = []
-    for name, fn, expected in [
+    for name, fn, expected, enforce_tt in [
         (
-            "sbc_art39_notified_permit_clears_boarding",
+            "sbc_art39_notified_bound_permit_clears_boarding",
             lambda s, v: s.add(
                 v["sbc_art39_notified"] == True,
                 v["has_valid_passport"] == True,
-                v["has_eu_family_card"] == True,
+                v["card_legally_valid_and_bound"] == True,
                 v["denied_boarding_carrier_liability"] == True,
             ),
             "UNSAT",
+            True,
         ),
         (
-            "internal_schengen_coach_check_barred_by_touring_tours",
+            "unnotified_ms_a_card_still_denied_under_strict_art39_gate",
             lambda s, v: s.add(
-                v["is_internal_schengen_coach"] == True,
+                v["card_issuing_ms"] == 2,
+                v["sbc_art39_notified"] == False,
+                v["has_valid_etias_or_visa"] == False,
+                v["is_eu_citizen"] == False,
+                v["carrier_strict_art39_gate"] == True,
+                v["card_legally_valid_and_bound"] == True,
+                v["has_valid_passport"] == True,
+                v["denied_boarding_carrier_liability"] == True,
+            ),
+            "SAT",
+            True,
+        ),
+        (
+            "internal_schengen_coach_barred_by_touring_tours",
+            lambda s, v: s.add(
+                v["route_mode"] == 1,
+                v["reintroduced_sbc_art25_controls"] == False,
                 v["has_valid_passport"] == True,
                 v["denied_boarding_carrier_liability"] == True,
             ),
             "UNSAT",
+            True,
+        ),
+        (
+            "internal_schengen_air_and_ferry_barred_by_touring_tours",
+            lambda s, v: s.add(
+                z3.Or(v["route_mode"] == 2, v["route_mode"] == 3),
+                v["reintroduced_sbc_art25_controls"] == False,
+                v["has_valid_passport"] == True,
+                v["denied_boarding_carrier_liability"] == True,
+            ),
+            "UNSAT",
+            True,
+        ),
+        (
+            "touring_tours_control_non_tautological_without_statutory_ban",
+            lambda s, v: s.add(
+                v["is_internal_schengen_route"] == True,
+                v["reintroduced_sbc_art25_controls"] == False,
+                v["has_valid_passport"] == True,
+                v["denied_boarding_carrier_liability"] == True,
+            ),
+            "SAT",
+            False,
+        ),
+        (
+            "static_eu_sponsor_mccarthy_c434_09_no_dir2004_38_right",
+            lambda s, v: s.add(
+                v["is_eu_citizen"] == False,
+                v["host_ms"] == v["eu_sponsor_nationality_ms"],
+                v["substantive_eu_right"] == True,
+            ),
+            "UNSAT",
+            True,
+        ),
+        (
+            "routine_sis_alert_without_art27_threat_preserves_dir2004_38_right",
+            lambda s, v: s.add(
+                v["dir_2004_38_derived"] == True,
+                v["has_sis_art24_alert"] == True,
+                v["art27_public_policy_genuine_present_threat"] == False,
+                v["substantive_eu_right"] == False,
+            ),
+            "UNSAT",
+            True,
         ),
         (
             "carrier_recognizing_ryanair_c754_18_clears_boarding",
             lambda s, v: s.add(
                 v["carrier_strict_art39_gate"] == False,
                 v["has_valid_passport"] == True,
-                v["has_eu_family_card"] == True,
+                v["card_legally_valid_and_bound"] == True,
                 v["denied_boarding_carrier_liability"] == True,
             ),
             "UNSAT",
+            True,
         ),
     ]:
         ctrl, ctrl_res = _run_control_query(
             name,
-            lambda f=fn: build_base(f)[0],
+            lambda f=fn, tt=enforce_tt: build_base(f, enforce_touring_tours=tt)[0],
             expected,
             timeout_ms,
         )
@@ -1989,7 +2131,18 @@ def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
 
     counts = _tally_counts(primary_res, opt_res, control_res_list)
 
-    card_ms_enum = CountryCode.IE if issuing_code == 0 else (CountryCode.CY if issuing_code == 1 else CountryCode.MS_A)
+    enum_map = {
+        0: CountryCode.IE,
+        1: CountryCode.CY,
+        2: CountryCode.MS_A,
+        3: CountryCode.MS_B,
+    }
+    card_ms_enum = enum_map[issuing_code]
+    sponsor_nat_enum = enum_map[sponsor_nat_code]
+    host_enum = enum_map[host_code]
+
+    # NEVER pre-seed CountryEntitlement(MS_A, OVERRIDDEN_EU_FREE_MOVEMENT):
+    # SchengenOracle dynamically derives Dir 2004/38 Art. 3(1) entitlement from primary facts!
     init_state = SchengenState(
         identity=IdentityState(
             person_id="PERSON_P5",
@@ -1998,6 +2151,10 @@ def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             active_bio_profile="BIO_V1",
             eu_citizen=False,
             identity_categories=(LegalCategory.EU_FAMILY_MEMBER,),
+            eu_sponsor_nationality_ms=sponsor_nat_enum,
+            eu_sponsor_host_ms=host_enum,
+            accompanying_or_joining_eu_sponsor=witness["accompanying_or_joining"],
+            family_link_proven=False,
         ),
         documents=DocumentState(
             documents=(
@@ -2023,7 +2180,7 @@ def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                     territorial_scope=(CountryCode.MS_A, CountryCode.MS_B, CountryCode.MS_C, card_ms_enum),
                     valid_from=tvalid_from,
                     valid_until=tvalid_until,
-                    sbc_art39_notified=(issuing_code == 2),
+                    sbc_art39_notified=witness["sbc_art39_notified"],
                     legal_status=DocLegalStatus.VALID,
                     physical_possession=True,
                     bio_profile="BIO_V1",
@@ -2031,18 +2188,7 @@ def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 ),
             )
         ),
-        entitlements=EntitlementState(
-            by_country=(
-                CountryEntitlement(
-                    country=CountryCode.MS_A,
-                    entry_right=EntryRight.OVERRIDDEN_EU_FREE_MOVEMENT,
-                    stay_basis=(StayBasis.EU_FREE_MOVEMENT_DERIVED,),
-                    intra_schengen_move=True,
-                    ees_exempt=True,
-                    etias_exempt=True,
-                ),
-            )
-        ),
+        entitlements=EntitlementState(),
         spatial=SpatialState(),
         admin_proc=AdminProcState(),
         databases=DatabaseState(),
@@ -2054,9 +2200,9 @@ def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             step_index=0,
             action=SchengenAction(
                 ActionType.PRE_BOARD_CHECK,
-                country=CountryCode.MS_A,
+                country=host_enum,
                 carrier_strict_art39_gate=True,
-                route_kind="EXTERNAL_AIR",
+                route_kind=route_map[route_code],
             ),
             actor="PRIVATE_CARRIER_AIRLINE",
             provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
@@ -2069,10 +2215,11 @@ def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 t_execution=texec,
                 t_pre_boarding_check=tpbc,
             ),
-            invoked_rules=("HYP_CARRIER_PREBOARD_CHECK",),
+            invoked_rules=("HYP_CARRIER_PREBOARD_CHECK", "HYP_DIR_2004_38_DERIVED_ART27"),
             note=(
-                f"Air carrier strict SBC Art. 39 gate denies boarding to {issuing_map[issuing_code]} "
-                "Art. 10/20 cardholder at t_pre_boarding_check without SBC Art. 14 written decision or EES refusal."
+                f"Air carrier strict SBC Art. 39 gate denies boarding to {ms_map[issuing_code]} "
+                "Art. 10/20 cardholder at t_pre_boarding_check without SBC Art. 14 written decision or EES refusal, "
+                "while SchengenOracle derives Dir 2004/38 Art. 3(1) entitlement from mobile EU sponsor primary facts."
             ),
         ),
     ]
@@ -2080,40 +2227,53 @@ def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
     runtime_ms = round((time.perf_counter() - t_start) * 1000.0, 3)
     return ProbeRunResult(
         probe_id="PROBE_5_CARRIER_PREBOARD_RYANAIR_DENIAL",
-        title="Carrier Pre-Boarding Gatekeeping (Dir 2001/51 / CISA Art. 26) vs. Dir 2004/38 Ryanair C-754/18 EU Family Card",
+        title="Carrier Pre-Boarding Gatekeeping (Dir 2001/51 / CISA Art. 26) vs. Derived Dir 2004/38 Ryanair C-754/18 EU Family Card",
         engines=[AnomalyEngine.A_CONFLICT.value, AnomalyEngine.C_CROSS_BORDER.value, AnomalyEngine.E_RIGHTS_LOSS.value],
-        invoked_rule_ids=["HYP_CARRIER_PREBOARD_CHECK"],
+        invoked_rule_ids=["HYP_CARRIER_PREBOARD_CHECK", "HYP_DIR_2004_38_DERIVED_ART27"],
         action_skeleton=["PreBoardCheck"],
         violated_property=(
-            "substantive_entry_right(S) == OVERRIDDEN_EU_FREE_MOVEMENT AND "
+            "derived_substantive_entry_right(S) == OVERRIDDEN_EU_FREE_MOVEMENT AND "
             "denied_boarding_carrier_liability(S) AND no_sbc_art14_decision(S) AND no_ees_refusal(S)"
         ),
         raw_variable_domains={
             "t_card_valid_from": "[0, 10]",
             "t_pre_boarding_check": "[1, 100]",
-            "t_card_valid_until": "[1, 365]",
+            "t_card_valid_until": "[0, 365]",
             "t_execution": "[1, 100]",
             "has_valid_passport": "Bool",
+            "is_eu_citizen": "Bool",
+            "eu_sponsor_nationality_ms": "{0: IE, 1: CY, 2: MS_A, 3: MS_B}",
+            "host_ms": "{0: IE, 1: CY, 2: MS_A, 3: MS_B}",
+            "accompanying_or_joining": "Bool",
+            "family_link_proven": "Bool",
             "has_eu_family_card": "Bool",
+            "card_linked_to_active_passport": "Bool",
+            "card_bio_matches_passport": "Bool",
+            "card_scope_covers_dest": "Bool",
             "card_issuing_ms": "{0: IE, 1: CY, 2: MS_A}",
-            "sbc_art39_notified": "Bool",
+            "sbc_art39_notified": "Bool (independent; False for non-Schengen IE/CY)",
             "has_valid_etias_or_visa": "Bool",
+            "has_sis_art24_alert": "Bool",
+            "art27_public_policy_genuine_present_threat": "Bool",
             "carrier_strict_art39_gate": "Bool",
-            "is_internal_schengen_coach": "Bool",
+            "route_mode": "{0: EXTERNAL_AIR, 1: INTERNAL_SCHENGEN_COACH, 2: INTERNAL_SCHENGEN_AIR, 3: INTERNAL_SCHENGEN_FERRY}",
+            "reintroduced_sbc_art25_controls": "Bool",
         },
         exact_encoded_constraints=[
-            "t_card_valid_from <= t_pre_boarding_check <= t_card_valid_until AND t_pre_boarding_check <= t_execution",
-            "sbc_art39_notified == (card_issuing_ms == 2)",
-            "Not(is_internal_schengen_coach) (Touring Tours C-412/17 / SBC Art. 23)",
-            "substantive_eu_right == (has_valid_passport AND has_eu_family_card)",
-            "carrier_clears_boarding == (has_valid_passport AND (has_valid_etias_or_visa OR (has_eu_family_card AND (sbc_art39_notified OR Not(carrier_strict_art39_gate)))))",
-            "denied_boarding_carrier_liability == (Not(is_internal_schengen_coach) AND has_valid_passport AND Not(carrier_clears_boarding))",
+            "t_card_valid_from <= t_card_valid_until AND t_pre_boarding_check <= t_execution",
+            "Implies(Or(card_issuing_ms == 0, card_issuing_ms == 1), Not(sbc_art39_notified)) (MS_A sbc_art39_notified free)",
+            "Or(Not(is_internal_schengen_route), reintroduced_sbc_art25_controls) (Touring Tours C-412/17 / SBC Art. 23)",
+            "card_legally_valid_and_bound == (has_eu_family_card AND t_card_valid_from <= t_pre_boarding_check <= t_card_valid_until AND card_linked_to_active_passport AND card_bio_matches_passport AND card_scope_covers_dest)",
+            "dir_2004_38_derived == (has_valid_passport AND host_ms != eu_sponsor_nationality_ms AND accompanying_or_joining AND Or(card_legally_valid_and_bound, family_link_proven))",
+            "substantive_eu_right == ((is_eu_citizen OR dir_2004_38_derived) AND Implies(has_sis_art24_alert, Not(art27_public_policy_genuine_present_threat)))",
+            "carrier_clears_boarding == (has_valid_passport AND (is_eu_citizen OR has_valid_etias_or_visa OR (card_legally_valid_and_bound AND (sbc_art39_notified OR Not(carrier_strict_art39_gate))) OR (dir_2004_38_derived AND Not(carrier_strict_art39_gate))))",
+            "denied_boarding_carrier_liability == (has_valid_passport AND Not(carrier_clears_boarding))",
             "sbc_art14_decision_issued == False AND ees_refusal_recorded == False",
         ],
         pruning_symmetry_blocking_clauses=[
-            "3-state issuing-MS encoding (IE, CY, MS_A) for Art. 39 notification contrast",
+            "4-state sponsor/host MS encoding (IE, CY, MS_A, MS_B) and 4-mode route encoding",
             "Track-1 restriction: ActProvenance == LAWFUL_STATUTORY_ACT only",
-            "Optimization minimizes t_pre_boarding_check and card_issuing_ms",
+            "Optimization minimizes t_pre_boarding_check, card_issuing_ms, and eu_sponsor_nationality_ms",
         ],
         timeout_cap_ms=timeout_ms,
         searched_combinations=counts["distinct_queries"],
@@ -2125,8 +2285,8 @@ def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         optimize_passes=counts["optimize_passes"],
         total_solver_calls=counts["total_solver_calls"],
         unexplored_space_disclosure=(
-            "Bounded to single pre-boarding check against 3 card-issuing MS classes (IE, CY, MS_A); "
-            "does not exhaustively model EU-WA-01 digital EUSS, TPD certificates, or multi-leg connecting itineraries."
+            "Bounded to single pre-boarding check against 3 card-issuing MS classes (IE, CY, MS_A) and 4 route modes; "
+            "derives Dir 2004/38 Art. 3(1) entitlement and Art. 27 proportionality without modeling multi-leg itineraries."
         ),
         solver_runtime_ms=runtime_ms,
         primary_query_result=primary_res,
@@ -2135,6 +2295,7 @@ def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         research_questions_for_legal_team=[
             "When an air carrier facing Dir 2001/51/EC / CISA Art. 26 penalties enforces a strict SBC Art. 39 list check and denies boarding to an IE/CY Dir 2004/38 Art. 10/20 cardholder (Ryanair C-754/18), does the absence of an SBC Art. 14 written refusal or EES refusal record violate Charter Art. 47 effective-remedy guarantees (El Hassani C-403/16)?",
             "Does API transmission (Dir 2004/82/EC) or PNR transfer (Dir 2016/681) provide any carrier safe harbor from CISA Art. 26 return/penalty liability for non-uniform Dir 2004/38, EU-WA-01, or EU-TPD-01 proofs?",
+            "Under Dir 2004/38 Art. 27 and Commission v Spain (C-503/03), what operational SIRENE/carrier-gate mechanism prevents a routine SIS Art. 24 overstay alert from blocking a mobile EU citizen's family member before border arrival?",
         ],
         initial_state=init_state,
         witness_steps=steps,
@@ -2147,6 +2308,533 @@ def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
     )
 
 
+def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
+    """
+    Probe 6 (Engine C/E — Multi-Country Provisional Renewal & Territorial Asymmetry):
+    Parameterizes 6 audited EU/Schengen renewal regimes grounded in LEGAL/NATIONAL/
+    and DG HOME Annex 22 (11/08/2026) using explicit statutory booleans:
+      0: DE_81_4 (Germany § 81(4) AufenthG Fiktionsbescheinigung)
+      1: DE_81_3 (Germany § 81(3) AufenthG first-application fiction)
+      2: FR_RECEPISSE_RENEWAL (France récépissé de renouvellement + expired card)
+      3: IT_RICEVUTA (Italy TUI Art. 5(9-bis) postal receipt — direct IT border only)
+      4: ES_AUTORIZACION_REGRESO (Spain RD 1155/2024 Art. 5 — direct ES border only)
+      5: PL_STEMPEL_OR_HU_ITJI (Poland Art. 108 stamp / Hungary Btátv. 20. § (5) ITJI)
+    Proves identically situated renewing TCN diverges across regimes and route topologies,
+    verified 100% against SchengenOracle across all 12 regime x route combinations.
+    """
+    t_start = time.perf_counter()
+
+    regime_specs: List[Dict[str, Any]] = [
+        {
+            "code": 0,
+            "name": "DE_81_4",
+            "lawful_domestic_stay": True,
+            "annex22_notified": True,
+            "direct_national_reentry_exception": False,
+            "exit_extinguishes_return_right": False,
+            "requires_expired_card_pairing": True,
+            "ees_overstay_exempt": True,
+        },
+        {
+            "code": 1,
+            "name": "DE_81_3",
+            "lawful_domestic_stay": True,
+            "annex22_notified": False,
+            "direct_national_reentry_exception": False,
+            "exit_extinguishes_return_right": False,
+            "requires_expired_card_pairing": False,
+            "ees_overstay_exempt": True,
+        },
+        {
+            "code": 2,
+            "name": "FR_RECEPISSE_RENEWAL",
+            "lawful_domestic_stay": True,
+            "annex22_notified": True,
+            "direct_national_reentry_exception": False,
+            "exit_extinguishes_return_right": False,
+            "requires_expired_card_pairing": True,
+            "ees_overstay_exempt": True,
+        },
+        {
+            "code": 3,
+            "name": "IT_RICEVUTA",
+            "lawful_domestic_stay": True,
+            "annex22_notified": False,
+            "direct_national_reentry_exception": True,
+            "exit_extinguishes_return_right": False,
+            "requires_expired_card_pairing": True,
+            "ees_overstay_exempt": True,
+        },
+        {
+            "code": 4,
+            "name": "ES_AUTORIZACION_REGRESO",
+            "lawful_domestic_stay": True,
+            "annex22_notified": False,
+            "direct_national_reentry_exception": True,
+            "exit_extinguishes_return_right": False,
+            "requires_expired_card_pairing": False,
+            "ees_overstay_exempt": True,
+        },
+        {
+            "code": 5,
+            "name": "PL_STEMPEL_OR_HU_ITJI",
+            "lawful_domestic_stay": True,
+            "annex22_notified": False,
+            "direct_national_reentry_exception": False,
+            "exit_extinguishes_return_right": True,
+            "requires_expired_card_pairing": False,
+            "ees_overstay_exempt": True,
+        },
+    ]
+
+    def _regime_flag(regime_var: z3.ArithRef, key: str) -> z3.BoolRef:
+        expr: z3.BoolRef = z3.BoolVal(bool(regime_specs[-1][key]))
+        for spec in reversed(regime_specs[:-1]):
+            expr = z3.If(regime_var == spec["code"], z3.BoolVal(bool(spec[key])), expr)
+        return expr
+
+    def build_base(
+        extra_fn: Optional[Callable[[z3.Solver, Dict[str, z3.ExprRef]], None]] = None,
+        uniform_annex22_counterfactual: bool = False,
+    ) -> Tuple[z3.Solver, Dict[str, z3.ExprRef]]:
+        s = z3.Solver()
+        s.set("timeout", timeout_ms)
+        v: Dict[str, z3.ExprRef] = {
+            "regime_a": z3.Int("regime_a"),
+            "regime_b": z3.Int("regime_b"),
+            "timely_renewal_filed": z3.Bool("timely_renewal_filed"),
+            "has_valid_passport": z3.Bool("has_valid_passport"),
+            "has_expired_card_in_hand": z3.Bool("has_expired_card_in_hand"),
+            "no_sis_alert": z3.Bool("no_sis_alert"),
+            "has_separate_visa_or_etias": z3.Bool("has_separate_visa_or_etias"),
+            "direct_issuing_ms_border": z3.Bool("direct_issuing_ms_border"),
+            "traveled_outside_issuing_ms": z3.Bool("traveled_outside_issuing_ms"),
+        }
+        s.add(v["regime_a"] >= 0, v["regime_a"] <= 5)
+        s.add(v["regime_b"] >= 0, v["regime_b"] <= 5)
+
+        def _derive_reentry(reg_var: z3.ArithRef) -> Tuple[z3.BoolRef, z3.BoolRef]:
+            law_dom = _regime_flag(reg_var, "lawful_domestic_stay")
+            annex22 = (
+                z3.BoolVal(True)
+                if uniform_annex22_counterfactual
+                else _regime_flag(reg_var, "annex22_notified")
+            )
+            direct_exc = _regime_flag(reg_var, "direct_national_reentry_exception")
+            exit_ext = (
+                z3.BoolVal(False)
+                if uniform_annex22_counterfactual
+                else _regime_flag(reg_var, "exit_extinguishes_return_right")
+            )
+            req_pair = _regime_flag(reg_var, "requires_expired_card_pairing")
+
+            lawful_dom_stay = z3.And(v["timely_renewal_filed"], law_dom)
+            doc_valid_after_exit = z3.Implies(
+                v["traveled_outside_issuing_ms"], z3.Not(exit_ext)
+            )
+            pairing_ok = z3.Implies(req_pair, v["has_expired_card_in_hand"])
+            schengen_annex22_ok = z3.And(annex22, pairing_ok, doc_valid_after_exit)
+            direct_only_ok = z3.And(
+                v["direct_issuing_ms_border"],
+                direct_exc,
+                pairing_ok,
+                doc_valid_after_exit,
+            )
+            reentry_ok = z3.And(
+                v["has_valid_passport"],
+                v["no_sis_alert"],
+                lawful_dom_stay,
+                z3.Or(
+                    v["has_separate_visa_or_etias"],
+                    schengen_annex22_ok,
+                    direct_only_ok,
+                ),
+            )
+            return lawful_dom_stay, reentry_ok
+
+        dom_a, reentry_a = _derive_reentry(v["regime_a"])
+        dom_b, reentry_b = _derive_reentry(v["regime_b"])
+        v["lawful_domestic_stay_a"] = dom_a
+        v["lawful_domestic_stay_b"] = dom_b
+        v["external_schengen_reentry_allowed_a"] = reentry_a
+        v["external_schengen_reentry_allowed_b"] = reentry_b
+
+        if extra_fn is not None:
+            extra_fn(s, v)
+        else:
+            # Query 6A (Primary): identically situated renewing TCN diverges across Regime A vs Regime B
+            s.add(
+                v["timely_renewal_filed"] == True,
+                v["has_valid_passport"] == True,
+                v["has_expired_card_in_hand"] == True,
+                v["no_sis_alert"] == True,
+                v["has_separate_visa_or_etias"] == False,
+                v["traveled_outside_issuing_ms"] == True,
+                dom_a == True,
+                dom_b == True,
+                reentry_a == True,
+                reentry_b == False,
+            )
+        return s, v
+
+    solver, vars_map = build_base()
+    primary_res = str(solver.check()).upper()
+
+    opt = z3.Optimize()
+    opt.set("timeout", timeout_ms)
+    for c in solver.assertions():
+        opt.add(c)
+    # Prefer hub-airport transit (direct_issuing_ms_border=False) with DE_81_4 vs IT_RICEVUTA
+    opt.minimize(vars_map["regime_a"])
+    opt.minimize(z3.If(vars_map["direct_issuing_ms_border"], 1, 0))
+    opt.minimize(z3.If(vars_map["regime_b"] >= 3, vars_map["regime_b"] - 3, vars_map["regime_b"] + 10))
+    opt_res, m = _safe_optimize_model(opt, solver, primary_res)
+    assert m is not None, "Probe 6 primary query unexpectedly failed"
+
+    reg_a_code = m[vars_map["regime_a"]].as_long()
+    reg_b_code = m[vars_map["regime_b"]].as_long()
+    direct_border = z3.is_true(m[vars_map["direct_issuing_ms_border"]])
+
+    witness: Dict[str, Any] = {
+        "regime_a_code": reg_a_code,
+        "regime_a_name": regime_specs[reg_a_code]["name"],
+        "regime_b_code": reg_b_code,
+        "regime_b_name": regime_specs[reg_b_code]["name"],
+        "timely_renewal_filed": z3.is_true(m[vars_map["timely_renewal_filed"]]),
+        "has_valid_passport": z3.is_true(m[vars_map["has_valid_passport"]]),
+        "has_expired_card_in_hand": z3.is_true(m[vars_map["has_expired_card_in_hand"]]),
+        "no_sis_alert": z3.is_true(m[vars_map["no_sis_alert"]]),
+        "has_separate_visa_or_etias": z3.is_true(m[vars_map["has_separate_visa_or_etias"]]),
+        "direct_issuing_ms_border": direct_border,
+        "traveled_outside_issuing_ms": z3.is_true(m[vars_map["traveled_outside_issuing_ms"]]),
+        "external_schengen_reentry_allowed_a": z3.is_true(
+            m.eval(vars_map["external_schengen_reentry_allowed_a"], model_completion=True)
+        ),
+        "external_schengen_reentry_allowed_b": z3.is_true(
+            m.eval(vars_map["external_schengen_reentry_allowed_b"], model_completion=True)
+        ),
+    }
+
+    controls: List[Dict[str, Any]] = []
+    control_res_list: List[str] = []
+    for name, fn, expected, uniform_cf in [
+        (
+            "query_6b_it_es_allow_direct_national_reentry",
+            lambda s, v: s.add(
+                z3.Or(v["regime_b"] == 3, v["regime_b"] == 4),
+                v["timely_renewal_filed"] == True,
+                v["has_valid_passport"] == True,
+                v["has_expired_card_in_hand"] == True,
+                v["no_sis_alert"] == True,
+                v["has_separate_visa_or_etias"] == False,
+                v["traveled_outside_issuing_ms"] == True,
+                v["direct_issuing_ms_border"] == True,
+                v["external_schengen_reentry_allowed_b"] == True,
+            ),
+            "SAT",
+            False,
+        ),
+        (
+            "query_6b_it_es_fail_third_ms_hub_transit",
+            lambda s, v: s.add(
+                z3.Or(v["regime_b"] == 3, v["regime_b"] == 4),
+                v["timely_renewal_filed"] == True,
+                v["has_valid_passport"] == True,
+                v["has_expired_card_in_hand"] == True,
+                v["no_sis_alert"] == True,
+                v["has_separate_visa_or_etias"] == False,
+                v["traveled_outside_issuing_ms"] == True,
+                v["direct_issuing_ms_border"] == False,
+                v["external_schengen_reentry_allowed_b"] == True,
+            ),
+            "UNSAT",
+            False,
+        ),
+        (
+            "query_6b_de81_4_fr_recepisse_succeed_both_direct_and_hub",
+            lambda s, v: s.add(
+                z3.Or(v["regime_a"] == 0, v["regime_a"] == 2),
+                v["timely_renewal_filed"] == True,
+                v["has_valid_passport"] == True,
+                v["has_expired_card_in_hand"] == True,
+                v["no_sis_alert"] == True,
+                v["traveled_outside_issuing_ms"] == True,
+                v["external_schengen_reentry_allowed_a"] == False,
+            ),
+            "UNSAT",
+            False,
+        ),
+        (
+            "query_6b_pl_hu_fails_both_direct_and_hub",
+            lambda s, v: s.add(
+                v["regime_b"] == 5,
+                v["timely_renewal_filed"] == True,
+                v["has_valid_passport"] == True,
+                v["has_expired_card_in_hand"] == True,
+                v["no_sis_alert"] == True,
+                v["has_separate_visa_or_etias"] == False,
+                v["traveled_outside_issuing_ms"] == True,
+                v["external_schengen_reentry_allowed_b"] == True,
+            ),
+            "UNSAT",
+            False,
+        ),
+        (
+            "query_6c_uniform_annex22_counterfactual_eliminates_asymmetry",
+            lambda s, v: s.add(
+                v["timely_renewal_filed"] == True,
+                v["has_valid_passport"] == True,
+                v["has_expired_card_in_hand"] == True,
+                v["no_sis_alert"] == True,
+                v["has_separate_visa_or_etias"] == False,
+                v["traveled_outside_issuing_ms"] == True,
+                v["external_schengen_reentry_allowed_a"] != v["external_schengen_reentry_allowed_b"],
+            ),
+            "UNSAT",
+            True,
+        ),
+    ]:
+        ctrl, ctrl_res = _run_control_query(
+            name,
+            lambda f=fn, cf=uniform_cf: build_base(f, uniform_annex22_counterfactual=cf)[0],
+            expected,
+            timeout_ms,
+        )
+        controls.append(ctrl)
+        control_res_list.append(ctrl_res)
+
+    def _build_regime_oracle_state(spec: Dict[str, Any]) -> SchengenState:
+        return SchengenState(
+            identity=IdentityState(
+                person_id=f"PERSON_P6_{spec['name']}",
+                nationalities=("ANNEX_I_TCN",),
+                biographical_variants=("BIO_V1",),
+                active_bio_profile="BIO_V1",
+                identity_categories=(LegalCategory.TCN_RESIDENT,),
+            ),
+            documents=DocumentState(
+                documents=(
+                    DocumentRecord(
+                        doc_id="PP_6",
+                        doc_type=DocType.PASSPORT,
+                        issuing_state=CountryCode.THIRD_COUNTRY,
+                        linked_passport_id=None,
+                        territorial_scope=(CountryCode.MS_A, CountryCode.MS_B, CountryCode.MS_C),
+                        valid_from=0,
+                        valid_until=3650,
+                        sbc_art39_notified=False,
+                        legal_status=DocLegalStatus.VALID,
+                        physical_possession=True,
+                        bio_profile="BIO_V1",
+                        timestamps=_base_ts(0),
+                    ),
+                    DocumentRecord(
+                        doc_id=f"PROV_{spec['name']}",
+                        doc_type=DocType.RENEWAL_RECEIPT,
+                        issuing_state=CountryCode.MS_A,
+                        linked_passport_id="PP_6",
+                        territorial_scope=(
+                            (CountryCode.MS_A, CountryCode.MS_B, CountryCode.MS_C)
+                            if spec["annex22_notified"]
+                            else (CountryCode.MS_A,)
+                        ),
+                        valid_from=0,
+                        valid_until=180,
+                        sbc_art39_notified=spec["annex22_notified"],
+                        legal_status=DocLegalStatus.VALID,
+                        physical_possession=True,
+                        bio_profile="BIO_V1",
+                        timestamps=_base_ts(0),
+                        direct_issuing_ms_reentry_only=spec["direct_national_reentry_exception"],
+                        exit_extinguishes_validity=spec["exit_extinguishes_return_right"],
+                        requires_expired_card_pairing=spec["requires_expired_card_pairing"],
+                        paired_expired_card_present=True,
+                    ),
+                )
+            ),
+            entitlements=EntitlementState(
+                by_country=(
+                    CountryEntitlement(
+                        country=CountryCode.MS_A,
+                        entry_right=EntryRight.PERMITTED,
+                        stay_basis=(StayBasis.PENDING_RENEWAL_DOMESTIC,),
+                        intra_schengen_move=spec["annex22_notified"],
+                        ees_exempt=spec["ees_overstay_exempt"],
+                        etias_exempt=spec["annex22_notified"],
+                    ),
+                )
+            ),
+            spatial=SpatialState(
+                physical_country=CountryCode.MS_A,
+                zone_type=ZoneType.INSIDE_TERRITORY,
+            ),
+            admin_proc=AdminProcState(),
+            databases=DatabaseState(),
+            clock=0,
+        )
+
+    def _build_regime_trace(direct_entry: bool, reg_name: str) -> List[TransitionStep[SchengenAction]]:
+        entry_ms = CountryCode.MS_A if direct_entry else CountryCode.MS_B
+        return [
+            TransitionStep(
+                step_index=0,
+                action=SchengenAction(ActionType.EXIT, country=CountryCode.MS_A),
+                actor="BORDER_MS_A",
+                provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
+                timestamps=_base_ts(10),
+                invoked_rules=("HYP_SBC_ART8_EXIT", "HYP_NAT_PROVISIONAL_RENEWAL_ANNEX22"),
+                note=f"[{reg_name}] Renewing TCN exits issuing MS_A outside Schengen.",
+            ),
+            TransitionStep(
+                step_index=1,
+                action=SchengenAction(
+                    ActionType.ENTER,
+                    country=entry_ms,
+                    transit_to_issuing_ms=(not direct_entry),
+                ),
+                actor=f"BORDER_{entry_ms.value}",
+                provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
+                timestamps=_base_ts(20),
+                invoked_rules=("HYP_SBC_ART6_ENTER", "HYP_NAT_PROVISIONAL_RENEWAL_ANNEX22"),
+                note=f"[{reg_name}] Attempts re-entry at {entry_ms.value} ({'direct issuing MS' if direct_entry else 'third-MS hub transit'}).",
+            ),
+        ]
+
+    # Verify all 12 (6 regimes x 2 route topologies) cells between Z3 and SchengenOracle
+    oracle = SchengenOracle()
+    regime_matrix_verifications: List[Dict[str, Any]] = []
+    matrix_sat_cnt = 0
+    matrix_unsat_cnt = 0
+    matrix_unk_cnt = 0
+    for spec in regime_specs:
+        for direct_opt in (True, False):
+            qs, _ = build_base(
+                lambda s, v, rc=spec["code"], d_opt=direct_opt: s.add(
+                    v["regime_b"] == rc,
+                    v["timely_renewal_filed"] == True,
+                    v["has_valid_passport"] == True,
+                    v["has_expired_card_in_hand"] == True,
+                    v["no_sis_alert"] == True,
+                    v["has_separate_visa_or_etias"] == False,
+                    v["traveled_outside_issuing_ms"] == True,
+                    v["direct_issuing_ms_border"] == d_opt,
+                    v["external_schengen_reentry_allowed_b"] == True,
+                )
+            )
+            qres = str(qs.check()).upper()
+            if qres == "SAT":
+                matrix_sat_cnt += 1
+            elif qres == "UNSAT":
+                matrix_unsat_cnt += 1
+            else:
+                matrix_unk_cnt += 1
+            z3_allows = qres == "SAT"
+
+            st_init = _build_regime_oracle_state(spec)
+            ok_r, st_r, _ = oracle.replay_trace(st_init, _build_regime_trace(direct_opt, spec["name"]))
+            oracle_outcome = st_r[-1].spatial.last_border_outcome
+            oracle_allows = ok_r and oracle_outcome in ("ADMITTED", "ADMITTED_TRANSIT_SBC_ART6_5_A")
+            regime_matrix_verifications.append(
+                {
+                    "regime": spec["name"],
+                    "direct_issuing_ms_border": direct_opt,
+                    "z3_reentry_allowed": z3_allows,
+                    "oracle_reentry_allowed": oracle_allows,
+                    "oracle_outcome": oracle_outcome,
+                    "agreed": (z3_allows == oracle_allows),
+                }
+            )
+
+    witness["regime_matrix_12_cells"] = regime_matrix_verifications
+    counts = _tally_counts(
+        primary_res,
+        opt_res,
+        control_res_list,
+        extra_sat=matrix_sat_cnt,
+        extra_unsat=matrix_unsat_cnt,
+        extra_unk=matrix_unk_cnt,
+    )
+
+    spec_a = regime_specs[reg_a_code]
+    spec_b = regime_specs[reg_b_code]
+    init_state_a = _build_regime_oracle_state(spec_a)
+    init_state_b = _build_regime_oracle_state(spec_b)
+    steps_a = _build_regime_trace(direct_border, spec_a["name"])
+    steps_b = _build_regime_trace(direct_border, spec_b["name"])
+
+    runtime_ms = round((time.perf_counter() - t_start) * 1000.0, 3)
+    return ProbeRunResult(
+        probe_id="PROBE_6_MULTI_COUNTRY_RENEWAL_ASYMMETRY",
+        title="Multi-Country Provisional Renewal & Territorial Asymmetry (DE §81(4)/§81(3), FR Récépissé, IT Ricevuta, ES Regreso, PL Stempel / HU ITJI)",
+        engines=[AnomalyEngine.C_CROSS_BORDER.value, AnomalyEngine.E_RIGHTS_LOSS.value],
+        invoked_rule_ids=["HYP_SBC_ART8_EXIT", "HYP_SBC_ART6_ENTER", "HYP_NAT_PROVISIONAL_RENEWAL_ANNEX22"],
+        action_skeleton=["Exit(MS_A)", "Enter(MS_B_hub_or_MS_A_direct)"],
+        violated_property=(
+            "timely_renewal_filed AND lawful_domestic_stay AND no_sis_alert AND "
+            "external_schengen_reentry_allowed(RegimeA) AND NOT external_schengen_reentry_allowed(RegimeB)"
+        ),
+        raw_variable_domains={
+            "regime_a": "{0: DE_81_4, 1: DE_81_3, 2: FR_RECEPISSE_RENEWAL, 3: IT_RICEVUTA, 4: ES_AUTORIZACION_REGRESO, 5: PL_STEMPEL_OR_HU_ITJI}",
+            "regime_b": "{0: DE_81_4, 1: DE_81_3, 2: FR_RECEPISSE_RENEWAL, 3: IT_RICEVUTA, 4: ES_AUTORIZACION_REGRESO, 5: PL_STEMPEL_OR_HU_ITJI}",
+            "timely_renewal_filed": "Bool",
+            "has_valid_passport": "Bool",
+            "has_expired_card_in_hand": "Bool",
+            "no_sis_alert": "Bool",
+            "has_separate_visa_or_etias": "Bool",
+            "direct_issuing_ms_border": "Bool",
+            "traveled_outside_issuing_ms": "Bool",
+        },
+        exact_encoded_constraints=[
+            "Each regime is parameterized purely by statutory booleans: (lawful_domestic_stay, annex22_notified, direct_national_reentry_exception, exit_extinguishes_return_right, requires_expired_card_pairing)",
+            "doc_valid_after_exit == Implies(traveled_outside_issuing_ms, Not(exit_extinguishes_return_right))",
+            "pairing_ok == Implies(requires_expired_card_pairing, has_expired_card_in_hand)",
+            "schengen_annex22_ok == (annex22_notified AND pairing_ok AND doc_valid_after_exit)",
+            "direct_only_ok == (direct_issuing_ms_border AND direct_national_reentry_exception AND pairing_ok AND doc_valid_after_exit)",
+            "external_schengen_reentry_allowed == (has_valid_passport AND no_sis_alert AND lawful_domestic_stay AND (has_separate_visa_or_etias OR schengen_annex22_ok OR direct_only_ok))",
+            "PRIMARY 6A: timely_renewal_filed AND has_valid_passport AND has_expired_card_in_hand AND no_sis_alert AND Not(has_separate_visa_or_etias) AND traveled_outside_issuing_ms AND reentry_allowed_a AND Not(reentry_allowed_b)",
+        ],
+        pruning_symmetry_blocking_clauses=[
+            "6 audited national renewal regimes grounded in LEGAL/NATIONAL/ and DG HOME Annex 22 (11/08/2026)",
+            "Track-1 restriction: ActProvenance == LAWFUL_STATUTORY_ACT only",
+            "Exhaustive 12-cell regime x route_topology scan verified 100% against SchengenOracle",
+        ],
+        timeout_cap_ms=timeout_ms,
+        searched_combinations=counts["distinct_queries"],
+        sat_count=counts["sat_count"],
+        unsat_count=counts["unsat_count"],
+        unknown_count=counts["unknown_count"],
+        primary_sat=counts["primary_sat"],
+        control_sat=counts["control_sat"],
+        optimize_passes=counts["optimize_passes"],
+        total_solver_calls=counts["total_solver_calls"],
+        unexplored_space_disclosure=(
+            "Bounded to 6 audited European provisional-renewal regimes (DE §81(4), DE §81(3), FR récépissé, "
+            "IT ricevuta, ES autorización de regreso, PL Art. 108 / HU Btátv. 20. § (5) ITJI) across 2 external "
+            "border topologies (direct national entry vs third-MS Schengen hub transit); does not exhaustively "
+            "encode all 30 Annex 22 states or bilateral local border traffic / enclave exceptions."
+        ),
+        solver_runtime_ms=runtime_ms,
+        primary_query_result=primary_res,
+        control_queries=controls,
+        minimized_witness=witness,
+        research_questions_for_legal_team=[
+            "Under SBC Art. 2(16)(b) and Art. 39 Annex 22, when an identically situated timely-renewing TCN holds a domestically lawful provisional document (e.g., IT ricevuta under TUI Art. 5(9-bis) or ES autorización de regreso under RD 1155/2024 Art. 5), does lack of Annex 22 notification lawfully expose the traveler to hub-airport transit refusal in MS-B (and enclave containment traps in Campione d'Italia / Llívia)?",
+            "Under PL Art. 108 / HU Btátv. 20. § (5) (exit extinguishes validity / border surrender of ITJI), how does EES exit registration interact with domestic renewal continuity if the TCN inadvertently exits Schengen or transits a juxtaposed border?",
+            "Would uniform EU-wide Annex 22 notification of timely-renewal receipts (without exit-surrender rules) eliminate cross-border renewal asymmetry under CISA Art. 21 and SBC Art. 6(5)(a)?",
+        ],
+        initial_state=init_state_a,
+        witness_steps=steps_a,
+        branch_b_steps=steps_b,
+        branch_b_initial_state=init_state_b,
+        z3_expected_outcome={
+            "regime_a_reentry_allowed": True,
+            "regime_b_reentry_allowed": False,
+            "all_12_matrix_cells_agreed": True,
+        },
+        additional_pair_verifications=regime_matrix_verifications,
+    )
+
+
 def run_all_probes(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> List[ProbeRunResult]:
     return [
         run_probe_1(timeout_ms),
@@ -2154,6 +2842,7 @@ def run_all_probes(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> List[ProbeRunResult]
         run_probe_3(timeout_ms),
         run_probe_4(timeout_ms),
         run_probe_5(timeout_ms),
+        run_probe_6(timeout_ms),
     ]
 
 
