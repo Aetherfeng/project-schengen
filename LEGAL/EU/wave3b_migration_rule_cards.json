@@ -1,0 +1,384 @@
+[
+  {
+    "rule_id": "EU-LTR-01",
+    "module": "K",
+    "celex": "32003L0109 / 32011L0051",
+    "instrument_name": "Council Directive 2003/109/EC as amended by Directive 2011/51/EU (Long-Term Residents Directive)",
+    "article_pinpoint": "Arts. 3, 4 & 5",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE",
+    "target_subjects": "Third-country nationals legally and continuously residing in a participating EU Member State for 5 years (including beneficiaries of international protection via Dir 2011/51/EU); Denmark and Ireland opt out",
+    "legal_conditions": [
+      "Art. 4: 5 years of legal and continuous residence in the granting Member State immediately prior to submission of the relevant application (temporary/study residence periods excluded or half-counted under Art. 3/4 [exact sub-paragraph exclusions and absence tolerances within the 5-year period: PENDING_VERBATIM_EXTRACTION])",
+      "Art. 5(1): applicant must provide evidence of stable and regular resources sufficient to maintain self and dependent family members without recourse to the MS social assistance system, plus sickness insurance [exact sub-paragraph text: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 5(2): Member States may require TCNs to comply with integration conditions in accordance with national law [PENDING_VERBATIM_EXTRACTION]",
+      "Directive 2011/51/EU amendment (transposition deadline 2013-05-20): extends Directive 2003/109/EC scope to beneficiaries of international protection, with specific residence-period calculation rules [exact amended article pinpoints: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Denmark and Ireland do not participate in Directive 2003/109/EC or Directive 2011/51/EU (Recitals / Protocol opt-outs); Schengen Associated States (CH, NO, IS, LI) are not EU Member States bound by Dir 2003/109/EC",
+      "Art. 3 exclusions: TCNs residing solely for studies/vocational training, temporary protection, pending asylum, or purely temporary grounds [exact Art. 3(2) subparagraphs: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 6 public policy or public security refusal ground [PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "legal_effect": "Confers permanent EU long-term resident status evidenced by a 5-year renewable EU LTR residence permit (Reg 1030/2002 uniform format) with equal-treatment guarantees and enhanced expulsion protection (Art. 12)",
+    "competent_authority": "Designated national immigration authorities of participating EU Member States",
+    "temporal_anchor": "t_application (immediately preceding 5-year continuous residence lookback); Directive 2003/109/EC transposition deadline 2006-01-23; Directive 2011/51/EU transposition deadline 2013-05-20; 6-month application decision deadline [exact Art. 7 deadline sub-clause: PENDING_VERBATIM_EXTRACTION]",
+    "cross_references": [
+      "EU-LTR-02",
+      "EU-LTR-03",
+      "EU-MIG-02",
+      "EU-MIG-06",
+      "EU-CISA-01",
+      "EU-SBC-01",
+      "EU-EES-01"
+    ],
+    "unresolved_disputes": [
+      "Interaction between half-counted student residence under Dir 2003/109 Art. 4(2) and post-study job-search stays under Dir (EU) 2016/801 Art. 25",
+      "Cross-MS residence aggregation for EU Blue Card holders under Dir (EU) 2021/1883 Art. 18 vs strict single-MS 5-year residence under Dir 2003/109 Art. 4"
+    ]
+  },
+  {
+    "rule_id": "EU-LTR-02",
+    "module": "K",
+    "celex": "32003L0109 / 62020CJ0432",
+    "instrument_name": "Council Directive 2003/109/EC & CJEU Landeshauptmann von Wien (Case C-432/20)",
+    "article_pinpoint": "Art. 9(1)(c), Art. 9(4) & CJEU C-432/20 (ECLI:EU:C:2022:39)",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE_WITH_CJEU_CHARTER_INTERPRETATION",
+    "target_subjects": "Holders of EU long-term resident status granted by a Member State (MS-1) who travel outside the EU, reside long-term outside MS-1, or acquire LTR status in a second Member State (MS-2)",
+    "legal_conditions": [
+      "Art. 9(1)(c): EU long-term resident status is lost/withdrawn in the event of absence from the territory of the EU (Community) for a period of 12 consecutive months (unless MS grants a national derogation allowing longer absence for specific/exceptional reasons)",
+      "CJEU ZK v Landeshauptmann von Wien (C-432/20, ECLI:EU:C:2022:39, Third Chamber, 20 January 2022): any physical presence of a long-term resident in the territory of the EU during a 12-consecutive-month period—even if that presence does not exceed a few days—suffices to interrupt the 12-month absence period and prevent loss of status under Art. 9(1)(c)",
+      "Art. 9(4), first subparagraph: when an EU LTR moves to MS-2 under Chapter III and acquires long-term resident status in MS-2, their LTR status in MS-1 ceases automatically upon acquisition in MS-2",
+      "Art. 9(4), second subparagraph: in any event, after 6 years of absence from the territory of the granting MS-1, the person is no longer entitled to maintain LTR status in MS-1 (unless MS-1 applies a national derogation)"
+    ],
+    "exceptions": [
+      "Art. 9(2): Member States may permit longer absences than 12 consecutive months (or 6 years under Art. 9(4)) for specific or exceptional reasons [exact Art. 9(2) text: PENDING_VERBATIM_EXTRACTION]",
+      "Other Art. 9(1)(a)-(b) / 9(3) withdrawal grounds (fraudulent acquisition, expulsion measure, serious threat to public policy/security) [exact sub-clauses: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 9(5): simplified procedure for re-acquiring LTR status after loss solely due to expiry of 12-month/6-year absence periods [PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "legal_effect": "Extinguishes EU LTR status in MS-1 by operation of law upon 12-month continuous EU absence, 6-year MS-1 absence, or MS-2 LTR acquisition, creating divergence between substantive status loss and unexpired physical Reg 1030/2002 card validity",
+    "competent_authority": "Granting MS-1 immigration authorities and MS-2 immigration authorities (Art. 23 notification interface)",
+    "temporal_anchor": "t_absence_start to t_absence_start + 12 consecutive months (interrupted by any t_entry_EU); t_absence_MS1 + 6 years; t_grant_MS2_LTR (simultaneous cessation in MS-1)",
+    "cross_references": [
+      "EU-LTR-01",
+      "EU-LTR-03",
+      "EU-MIG-06",
+      "EU-SBC-01",
+      "EU-EES-01",
+      "EU-RET-01"
+    ],
+    "unresolved_disputes": [
+      "Gap between substantive loss of MS-1 LTR status (6-year MS-1 absence or Art. 9(4) acquisition of MS-2 LTR) and physical possession of an unexpired 5-year Reg 1030/2002 LTR card at external borders or during EES/SBC Art. 12 checks",
+      "Evidentiary burden for proving brief physical EU return visits interrupting the 12-month clock under C-432/20 when EU LTR cardholders are exempt from EES registration (EES Art. 2(3)) and passport stamping"
+    ]
+  },
+  {
+    "rule_id": "EU-LTR-03",
+    "module": "K",
+    "celex": "32003L0109",
+    "instrument_name": "Council Directive 2003/109/EC (Long-Term Residents Directive — Chapter III)",
+    "article_pinpoint": "Chapter III (Arts. 14–23)",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE",
+    "target_subjects": "TCNs holding valid EU long-term resident status in MS-1 (and qualifying family members) seeking to reside in a second participating Member State (MS-2) for >3 months",
+    "legal_conditions": [
+      "Art. 14: EU LTR holder acquires the right to reside in MS-2 for a period exceeding 3 months to exercise an economic activity (employed/self-employed), pursue studies/vocational training, or for other purposes",
+      "Arts. 15–19: application for residence permit in MS-2 within 3 months of entry, demonstrating stable/regular resources, sickness insurance, and purpose-specific conditions [exact per-article procedural conditions and MS-2 4-month decision window: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 23: once the EU LTR has resided lawfully in MS-2 and applies for LTR status in MS-2 under Art. 4/5, MS-2 grants second LTR status and notifies MS-1, triggering Art. 9(4) cessation of MS-1 LTR status [exact Art. 23 notification sub-clauses: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Art. 14(3)-(4): MS-2 may examine labour-market situation, apply national preference (Union citizens / existing legal residents), and impose numerical admission quotas in place at adoption [exact sub-paragraph rules: PENDING_VERBATIM_EXTRACTION]",
+      "Arts. 17–18: MS-2 refusal/withdrawal grounds on public policy, internal security, or public health [PENDING_VERBATIM_EXTRACTION]",
+      "Denmark and Ireland opt-outs exclude Chapter III mobility to/from DK and IE"
+    ],
+    "legal_effect": "Authorises >3-month intra-EU residence mobility to MS-2 beyond CISA Art. 21's 90/180-day limit, subject to MS-2 permit issuance and eventual Art. 9(4)/Art. 23 status substitution",
+    "competent_authority": "MS-2 national immigration authorities (with MS-1 notification under Art. 19(2)/Art. 23)",
+    "temporal_anchor": "t_entry_MS2 + 3 months (CISA Art. 21 short-stay ceiling / MS-2 permit application deadline); MS-2 LTR acquisition triggering Art. 9(4) termination",
+    "cross_references": [
+      "EU-LTR-01",
+      "EU-LTR-02",
+      "EU-CISA-01",
+      "EU-MIG-03",
+      "EU-MIG-04",
+      "EU-RET-01"
+    ],
+    "unresolved_disputes": [
+      "Legal status during transition between MS-2 Chapter III application submission (within 3 months of entry) and MS-2 permit decision if CISA Art. 21 90/180 window expires before decision",
+      "Interaction of MS-2 refusal/withdrawal under Chapter III with Return Directive 2008/115/EC Art. 6(2) duty to return to MS-1 where MS-1 LTR status remains valid"
+    ]
+  },
+  {
+    "rule_id": "EU-FAM-01",
+    "module": "L",
+    "celex": "32003L0086 / 62016CJ0550",
+    "instrument_name": "Council Directive 2003/86/EC (Family Reunification Directive) & CJEU A and S (Case C-550/16)",
+    "article_pinpoint": "Arts. 4, 7 & Chapter V (Art. 12); CJEU C-550/16 (ECLI:EU:C:2018:248)",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE_WITH_CJEU_CHARTER_INTERPRETATION",
+    "target_subjects": "TCN sponsors lawfully residing in a participating Member State (holding >=1-year permit and reasonable prospect of permanent residence) and their nuclear TCN family members; refugees under Chapter V; Denmark and Ireland opt out",
+    "legal_conditions": [
+      "Art. 4(1): mandatory reunification right for sponsor's spouse and minor unmarried children (including adopted children), subject to Arts. 7/8 [exact Art. 4(1)-(6) optional derogations on integration/age: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 7(1): Member States may require sponsor to provide evidence of (a) accommodation meeting general health/safety standards, (b) sickness insurance, and (c) stable and regular resources sufficient to maintain sponsor and family without recourse to social assistance [exact sub-paragraph text: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 7(2): Member States may require TCNs to comply with integration measures in accordance with national law",
+      "Chapter V (Arts. 9–12): more favourable rules for refugees, waiving waiting periods and exempting refugee sponsors from Art. 7(1) material conditions where the family reunification application is submitted within 3 months of the granting of refugee status [exact Art. 12(1) sub-clauses: PENDING_VERBATIM_EXTRACTION]",
+      "CJEU A and S (C-550/16, ECLI:EU:C:2018:248, 12 April 2018): for an unaccompanied minor refugee sponsoring parents under Dir 2003/86, 'minor' status is anchored to the date of the asylum application (t_asylum_application), not the date of refugee recognition or family reunification application, provided the family reunification application is lodged within a reasonable timeframe (generally 3 months from recognition)"
+    ],
+    "exceptions": [
+      "Denmark and Ireland do not participate in Directive 2003/86/EC",
+      "Art. 3(2)-(3): excludes asylum seekers awaiting decision, temporary/subsidiary protection holders [unless national law extends; exact Art. 3(2) text: PENDING_VERBATIM_EXTRACTION], and EU citizen family members (governed by Dir 2004/38/EC)",
+      "Art. 6: public policy, public security, or public health refusal/withdrawal grounds [PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "legal_effect": "Obliges participating MSs to authorise entry, issue requisite entry visas, and grant a renewable residence permit of at least 1 year's duration within a max 9-month decision period (Art. 5(4))",
+    "competent_authority": "National immigration authorities and consular posts of participating EU Member States",
+    "temporal_anchor": "t_asylum_application (CJEU C-550/16 minor age-out lock); t_recognition + 3 months (Chapter V Art. 12(1) exemption window); max 9-month decision period; transposition deadline 2005-10-03",
+    "cross_references": [
+      "EU-FAM-02",
+      "EU-FM-01",
+      "EU-CHR-01",
+      "EU-MIG-06",
+      "EU-TPD-01"
+    ],
+    "unresolved_disputes": [
+      "Age-out threshold for minor children joining non-refugee TCN sponsors (application date vs decision date; CJEU Afrin / subsequent age-out case law: PENDING_VERBATIM_EXTRACTION)",
+      "Proportionality of pre-entry integration tests and Art. 7(1)(c) income thresholds under Charter Arts. 7 & 24"
+    ]
+  },
+  {
+    "rule_id": "EU-FAM-02",
+    "module": "L",
+    "celex": "32003L0086",
+    "instrument_name": "Council Directive 2003/86/EC (Family Reunification Directive)",
+    "article_pinpoint": "Arts. 15 & 16",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE",
+    "target_subjects": "TCN family members admitted under Directive 2003/86/EC holding derived residence permits linked to a TCN sponsor",
+    "legal_conditions": [
+      "Art. 15(1): no later than after 5 years of residence, and provided the family member has not been granted a residence permit for reasons other than family reunification, the spouse/unmarried partner and child who has reached majority are entitled, upon application if required, to an autonomous residence permit independent of the sponsor",
+      "Art. 15(2)-(4): Member States may limit grant of autonomous permit in cases of breakdown of the family relationship, and may/shall issue autonomous permits in the event of widowhood, divorce, separation, or death of first-degree relatives/difficult circumstances [exact Art. 15(2)-(4) sub-clauses: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 16(1)-(2): Member States may reject an application, withdraw, or refuse to renew a family member's residence permit where conditions are no longer satisfied, where sponsor and family member no longer live in a real marital/family relationship, or in case of fraud/marriage of convenience [exact Art. 16(1)-(4) sub-clauses: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Art. 16(3): Member State may withdraw or refuse to renew the residence permit of a family member where the sponsor's residence ends and the family member does not yet enjoy an autonomous right of residence under Art. 15",
+      "Art. 17: individualised proportionality assessment taking due account of nature/solidity of family relationships, duration of residence, and existence of family/cultural/social ties with country of origin before rejecting, withdrawing, or refusing renewal"
+    ],
+    "legal_effect": "Transitions derived family status to independent status at <=5 years (Art. 15); prior to Art. 15 autonomy, sponsor status loss or family breakdown creates cascading non-renewal or withdrawal exposure under Art. 16(3), tempered by Art. 17",
+    "competent_authority": "National immigration authorities of participating EU Member States",
+    "temporal_anchor": "t_family_permit_start + max 5 years (Art. 15 autonomous permit threshold); t_sponsor_status_loss (Art. 16(3) cascading withdrawal/non-renewal trigger)",
+    "cross_references": [
+      "EU-FAM-01",
+      "EU-LTR-01",
+      "EU-MIG-01",
+      "EU-RET-01",
+      "EU-CHR-01"
+    ],
+    "unresolved_disputes": [
+      "Cascading rights loss when the sponsor's permit lapses during a pending national renewal or employer-change/unemployment grace period (Dir 2024/1233 Art. 11(4) or Dir 2021/1883) without automatic bridging for derived family permits",
+      "Divergent MS transposition of the Art. 15 waiting period (<5 years vs full 5 years) and whether pending renewal delays break the 5-year clock"
+    ]
+  },
+  {
+    "rule_id": "EU-MIG-01",
+    "module": "O",
+    "celex": "32024L1233",
+    "instrument_name": "Directive (EU) 2024/1233 (Single Permit Directive Recast)",
+    "article_pinpoint": "Art. 11 (incl. Art. 11(4)) & Transposition/Application Provisions",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE",
+    "target_subjects": "Third-country nationals applying for or holding a combined work-and-residence Single Permit in participating EU Member States (replaces Dir 2011/98/EU; Denmark and Ireland opt out)",
+    "legal_conditions": [
+      "Combined single application procedure issuing a single residence-and-work permit in the Reg (EC) 1030/2002 uniform format within a 90-day decision period (extendable by 30 days [exact procedure/decision article numbers: PENDING_VERBATIM_EXTRACTION])",
+      "Art. 11: grants single permit holders the right to change employer (subject to MS notification / minimum initial period conditions [exact Art. 11(1)-(3) sub-clauses: PENDING_VERBATIM_EXTRACTION])",
+      "Art. 11(4): a single permit shall not be withdrawn solely on the ground of unemployment provided total unemployment does not exceed 3 months during the validity of the single permit if the holder has held a single permit for less than 2 years, or 6 months during the validity of the single permit if the holder has held a single permit for more than 2 years (Member States may require proof of sufficient resources for unemployment exceeding 3 months)"
+    ],
+    "exceptions": [
+      "Denmark and Ireland do not participate in Directive (EU) 2024/1233",
+      "Lex specialis exclusions: seasonal workers (Dir 2014/36/EU), ICTs (Dir 2014/66/EU), EU Blue Card holders (Dir 2021/1883), posted workers, EU free movement beneficiaries, and international protection applicants/beneficiaries [exact Art. 3 exclusions: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "legal_effect": "Prohibits immediate permit withdrawal upon job loss during the 3-month / 6-month statutory unemployment grace floor and secures intra-MS employer mobility, preserving lawful residence and CISA Art. 21 / EES Art. 2(3) exemption during the grace window",
+    "competent_authority": "National single-authority immigration and labour authorities of participating EU Member States",
+    "temporal_anchor": "Entered into force 2024-05-20; Member State transposition deadline 2026-05-21; rules generally apply from 2026-05-22; 2-year permit-holding threshold switching 3-month vs 6-month unemployment grace floor",
+    "cross_references": [
+      "EU-MIG-02",
+      "EU-MIG-05",
+      "EU-MIG-06",
+      "EU-FAM-02",
+      "EU-CISA-01",
+      "EU-EES-01"
+    ],
+    "unresolved_disputes": [
+      "Status of single permit validity in VIS/SIS/national border databases during Art. 11 employer-change notifications and the 3-to-6-month unemployment grace window across post-May 2026 national transpositions",
+      "Whether MS requirement of 'sufficient resources' after 3 months of unemployment (for >2-year holders) creates an un-notified administrative revocation risk if the holder exits and re-enters Schengen"
+    ]
+  },
+  {
+    "rule_id": "EU-MIG-02",
+    "module": "O",
+    "celex": "32021L1883",
+    "instrument_name": "Directive (EU) 2021/1883 (EU Blue Card Directive Recast)",
+    "article_pinpoint": "Chapter II (unemployment withdrawal rules), Art. 15 & Art. 18",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE",
+    "target_subjects": "Highly qualified third-country national workers holding or applying for an EU Blue Card (repealing Dir 2009/50/EC; Denmark and Ireland opt out)",
+    "legal_conditions": [
+      "Chapter II (Criteria for Admission, Refusal and Withdrawal [exact article/paragraph pinpoint for unemployment rule: PENDING_VERBATIM_EXTRACTION]): unemployment does not constitute a ground for withdrawing or refusing to renew an EU Blue Card unless the cumulative period of unemployment exceeds 3 months (where the holder has held an EU Blue Card for less than 2 years) or 6 months (where the holder has held an EU Blue Card for at least 2 years); Member States may allow longer periods",
+      "Art. 15: governs labour market access and entitles EU Blue Card holders to seek and take up new employment during a period of unemployment [exact Art. 15 paragraphs: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 18: provides accelerated/facilitated acquisition of EU Long-Term Resident status (Dir 2003/109/EC) by allowing accumulation of legal and continuous residence periods across different Member States as an EU Blue Card holder (or specified other permits) [exact Art. 18 residency-year and final-MS conditions: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Denmark and Ireland do not participate in Directive (EU) 2021/1883",
+      "Parallel national highly-skilled residence schemes remain permissible alongside the EU Blue Card under national law",
+      "Withdrawal/non-renewal permitted if Blue Card holder lacks sufficient resources during extended unemployment or fails salary/qualification thresholds [exact Art. 8 sub-clauses: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "legal_effect": "Shields lawful EU Blue Card residence during 3-month / 6-month cumulative unemployment buffers and bridges multi-MS highly-skilled residence into permanent EU LTR status under Dir 2003/109/EC",
+    "competent_authority": "National immigration authorities of participating EU Member States",
+    "temporal_anchor": "Transposition deadline 2023-11-18; 2-year holding threshold (3-month vs 6-month cumulative unemployment buffer); 90-day initial decision deadline",
+    "cross_references": [
+      "EU-MIG-03",
+      "EU-MIG-01",
+      "EU-MIG-06",
+      "EU-LTR-01",
+      "EU-FAM-01"
+    ],
+    "unresolved_disputes": [
+      "Divergence between Member States granting longer national unemployment buffers vs strict 3/6-month caps when computing Blue Card validity during Art. 21 long-term mobility to MS-2",
+      "Tracking cumulative (non-consecutive) unemployment periods across employers and renewals in national systems"
+    ]
+  },
+  {
+    "rule_id": "EU-MIG-03",
+    "module": "O",
+    "celex": "32021L1883",
+    "instrument_name": "Directive (EU) 2021/1883 (EU Blue Card Directive Recast — Mobility)",
+    "article_pinpoint": "Arts. 20 & 21",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE",
+    "target_subjects": "Holders of a valid EU Blue Card issued by MS-1 exercising short-term business mobility or long-term intra-EU mobility to MS-2",
+    "legal_conditions": [
+      "Art. 20 (Short-term mobility): an EU Blue Card holder possessing a valid Blue Card issued by MS-1 (applying the Schengen acquis in full) is entitled to enter and stay in one or more MS-2s for up to 90 days in any 180-day period to carry out a business activity directly related to the employer's business interests without requiring a separate work permit or additional authorisation [exact Art. 20 activity list and non-Schengen MS rules: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 21 (Long-term mobility): after 12 months of legal residence in MS-1 as an EU Blue Card holder (reduced to 6 months for second/subsequent moves [exact Art. 21(1) sub-clause: PENDING_VERBATIM_EXTRACTION]), the holder and family members are entitled to enter, reside, and work in MS-2 to take up highly qualified employment based on an application submitted to MS-2 within 1 month of entry [exact Art. 21 procedural paragraphs, right to work pending decision, and 30-day decision deadline: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Denmark and Ireland opt out of Directive (EU) 2021/1883",
+      "Art. 20 short-term business mobility is capped at 90/180 days (aligned with CISA Art. 21) and excludes non-business work",
+      "MS-2 may reject Art. 21 long-term mobility if salary/contract/document conditions or public policy/security checks fail [PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "legal_effect": "Creates direct EU right to short-term cross-border business activity (90/180) without work-permit friction and fast-tracks MS-2 Blue Card mobility after 12 months in MS-1",
+    "competent_authority": "MS-1 and MS-2 national immigration authorities",
+    "temporal_anchor": "90/180 rolling window (Art. 20); t_MS1_BlueCard + 12 months eligibility (Art. 21); 30-day MS-2 decision timeline [exact Art. 21 timing sub-clause: PENDING_VERBATIM_EXTRACTION]",
+    "cross_references": [
+      "EU-MIG-02",
+      "EU-LTR-03",
+      "EU-CISA-01",
+      "EU-SBC-01",
+      "EU-MIG-06"
+    ],
+    "unresolved_disputes": [
+      "Overlap between an Art. 21 pending mobility application in MS-2 (where holder is permitted to start work while awaiting decision) and expiration or withdrawal of the underlying MS-1 EU Blue Card during transition",
+      "External border re-entry rights if an applicant exits Schengen while holding an expired MS-1 Blue Card and a pending MS-2 Art. 21 receipt not notified under SBC Art. 39"
+    ]
+  },
+  {
+    "rule_id": "EU-MIG-04",
+    "module": "O",
+    "celex": "32016L0801",
+    "instrument_name": "Directive (EU) 2016/801 (Students and Researchers Directive)",
+    "article_pinpoint": "Arts. 25, 27, 28 & 29–31",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE",
+    "target_subjects": "Third-country national researchers and students holding a valid authorisation issued by MS-1 (and their family members for researchers); Denmark and Ireland opt out",
+    "legal_conditions": [
+      "Art. 27 (General intra-EU mobility framework): establishes Chapter VI notification-based mobility between participating MSs for researchers and students holding a valid MS-1 authorisation covering the mobility period",
+      "Art. 28 (Short-term mobility of researchers): researchers holding a valid MS-1 authorisation may enter and stay in MS-2 to carry out part of their research for up to 180 days in any 360-day period per Member State, subject to MS-2 notification (with 30-day MS-2 objection window; no MS-2 visa/permit required) [exact Art. 28 notification paragraphs: PENDING_VERBATIM_EXTRACTION]; Art. 29 covers researcher long-term mobility >180 days [PENDING_VERBATIM_EXTRACTION]",
+      "Art. 31 (Mobility of students): students covered by a Union or multilateral programme comprising mobility measures, or an agreement between two or more higher education institutions, may enter and stay in MS-2 for up to 360 days per Member State based on MS-2 notification without needing a new MS-2 visa/permit [exact Art. 31 sub-clauses: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 25 (Stay for job-searching or entrepreneurship): upon completion of research or studies, researchers and students are entitled to stay on the territory of the Member State for at least 9 months to seek employment or set up a business [exact Art. 25 conditions/permit format: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Denmark and Ireland do not participate in Directive (EU) 2016/801",
+      "Mobility right depends on the MS-1 authorisation remaining valid throughout the mobility period (if MS-1 withdraws or expires, MS-2 mobility ends)",
+      "MS-2 may object to notification within 30 days on specified grounds (threat to public policy/security/health, fraudulent documents, max period reached) [PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "legal_effect": "Overrides the CISA Art. 21 90/180-day limit in MS-2 via notification-based mobility up to 180/360 days (researchers) or 360 days (students) without issuing a separate MS-2 Reg 1030/2002 card, and guarantees >=9 months post-completion job-search stay",
+    "competent_authority": "MS-1 and MS-2 national immigration authorities and approved research/higher-education entities",
+    "temporal_anchor": "Transposition deadline 2018-05-23; 180/360-day researcher window (Art. 28); 360-day student cap (Art. 31); 30-day MS-2 objection window; >=9-month post-study/research stay (Art. 25)",
+    "cross_references": [
+      "EU-CISA-01",
+      "EU-SBC-01",
+      "EU-SBC-04",
+      "EU-EES-01",
+      "EU-MIG-05",
+      "EU-MIG-06"
+    ],
+    "unresolved_disputes": [
+      "Interaction of Dir 2016/801 notification-based 180/360 or 360-day stay in MS-2 with CISA Art. 21's 90/180-day ceiling during internal Schengen police checks (SBC Art. 23a) or external re-entry when MS-2 issues no physical residence card",
+      "Whether MS-2 Art. 25 job-search permits or temporary receipts are consistently notified under SBC Art. 39 for Schengen-wide external-border transit"
+    ]
+  },
+  {
+    "rule_id": "EU-MIG-05",
+    "module": "O",
+    "celex": "32014L0066 / 32014L0036",
+    "instrument_name": "Directive 2014/66/EU (Intra-Corporate Transfers) & Directive 2014/36/EU (Seasonal Workers)",
+    "article_pinpoint": "Dir 2014/66/EU (short-term & long-term ICT mobility) & Dir 2014/36/EU (<=90d vs >90d authorisations) [exact article numbers: PENDING_VERBATIM_EXTRACTION]",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE",
+    "target_subjects": "Dir 2014/66/EU: TCN managers, specialists, and trainee employees transferred within multinational corporate groups; Dir 2014/36/EU: TCNs residing outside the EU entering for seasonal employment; Denmark and Ireland opt out of both",
+    "legal_conditions": [
+      "Dir 2014/66/EU (ICT): grants MS-1 ICT permit (max 3 years for managers/specialists, 1 year for trainees), enabling short-term intra-EU mobility to MS-2 up to 90 days in any 180-day period upon notification (20-day MS-2 objection window) and long-term mobility (>90 days) via a mobile-ICT permit [exact Arts. 12, 20–22 pinpoints: PENDING_VERBATIM_EXTRACTION]",
+      "Dir 2014/36/EU (Seasonal Workers): bifurcates authorisation by intended stay duration into (i) stays <=90 days (short-stay Schengen visa + work authorisation, or visa-waiver + work authorisation) and (ii) stays >90 days (long-stay D-visa or seasonal worker permit), up to a national max of 5–9 months in any 12-month period [exact Art. 12/14 pinpoints: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Denmark and Ireland opt out of both Directive 2014/66/EU and Directive 2014/36/EU",
+      "Dir 2014/36/EU excludes TCNs already residing in the territory of a Member State (must apply from outside the EU)",
+      "Dir 2014/66/EU mobile-ICT status in MS-2 is strictly dependent on continued validity of the MS-1 ICT permit"
+    ],
+    "legal_effect": "ICT creates multi-MS corporate mobility anchored to MS-1 permit validity; Seasonal Workers creates a statutory boundary where <=90-day seasonal stays fall inside the Schengen short-stay visa/EES 90/180 regime whereas >90-day seasonal permits/D-visas fall outside EES (EES Art. 2(3))",
+    "competent_authority": "National consulates, labour inspectorates, and immigration authorities of participating MSs",
+    "temporal_anchor": "Dir 2014/66 transposition 2016-11-29 (90/180 short-term mobility, 20-day objection, 3-yr/1-yr caps); Dir 2014/36 transposition 2016-09-30 (<=90d vs >90d split; max 5–9 months per 12 months)",
+    "cross_references": [
+      "EU-EES-01",
+      "EU-SBC-01",
+      "EU-CISA-01",
+      "EU-MIG-01",
+      "EU-MIG-06"
+    ],
+    "unresolved_disputes": [
+      "EES clock & status transition boundary when a seasonal worker admitted for <=90 days (logged in EES on short-stay visa) lawfully extends stay past 90 days in-country without an external exit event",
+      "Revocation or expiry of MS-1 ICT permit invalidating derived MS-2 mobile-ICT or short-term notification mobility when MS-2 authorities or border systems are not promptly notified"
+    ]
+  },
+  {
+    "rule_id": "EU-MIG-06",
+    "module": "O",
+    "celex": "32002R1030 / 32017R1954",
+    "instrument_name": "Council Regulation (EC) No 1030/2002 as amended by Reg (EC) 380/2008 and Reg (EU) 2017/1954 (Uniform Format for Residence Permits)",
+    "article_pinpoint": "Reg (EC) 1030/2002 & Reg (EU) 2017/1954 [exact article-by-article technical specs: PENDING_VERBATIM_EXTRACTION]; cross-linked to SBC Art. 2(16) & Art. 39",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "All Schengen-applying Member States issuing residence permits to third-country nationals, and TCN holders presenting residence cards at external/internal borders or to carriers",
+    "legal_conditions": [
+      "Mandates a uniform physical card format and biometric storage chip (facial image and two fingerprints added via Reg 380/2008, upgraded security card design via Reg (EU) 2017/1954) for residence permits issued by Member States to TCNs",
+      "Linked directly to SBC Art. 2(16)(a) & Art. 39(1)(a): uniform-format cards notified to the Commission under SBC Art. 39 confer Schengen-wide external border recognition, exempting holders from short-stay visas (SBC Art. 6(1)(b)), triggering CISA Art. 21 intra-Schengen circulation, triggering mandatory SBC Art. 6(5)(a) transit, and exempting holders from EES registration (EES Reg Art. 2(3))"
+    ],
+    "exceptions": [
+      "Does not apply to residence cards issued to EU citizens' family members under Directive 2004/38/EC (separate format under Reg (EU) 2019/1157) or to purely national temporary acknowledgements/receipts unless separately notified under SBC Art. 2(16)(b) & Art. 39",
+      "Reg 2017/1954 upgraded card format applied from 2020-07-10 (transitional validity of prior-format cards until expiry)"
+    ],
+    "legal_effect": "Governs technical and legal border-recognition eligibility of TCN residence permits across Schengen, separating substantive domestic residence grant from international documentary proof",
+    "competent_authority": "National permit-issuing authorities and European Commission (OJ C-series Art. 39 publication)",
+    "temporal_anchor": "Reg 1030/2002 entry into force 2002-06-15; Reg 2017/1954 application date 2020-07-10; physical card issuance/delivery window post-substantive grant",
+    "cross_references": [
+      "EU-SBC-01",
+      "EU-SBC-02",
+      "EU-SBC-04",
+      "EU-CISA-01",
+      "EU-EES-01",
+      "EU-CAR-02",
+      "EU-LTR-02",
+      "EU-MIG-01"
+    ],
+    "unresolved_disputes": [
+      "Card-format vs substantive-grant timing gap: when a TCN is substantively granted or renews residence under national law (e.g. Italian ricevuta, Spanish resguardo/autorización de regreso, French récépissé) before the physical Reg 1030/2002 biometric card is printed/delivered, un-notified domestic receipts fail SBC Art. 2(16)/39 recognition, exposing holders to carrier boarding denials (Dir 2001/51) or EES/SBC Art. 12 overstay flags",
+      "Reverse timing gap: holder retains an unexpired physical Reg 1030/2002 card after substantive status ceases by operation of law (e.g. Dir 2003/109 Art. 9(4) or domestic revocation) before card confiscation/database sync"
+    ]
+  }
+]

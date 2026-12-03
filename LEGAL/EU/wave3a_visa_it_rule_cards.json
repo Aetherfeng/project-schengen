@@ -1,0 +1,398 @@
+[
+  {
+    "rule_id": "EU-VC-01",
+    "module": "B",
+    "celex": "32009R0810 / 32019R1155",
+    "instrument_name": "Regulation (EC) No 810/2009 establishing a Community Code on Visas (Visa Code), as amended by Regulation (EU) 2019/1155",
+    "article_pinpoint": "Arts. 24, 25 & 25a",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Visa-required third-country nationals applying for uniform short-stay (Type C) visas or visas with limited territorial validity (LTV)",
+    "legal_conditions": [
+      "Art. 24(2) cascade multiple-entry visa (MEV) progression (subject to basic entry conditions and absence of security risk): 1-year MEV if applicant obtained and lawfully used 3 short-stay visas within previous 2 years; 2-year MEV if applicant obtained and lawfully used a previous 1-year MEV within previous 2 years; 5-year MEV if applicant obtained and lawfully used a previous 2-year MEV within previous 3 years",
+      "Art. 24(2): Airport Transit Visas (ATVs) and LTV visas issued under Art. 25 do NOT count toward cascade progression; local Schengen cooperation may adapt cascade rules to local migratory risk profiles [exact Art. 24(2a)-(2d) wording: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 25: LTV visa issued exceptionally for territory of one or more specific Member States (rather than full Schengen Area) on humanitarian grounds, reasons of national interest, international obligations, or where standard entry conditions / MS consultation are waived [exact Art. 25(1)-(5) sub-clauses: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 25a (inserted by Reg 2019/1155): links Visa Code processing/cascade rules and visa fees/timelines to third-country readmission cooperation via Commission assessment and Council implementing decisions [exact Art. 25a sub-paragraphs: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Art. 25 LTV derogates from standard SBC Art. 6(1) / Visa Code entry conditions but restricts territorial validity strictly to named issuing/consenting Member State(s) and breaks cascade MEV eligibility",
+      "Art. 25a restrictive measures may temporarily suspend Art. 24(2) cascade MEV privileges or shorten validity for nationals of non-cooperating third countries on readmission"
+    ],
+    "legal_effect": "Uniform Type C visa entitles transit/short stay up to 90/180 days across all Schengen States; Art. 25 LTV restricts lawful presence solely to specified Member State(s); cascade compliance creates normative entitlement to progressive 1/2/5-year MEVs",
+    "competent_authority": "Member State consulates, central visa authorities, Council of the EU / European Commission (Art. 25a & local Schengen cooperation)",
+    "temporal_anchor": "Reg 810/2009 general application 2010-04-05; Reg 2019/1155 applied from 2020-02-02; 2-year and 3-year lookback windows for cascade MEV lawful-use history",
+    "cross_references": [
+      "EU-VC-02",
+      "EU-VC-03",
+      "EU-VL-01",
+      "EU-VL-02",
+      "EU-VIS-01",
+      "EU-SBC-01",
+      "EU-TUR-01"
+    ],
+    "unresolved_disputes": [
+      "Impact of Art. 25 LTV issuance or Art. 25a readmission restrictions on travelers holding parallel bilateral/international exemptions (THIRD-BILAT)",
+      "Legal continuity of a valid multi-year MEV sticker affixed in an expired/full passport when traveler presents a new passport alongside the old passport at carrier check-in or external borders"
+    ]
+  },
+  {
+    "rule_id": "EU-VC-02",
+    "module": "B",
+    "celex": "32009R0810 / 32019R1155 / 32023R2667",
+    "instrument_name": "Regulation (EC) No 810/2009 (Visa Code) as amended by Reg (EU) 2019/1155 & Reg (EU) 2023/2667 (Digitalisation of Visa Procedure)",
+    "article_pinpoint": "Arts. 22, 30 & 32",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Short-stay visa applicants and holders of valid uniform or LTV Schengen visas presenting at external borders or appealing visa refusals",
+    "legal_conditions": [
+      "Art. 30: mere possession of a uniform visa or a visa with limited territorial validity does NOT confer an automatic right of entry; border guards retain independent verification power under SBC Art. 6(1) (subsistence, purpose, travel document, SIS alerts)",
+      "Art. 32(1) & (3) (as interpreted in Koushkaki C-84/12, El Hassani C-403/16, and R.N.N.S. C-225/19): consulates may refuse a uniform visa only on exhaustive statutory grounds in Art. 32(1) (and Art. 35(6)); refusal must be notified in writing with reasons and carry a Charter Art. 47 right of appeal guaranteeing access to judicial review",
+      "Art. 22 prior consultation (R.N.N.S. C-225/19): where refusal results from another Member State's objection during Art. 22 consultation, refusal decision must disclose the identity of the objecting Member State and the specific ground(s) of objection",
+      "Reg (EU) 2023/2667 establishes the EU Visa Application Platform (EU VAP) and transitions Schengen visas from physical stickers to cryptographically signed digital visas stored in VIS [exact amended article pinpoints & phased rollout dates: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "EU citizen TCN family members under Dir 2004/38/EC Art. 5(2) enjoy accelerated, free-of-charge visa processing and cannot be refused solely for another MS's SIS alert absent genuine, present, sufficiently serious threat (Commission v Spain C-503/03)",
+      "Art. 32(3) appeal procedure is governed by national law of the refusing Member State (subject to Charter Art. 47 effective judicial remedy floor per El Hassani C-403/16)"
+    ],
+    "legal_effect": "Decouples consular visa issuance from external-border admission (Art. 30); mandates reasoned, judicially reviewable refusal decisions; transitions visa verification to EU VAP / digital VIS credentials upon Reg 2023/2667 rollout",
+    "competent_authority": "Member State consulates, consulted MS central authorities (Art. 22), external border guards (Art. 30 / SBC Art. 6), national administrative/judicial appeal bodies",
+    "temporal_anchor": "Standard 15-day consular decision period (extendable up to 45 days); Reg 2023/2667 phased rollout tied to EU VAP operational start [exact start/transition dates: PENDING_VERBATIM_EXTRACTION]",
+    "cross_references": [
+      "EU-VC-01",
+      "EU-VC-03",
+      "EU-VIS-01",
+      "EU-SBC-01",
+      "EU-SBC-03",
+      "EU-CAR-02",
+      "EU-CHR-01",
+      "EU-FM-01"
+    ],
+    "unresolved_disputes": [
+      "Asymmetry between Art. 30 non-automatic entry right (verified at border via SBC Art. 14 Annex V Part B form) and risk-averse pre-boarding carrier denials without Annex V Part B or Charter Art. 47 review (DSP-001)",
+      "Interstate judicial-review competence gap under Art. 22 prior consultation objections (R.N.N.S. C-225/19) when refusing MS courts cannot review substantive legality of objecting MS's security objection (DSP-008)"
+    ]
+  },
+  {
+    "rule_id": "EU-VC-03",
+    "module": "B",
+    "celex": "32009R0810 / 32019R1155",
+    "instrument_name": "Regulation (EC) No 810/2009 (Visa Code), as amended by Regulation (EU) 2019/1155",
+    "article_pinpoint": "Arts. 33 & 34",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Visa holders already present in Schengen territory seeking stay/validity extension (Art. 33) or subject to visa annulment/revocation (Art. 34)",
+    "legal_conditions": [
+      "Art. 33(1): period of validity and/or duration of stay of an issued visa SHALL be extended free of charge where competent MS authority considers holder proved force majeure or humanitarian reasons preventing departure before expiry of validity or authorised stay",
+      "Art. 33(2): period of validity and/or duration of stay MAY be extended upon proof of serious personal reasons justifying extension, subject to a EUR 30 fee [exact Art. 33(3)-(5) territorial/VIS update sub-clauses: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 34(1) Annulment (ex tunc): visa SHALL be annulled where it becomes evident that the conditions for issuing it were NOT met at the time it was issued (e.g., fraudulent documents or false statements)",
+      "Art. 34(2)-(3) Revocation (ex nunc): visa SHALL be revoked where it becomes evident that conditions for issuing it are NO LONGER met (e.g., subsequent security threat or violation); visa may also be revoked at the holder's request",
+      "Art. 34(5)-(7): annulment or revocation triggers standard-form notification of reasons, immediate VIS update, and national appeal rights analogous to Art. 32(3) [exact Art. 34(4)-(7) paragraph numbering and wording: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Art. 33 extension ordinarily takes the form of a visa sticker (or digital entry under Reg 2023/2667) issued by the MS where the TCN is present at the moment of application",
+      "Art. 34 annulment/revocation at external borders by border authorities when conditions fail at entry (linked to SBC Art. 14 refusal)"
+    ],
+    "legal_effect": "Art. 33 lawfully prolongs Schengen stay beyond initial visa limits without triggering overstay; Art. 34 annulment invalidates the visa ab initio (destroying lawful-use history for Art. 24(2) cascade MEVs), whereas revocation terminates validity ex nunc; both strip Art. 6(1)(b) entry/stay cover",
+    "competent_authority": "Competent Member State authorities inside territory (Art. 33), issuing MS or border/interior authorities (Art. 34)",
+    "temporal_anchor": "Art. 33 application prior to expiry of visa/authorised stay; Art. 34(1) operates ex tunc (retroactive to issuance t_issue) vs Art. 34(2) ex nunc (from revocation decision/notification t_decision)",
+    "cross_references": [
+      "EU-VC-01",
+      "EU-VC-02",
+      "EU-VIS-01",
+      "EU-EES-02",
+      "EU-SBC-03",
+      "EU-RET-01",
+      "EU-CHR-01"
+    ],
+    "unresolved_disputes": [
+      "Effect of Art. 34(1) ex tunc annulment on prior Schengen stay days already recorded in EES: whether retroactive annulment reclassifies past days as 'irregular stay' for Return Dir 2008/115/EC entry-ban or EES overstayer flags",
+      "Sync latency between domestic Art. 34 revocation/annulment decision, VIS update, EES border alert, and national appeal without automatic suspensive effect"
+    ]
+  },
+  {
+    "rule_id": "EU-VL-01",
+    "module": "C",
+    "celex": "32018R1806",
+    "instrument_name": "Regulation (EU) 2018/1806 listing the third countries whose nationals must be in possession of visas when crossing the external borders and those whose nationals are exempt from that requirement",
+    "article_pinpoint": "Arts. 1, 3, 4, 6 & Annexes I-II",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "All third-country nationals crossing external borders of Schengen Member States for stays of max 90 days in any 180-day period",
+    "legal_conditions": [
+      "Art. 3 & Annex I: nationals of third countries listed in Annex I MUST possess a valid short-stay visa (Module B) when crossing external borders (routing to Visa Code Reg 810/2009)",
+      "Art. 4 & Annex II: nationals of third countries listed in Annex II are EXEMPT from the short-stay visa requirement for stays not exceeding 90 days in any 180-day period (routing to ETIAS Reg 2018/1240 once operational)",
+      "Art. 6(1)-(2): Member States may provide national exceptions from visa requirements or exemptions for specific categories (diplomatic/service/official passports, civilian air/sea crew, school pupils on organised excursions, recognised refugees/stateless persons residing in a MS holding travel documents issued by that MS) [exact Art. 6(1)-(2) lettered points: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 6(3): Member States MAY provide for exceptions from the visa exemption under Art. 4 (i.e., impose a visa requirement on Annex II visa-exempt nationals) as regards persons carrying out a paid / gainful activity during their stay"
+    ],
+    "exceptions": [
+      "Holders of valid Member State residence permits or D-visas (SBC Art. 6(1)(b), CISA Art. 21), Dir 2004/38/EC Art. 10/20 cards (Ryanair C-754/18), and LBT permits (Reg 1931/2006) are exempt from Annex I visa requirements",
+      "EU-Turkey Additional Protocol Art. 41(1) standstill overrides Annex I visa requirement for qualifying Turkish service providers in standstill-bound MSs (Soysal C-228/06; EU-TUR-01)"
+    ],
+    "legal_effect": "Primary binary routing switch between Module B (Visa Code + VIS) and Module H (ETIAS) for non-resident TCNs; Art. 6(3) fractures Schengen uniformity by permitting MS-specific visa obligations for paid/gainful short-stay activity by Annex II nationals",
+    "competent_authority": "EU Legislator (Annex I/II amendments), Member State governments notifying Art. 6 national exceptions to the Commission, consulates & external border guards",
+    "temporal_anchor": "Reg 2018/1806 entry into force 2018-12-18 (codifying Reg 539/2001); Annex I/II subject to periodic legislative amendments and Art. 6 national notifications",
+    "cross_references": [
+      "EU-VL-02",
+      "EU-VC-01",
+      "EU-ETIAS-01",
+      "EU-SBC-01",
+      "EU-LBT-01",
+      "EU-TUR-01",
+      "EU-FM-01"
+    ],
+    "unresolved_disputes": [
+      "Art. 6(3) gainful-activity derogation vs uniform Schengen entry/ETIAS: an Annex II national exempt from visas at MS-A's external border (holding valid ETIAS) enters Schengen lawfully for 90/180 days, yet requires a national visa under Art. 6(3) to perform short-term paid work in MS-B, without external-border detection",
+      "Dual-nationality passport switching between an Annex I passport and an Annex II passport across consecutive entries in EES / ETIAS (identity-linking / MID interaction)"
+    ]
+  },
+  {
+    "rule_id": "EU-VL-02",
+    "module": "C",
+    "celex": "32018R1806",
+    "instrument_name": "Regulation (EU) 2018/1806 (Visa List Regulation)",
+    "article_pinpoint": "Arts. 7 & 8",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Visa-exempt Annex II third countries and their nationals where reciprocity breaks down (Art. 7) or emergency suspension triggers arise (Art. 8)",
+    "legal_conditions": [
+      "Art. 7 Reciprocity Mechanism: triggered when an Annex II third country imposes a visa requirement on nationals of at least one Member State; initiates formal MS notification, Commission diplomatic engagement, and sequential escalation steps aimed at restoring visa-free reciprocity (potentially leading to suspension of the third country's Annex II exemption) [exact Art. 7(a)-(h) timelines: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 8 Visa-Suspension Mechanism: empowers European Commission (on MS notification or own initiative) to temporarily suspend Annex II visa exemption via implementing/delegated acts upon triggers including substantial increase in irregular migration, unfounded asylum applications, lack of readmission cooperation, or public policy/internal security risks [exact Art. 8(1)-(7) threshold percentages & post-2023 amendment text: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Commission may calibrate suspension scope to specific categories of nationals/travel documents (e.g., diplomatic/ordinary passports) before full-nationality suspension [PENDING_VERBATIM_EXTRACTION]",
+      "Reciprocity suspension under Art. 7 remains subject to EU external relations / proportionality review (Commission discretion litigated in Parliament v Commission C-137/21 [cite check: PENDING_VERBATIM_EXTRACTION])"
+    ],
+    "legal_effect": "Dynamically flips an Annex II country (or passport category) back to Annex I visa-required status for temporary windows (initial 9-month suspension extendable by 18 months under Art. 8), invalidating visa-free travel and requiring Module B visas",
+    "competent_authority": "European Commission (implementing/delegated acts), notifying Member States, European Parliament & Council",
+    "temporal_anchor": "Initial 9-month temporary suspension extendable by 18 months under Art. 8 (with legislative proposal option for permanent transfer to Annex I)",
+    "cross_references": [
+      "EU-VL-01",
+      "EU-VC-01",
+      "EU-ETIAS-01",
+      "EU-ETIAS-03"
+    ],
+    "unresolved_disputes": [
+      "Effect of a sudden Art. 8 suspension act on Annex II nationals already holding an active 3-year ETIAS authorisation or already physically in transit / inside Schengen territory at t_suspension"
+    ]
+  },
+  {
+    "rule_id": "EU-VIS-01",
+    "module": "F",
+    "celex": "32008R0767 / 32017R2226",
+    "instrument_name": "Regulation (EC) No 767/2008 concerning the Visa Information System (VIS), as amended by Reg (EU) 2017/2226 & Reg (EU) 2021/1134",
+    "article_pinpoint": "Arts. 9-14, 18 & 18a",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Short-stay visa applicants and holders verified at consulates and external Schengen borders",
+    "legal_conditions": [
+      "Arts. 9-14: VIS centrally stores short-stay visa application files, biometric data (facial image and fingerprints), and subsequent consular/authority decisions to issue (Art. 10), discontinue (Art. 11), refuse (Art. 12), annul or revoke (Art. 13), or extend (Art. 14) a visa [exact sub-paragraph data fields: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 18: external border authorities verify the identity of the visa holder, the authenticity of the visa, and whether entry conditions are fulfilled by querying VIS using the visa sticker number / digital visa reference and biometrics",
+      "Art. 18a (inserted by EES Reg 2017/2226): establishes direct EES-VIS interoperability enabling border authorities and EES to retrieve visa-related data directly from VIS when creating/updating an EES entry/exit file and verifying authorised stay [exact Art. 18a sub-paragraphs: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Exemptions from fingerprint capture (e.g., children under 12 under original VIS / lowered to age 6 under Reg 2021/1134 [exact age-threshold effective date: PENDING_VERBATIM_EXTRACTION]) and physical impossibility",
+      "Fallback offline/document verification when VIS central system is temporarily unavailable"
+    ],
+    "legal_effect": "Provides real-time Schengen-wide verification of short-stay visa validity, annulment, revocation, or extension at external borders and links visa records directly to EES entry/exit duration tracking via Art. 18a",
+    "competent_authority": "National visa authorities, consulates, external border authorities, eu-LISA",
+    "temporal_anchor": "VIS operational launch 2011-10-11; Art. 18a EES-VIS link activated concurrently with EES progressive operational start (Reg 2025/1534); immediate update upon Art. 13/14 annulment/revocation/extension",
+    "cross_references": [
+      "EU-VIS-02",
+      "EU-VIS-03",
+      "EU-VC-01",
+      "EU-VC-02",
+      "EU-VC-03",
+      "EU-EES-01",
+      "EU-EES-02",
+      "EU-IO-01"
+    ],
+    "unresolved_disputes": [
+      "Sync latency between national visa revocation/annulment (Visa Code Art. 34), VIS Art. 13 update, and EES Art. 18a automated border-gate clearance",
+      "Mismatch between VIS biometric/transliteration data and renewed passport details triggering MID yellow links (Reg 2019/817 Art. 30)"
+    ]
+  },
+  {
+    "rule_id": "EU-VIS-02",
+    "module": "F",
+    "celex": "32021R1134 / 32008R0767",
+    "instrument_name": "Regulation (EU) 2021/1134 amending Regulation (EC) No 767/2008 (Upgraded VIS)",
+    "article_pinpoint": "Chapter IIIb [exact Art. 22a et seq. numbering: PENDING_VERBATIM_EXTRACTION]",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Third-country national applicants and holders of long-stay visas (Type D) and national residence permits across Schengen Member States",
+    "legal_conditions": [
+      "Reg (EU) 2021/1134 expands VIS scope beyond short-stay visas by inserting Chapter IIIb governing systematic storage and processing of long-stay visas (Type D) and national residence permits [exact Chapter IIIb article-by-article text: PENDING_VERBATIM_EXTRACTION]",
+      "Competent national authorities create VIS application/document files for long-stay visas and residence permits, capturing biometrics and recording decisions to issue, refuse, modify, extend, withdraw, annul, or revoke",
+      "Mandates automated pre-issuance security and risk cross-checks of D-visa and residence-permit applications against EU information systems (SIS, EES, ETIAS, Eurodac, ECRIS-TCN) and Europol/Interpol databases [exact Chapter IIIb query article numbers: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Upgraded VIS provisions apply only from the date determined by European Commission implementing decision once technical readiness of eu-LISA and Member States is verified (temporal asymmetry pre- vs post-go-live)",
+      "Substantive eligibility criteria for national D-visas and residence permits remain governed by national law and Module J/K/L/O directives (VIS creates visibility/screening, not uniform substantive permit conditions)"
+    ],
+    "legal_effect": "Eliminates cross-border informational blindness on national D-visas and residence permits once operational: enables border guards in MS-B/MS-C to verify instantly whether a presented MS-A residence permit or D-visa is valid, expired, or revoked (replacing reliance solely on SBC Art. 39 static lists and physical card inspection)",
+    "competent_authority": "National immigration and permit-issuing authorities, consulates, external border guards, SIRENE Bureaux, eu-LISA",
+    "temporal_anchor": "Reg 2021/1134 entered into force 2021-08-02; upgraded VIS operational start date subject to Commission implementing decision [go-live date: PENDING_VERBATIM_EXTRACTION]",
+    "cross_references": [
+      "EU-VIS-01",
+      "EU-VIS-03",
+      "EU-SBC-02",
+      "EU-SBC-04",
+      "EU-CISA-01",
+      "EU-CISA-02",
+      "EU-EES-01",
+      "EU-ETIAS-01",
+      "EU-IO-01"
+    ],
+    "unresolved_disputes": [
+      "Pre-go-live vs post-go-live asymmetry: prior to upgraded VIS full operation, a revoked MS-A residence permit card not seized physically may remain undetected at MS-B/MS-C borders unless flagged via SIS Art. 38 document alert",
+      "Domestic non-uniform renewal receipts / fiktionsbescheinigungen / ricevute not entered into VIS Chapter IIIb vs Reg 1030/2002 uniform cards (interaction with SBC Art. 39 & EES Art. 2(3))"
+    ]
+  },
+  {
+    "rule_id": "EU-VIS-03",
+    "module": "F",
+    "celex": "32008R0767 / 32021R1134",
+    "instrument_name": "Regulation (EC) No 767/2008 (VIS Regulation), as amended by Regulation (EU) 2021/1134",
+    "article_pinpoint": "Arts. 23, 24, 25 & 34",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "All short-stay visa, long-stay visa (D), and residence permit data subjects stored in VIS, plus Member State authorities accessing VIS",
+    "legal_conditions": [
+      "Art. 23(1): each application file (short-stay visa, long-stay visa, or residence permit) is retained in VIS for a maximum of five (5) years",
+      "Art. 23 start-of-clock rules for long-stay visas and residence permits: 5-year period runs from (a) the expiry date of the issued long-stay visa or residence permit, OR (b) the date of modification, extension, or revocation, OR (c) the date of a final negative/closing decision (refusal, discontinuation, or withdrawal of application) [exact Art. 23(2) lettering: PENDING_VERBATIM_EXTRACTION]",
+      "Arts. 24 & 25: mandate amendment and early erasure prior to 5-year expiry where data are inaccurate/unlawfully processed or where the third-country national acquires citizenship of a Member State",
+      "Art. 34: mandates strict automated access logging of all VIS processing operations for data-protection audit and traceability"
+    ],
+    "exceptions": [
+      "Early erasure obligation upon naturalisation / MS citizenship acquisition (Art. 25) overrides the 5-year maximum retention period"
+    ],
+    "legal_effect": "Caps VIS personal/biometric retention at 5 years from terminal status event, mandates erasure upon MS naturalisation, and establishes auditable accountability for cross-border queries",
+    "competent_authority": "Member State VIS authorities (data controllers responsible for Arts. 24-25 erasure/rectification), eu-LISA, national data protection supervisory authorities & EDPS",
+    "temporal_anchor": "5-year rolling retention clock anchored to t_expiry, t_revocation/modification, or t_final_decision; immediate erasure trigger upon notice of MS citizenship acquisition",
+    "cross_references": [
+      "EU-VIS-01",
+      "EU-VIS-02",
+      "EU-EES-02",
+      "EU-GDP-01",
+      "EU-CHR-01",
+      "EU-IO-01"
+    ],
+    "unresolved_disputes": [
+      "Alignment of VIS Art. 25 early erasure upon MS citizenship acquisition with EES Art. 35(6) 5-working-day erasure deadline and MID/CIR link cascade deletion under Reg 2019/817"
+    ]
+  },
+  {
+    "rule_id": "EU-ETIAS-01",
+    "module": "H",
+    "celex": "32018R1240",
+    "instrument_name": "Regulation (EU) 2018/1240 establishing a European Travel Information and Authorisation System (ETIAS)",
+    "article_pinpoint": "Art. 2(1)-(2)",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Visa-exempt third-country nationals (Annex II of Reg 2018/1806) seeking short stay (up to 90/180 days) in Schengen/ETIAS-applying States",
+    "legal_conditions": [
+      "Art. 2(1): ETIAS Regulation applies to third-country nationals exempt from the visa requirement pursuant to Reg (EU) 2018/1806 Annex II when crossing external borders for intended short stays",
+      "Art. 2(2) statutory exemptions [exact Art. 2(2)(a)-(h) lettered sub-clause list: PENDING_VERBATIM_EXTRACTION]: Regulation does NOT apply to (i) holders of valid residence permits/cards issued by a Member State, (ii) holders of valid long-stay visas (Type D), (iii) TCN family members of EU/EEA/CH citizens holding Dir 2004/38/EC Art. 10 or Art. 20 residence cards, (iv) Local Border Traffic permit holders (within LBT framework), (v) recognised refugees/stateless persons residing in a MS with MS travel document, and (vi) exempted diplomatic/crew/special categories under Art. 2(2)"
+    ],
+    "exceptions": [
+      "Exemption under Art. 2(2) depends on holding/presenting qualifying exempt status documentation (e.g., valid residence permit, D-visa, or Dir 2004/38 Art. 10/20 card); cardless TCN family members of EU citizens remain subject to ETIAS unless exempted via national/free-movement border proof [verify exact Art. 2(1)(b) treatment of cardless family members: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "legal_effect": "Makes valid ETIAS travel authorisation a mandatory pre-boarding and SBC Art. 6(1)(b) external-border entry condition for Annex II visa-exempt TCNs once operational, while carving out resident TCNs, D-visa holders, and Dir 2004/38 cardholders",
+    "competent_authority": "ETIAS Central Unit (Frontex), ETIAS National Units (ENUs), air/sea/coach carriers (pre-boarding gateway check), external border guards",
+    "temporal_anchor": "Reg 2018/1240 entered into force 2018-10-09; operational launch sequenced after full EES implementation (Commission launch decision pending, followed by transitional/grace period [exact transition dates: PENDING_VERBATIM_EXTRACTION])",
+    "cross_references": [
+      "EU-ETIAS-02",
+      "EU-ETIAS-03",
+      "EU-VL-01",
+      "EU-SBC-01",
+      "EU-EES-01",
+      "EU-FM-01",
+      "EU-LBT-01",
+      "EU-CAR-02"
+    ],
+    "unresolved_disputes": [
+      "Carrier pre-boarding denial risk (DSP-001) when an Art. 2(2)-exempt traveler holds a non-uniform domestic renewal receipt, un-notified TPD certificate (EU-TPD-01), or digital-only WA status (EU-WA-01) lacking a standard machine-readable residence card",
+      "Position of cardless Dir 2004/38 TCN family members (exempt from EES calculator under EES Art. 2(4) and eligible for border proof under Art. 5(4), yet potentially flagged by automated carrier ETIAS queries)"
+    ]
+  },
+  {
+    "rule_id": "EU-ETIAS-02",
+    "module": "H",
+    "celex": "32018R1240",
+    "instrument_name": "Regulation (EU) 2018/1240 (ETIAS Regulation), as amended by Reg (EU) 2021/1151 & Reg (EU) 2021/1152",
+    "article_pinpoint": "Arts. 20, 33 & 34",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "All ETIAS applicants undergoing automated pre-travel security, irregular-migration, and epidemic risk vetting",
+    "legal_conditions": [
+      "Art. 20 automated processing: ETIAS Central System automatically cross-checks each application file against EES, VIS, SIS, Eurodac, ECRIS-TCN, Europol data, Interpol SLTD/TDAWN, ETIAS screening rules (Art. 33), and ETIAS watchlist (Art. 34); no-hit triggers automatic approval, whereas any hit routes file to manual processing by ETIAS Central Unit / responsible ENU",
+      "Art. 33 ETIAS screening rules: algorithmic risk indicators established by ETIAS Central Unit covering security, illegal immigration, or high epidemic risks; MUST NOT be based solely on a person's sex or age, and MUST NOT use data revealing race, ethnic or social origin, political opinions, religion/philosophical beliefs, trade-union membership, genetic/health/sex-life/sexual-orientation data; subject to regular evaluation and auditing",
+      "Art. 34 ETIAS watchlist: contains identity/contact/document elements (names, aliases, passport details, birth dates, email addresses, phone numbers, IP addresses) of persons suspected or convicted of terrorist offences or other serious criminal offences, populated by Europol and Member States"
+    ],
+    "exceptions": [
+      "Art. 20 hits never produce an automatic refusal: every hit triggers human verification by ETIAS Central Unit (identity check within 24h [PENDING_VERBATIM_EXTRACTION]) and responsible ENU manual risk assessment (96h standard, extendable up to 14/30 days for info/interview)",
+      "Non-discriminatory algorithmic safeguards in Art. 33 and Charter Arts. 7, 8, 21, 47 / GDPR Art. 22 constraints"
+    ],
+    "legal_effect": "Implements pre-travel multi-database security and migration filtering prior to boarding; channels any database hit or Art. 33/34 match into mandatory manual ENU adjudication before travel authorisation issuance or refusal",
+    "competent_authority": "eu-LISA (ETIAS Central System), ETIAS Central Unit (Frontex), ETIAS National Units (ENUs), Europol & Member States (Art. 34 watchlist contributors)",
+    "temporal_anchor": "Automated Art. 20 check completes within minutes upon application submission; manual ENU adjudication baseline 96 hours (extendable up to 14/30 days)",
+    "cross_references": [
+      "EU-ETIAS-01",
+      "EU-ETIAS-03",
+      "EU-IO-01",
+      "EU-EUR-01",
+      "EU-ECR-01",
+      "EU-SIS-02",
+      "EU-VIS-01",
+      "EU-EES-01",
+      "EU-CHR-01",
+      "EU-GDP-01",
+      "EU-LED-01"
+    ],
+    "unresolved_disputes": [
+      "Opaque risk-indicator hits under Art. 33 or Europol/MS Art. 34 watchlist entries vs Charter Art. 47 effective judicial review and Ligue des droits humains (C-817/19) strict-necessity standards (DSP-004 / DSP-008)",
+      "False-positive hits caused by stale MID yellow links, Eurodac/ECRIS-TCN transliteration mismatches, or suspended national alerts not deleted from SIS"
+    ]
+  },
+  {
+    "rule_id": "EU-ETIAS-03",
+    "module": "H",
+    "celex": "32018R1240",
+    "instrument_name": "Regulation (EU) 2018/1240 (ETIAS Regulation)",
+    "article_pinpoint": "Arts. 36, 37, 40, 41 & 44",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "ETIAS applicants and authorisation holders subject to validity limits, refusal, annulment, revocation, or exceptional LTV issuance",
+    "legal_conditions": [
+      "Art. 36 validity & travel-document binding: ETIAS travel authorisation is valid for three (3) years or until the expiry date of the travel document registered in the application, whichever comes first, and is strictly bound to that single travel document number; Art. 36(6) clarifies that possession of an ETIAS travel authorisation does NOT confer an automatic right of entry",
+      "Art. 37 refusal: ENU refuses authorisation where applicant triggers Art. 37(1)-(2) security, illegal-immigration, high-epidemic-risk, or database-hit refusal grounds (with standard reasons and appeal right under national law of responsible ENU [exact Art. 37(3) appeal wording: PENDING_VERBATIM_EXTRACTION])",
+      "Art. 40 annulment (ex tunc): ETIAS travel authorisation SHALL be annulled where it becomes evident that the conditions for issuing it were NOT met at the time it was issued (on Art. 37(1)-(2) grounds)",
+      "Art. 41 revocation (ex nunc): ETIAS travel authorisation SHALL be revoked where it becomes evident that conditions for issuing it are NO LONGER met (e.g., new SIS refusal alert, new travel-document loss/theft alert, or failure to reply to info request); holder may also request revocation",
+      "Art. 44 Limited Territorial Validity (LTV) ETIAS: even where a standard ETIAS is refused, annulled, or revoked (Arts. 37, 40, 41), an ENU may exceptionally issue an LTV travel authorisation valid strictly for the territory of one or more explicitly consenting Member States on humanitarian grounds, reasons of national interest, or international obligations (max 90 days validity [verify exact Art. 44(1)-(6) sub-clauses: PENDING_VERBATIM_EXTRACTION])"
+    ],
+    "exceptions": [
+      "Art. 44 LTV override operates as a territorial safety valve bypassing standard Schengen-wide refusal/annulment/revocation solely for named consenting Member State(s)",
+      "Art. 40/41 annulment or revocation triggers notification to holder and Charter Art. 47 / national appeal procedure against responsible ENU"
+    ],
+    "legal_effect": "Passport renewal automatically voids an existing ETIAS (requiring a fresh application); Art. 40 annulment (ex tunc) and Art. 41 revocation (ex nunc) immediately invalidate boarding clearance in the carrier gateway and border entry under SBC Art. 6(1)(b); Art. 44 permits bounded single/multi-MS entry",
+    "competent_authority": "ETIAS National Units (ENUs), ETIAS Central Unit (automated Art. 41 alert triggers), external border guards, carriers (carrier gateway status check)",
+    "temporal_anchor": "3-year validity or travel-document expiry (whichever earlier); immediate invalidation upon Art. 40 annulment or Art. 41 revocation notification/alert; Art. 44 LTV capped at max 90 days",
+    "cross_references": [
+      "EU-ETIAS-01",
+      "EU-ETIAS-02",
+      "EU-VC-01",
+      "EU-VC-02",
+      "EU-VC-03",
+      "EU-SBC-01",
+      "EU-SBC-02",
+      "EU-SIS-02",
+      "EU-SIS-03",
+      "EU-CAR-02",
+      "EU-CHR-01"
+    ],
+    "unresolved_disputes": [
+      "In-transit / mid-trip revocation trap under Art. 41: a newly entered SIS alert or passport-change MID discrepancy revokes an active ETIAS while the traveler is en route to an external border or lawfully transitioning to a domestic residence permit",
+      "Parallelism between Visa Code Art. 25 LTV visa and ETIAS Art. 44 LTV authorisation when traveling via a non-consenting hub airport (transit-zone vs external-border entry)"
+    ]
+  }
+]
