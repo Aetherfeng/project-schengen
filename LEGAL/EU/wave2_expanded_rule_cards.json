@@ -1,0 +1,318 @@
+[
+  {
+    "rule_id": "EU-CAR-02",
+    "module": "Q",
+    "celex": "42000A0922(02) / 32001L0051",
+    "instrument_name": "CISA Art. 26 & Council Directive 2001/51/EC (Carrier Liability Directive)",
+    "article_pinpoint": "CISA Art. 26; Dir 2001/51/EC Arts. 2-4",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE_SCHENGEN_RELEVANT",
+    "target_subjects": "Air, sea, and international land/coach carriers transporting third-country nationals into Schengen external borders, and Member States imposing carrier sanctions",
+    "legal_conditions": [
+      "CISA Art. 26(1)(b) & Dir 2001/51/EC: carriers must take all necessary measures to verify that TCNs brought by air, sea, or international coach possess the travel documents and visas required for entry into Schengen territory [exact sub-paragraph wording: PENDING_VERBATIM_EXTRACTION]",
+      "CISA Art. 26(1)(a) & Dir 2001/51/EC Art. 2-3: if a TCN is refused entry, the carrier must immediately assume responsibility for returning the TCN (to state of departure, issuing state of travel document, or any state guaranteeing admission) and bear stay/return costs if immediate return is impossible [exact Art. 2-3 wording: PENDING_VERBATIM_EXTRACTION]",
+      "Dir 2001/51/EC Art. 4: Member States must impose dissuasive, effective, and proportionate financial penalties with minimum thresholds (maximum not less than EUR 5,000 per person, or minimum not less than EUR 3,000 per person, or lump-sum maximum at least EUR 500,000 per infringement, alongside possible seizure of transport means) [exact Art. 4(1)-(2) sub-clauses: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Non-refoulement / asylum admission carve-out: financial penalties under Dir 2001/51/EC Art. 4(2) do not apply where the TCN is admitted to the territory for asylum purposes [exact Art. 4(2) wording: PENDING_VERBATIM_EXTRACTION]",
+      "CJEU Touring Tours (Joined Cases C-412/17 & C-474/17, ECLI:EU:C:2018:1005): national legislation requiring coach operators to perform systematic document checks on internal Schengen crossings has an effect equivalent to border checks prohibited by SBC Arts. 22-23",
+      "CJEU Ryanair (Case C-754/18, ECLI:EU:C:2020:478): valid Dir 2004/38 Art. 10/20 residence card exempts holder from visa requirement and suffices as proof for boarding without extra family-link verification"
+    ],
+    "legal_effect": "Supersedes Wave 1 CANDIDATE_HYPOTHESIS EU-CAR-01; delegates pre-boarding document screening to private carriers outside Schengen external border safeguards, creating de facto pre-arrival refusal risk without SBC Art. 14 Annex V Part B form or EES refusal record",
+    "competent_authority": "Private transport carriers (pre-boarding check and return logistics); Member State border/administrative authorities (sanction enforcement)",
+    "temporal_anchor": "t_pre_boarding_check (prior to departure toward Schengen external border) and t_refusal_of_entry (immediate carrier return obligation upon SBC Art. 14 refusal)",
+    "cross_references": ["EU-CAR-01", "EU-API-01", "EU-PNR-01", "EU-SBC-01", "EU-SBC-03", "EU-FM-01", "EU-CHR-01"],
+    "unresolved_disputes": [
+      "DSP-001: risk-averse carrier boarding denials of travelers holding un-notified national renewal receipts, judicial interim suspension orders, or non-standard Dir 2004/38 proofs with no SBC Art. 14 written refusal or Charter Art. 47 judicial remedy",
+      "Interaction between carrier document-verification liability and automated ETIAS carrier-gateway responses once Reg 2018/1240 enters operation"
+    ]
+  },
+  {
+    "rule_id": "EU-API-01",
+    "module": "Q",
+    "celex": "32004L0082",
+    "instrument_name": "Council Directive 2004/82/EC (Advance Passenger Information — API Directive)",
+    "article_pinpoint": "Arts. 3 & 4",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE_SCHENGEN_RELEVANT",
+    "target_subjects": "Air carriers operating inbound flights crossing external borders of Member States and designated national border control authorities",
+    "legal_conditions": [
+      "Art. 3(1)-(2): upon request of authorities responsible for border checks, air carriers must transmit electronically by the end of check-in specified passenger data (travel document number/type, nationality, full name, date of birth, border crossing point of entry, flight/transport code, departure/arrival times, total passengers, initial embarkation point) to the destination border crossing point [exact Art. 3(1)-(3) wording: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 4: Member States must impose effective, dissuasive, and proportionate sanctions (minimum financial thresholds of EUR 3,000 minimum / EUR 5,000 maximum per journey infraction or lump-sum equivalent) where carriers fail due to fault to transmit data or transmit incomplete or false data [exact Art. 4 wording: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Expressly complementary to CISA Art. 26 and Directive 2001/51/EC: transmitting API data does NOT discharge carriers from document-verification and return obligations [exact recital/article pinpoint: PENDING_VERBATIM_EXTRACTION]",
+      "Data-deletion obligations post-entry under API data-protection provisions [exact Art. 6 wording: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "legal_effect": "Feeds pre-arrival biographic/travel-document lists to external border authorities ahead of physical arrival, enabling pre-arrival SIS/VIS/EES queries before the traveler presents at the booth",
+    "competent_authority": "Air carriers (transmission by check-in closure); designated external border control authorities (receipt and pre-arrival border checks)",
+    "temporal_anchor": "End of check-in (prior to flight departure / pre-arrival window ahead of t_execution at external border)",
+    "cross_references": ["EU-CAR-02", "EU-PNR-01", "EU-SBC-01", "EU-SIS-02", "EU-GDP-01"],
+    "unresolved_disputes": [
+      "Pre-arrival SIS/EES hits generated from API lists before landing triggering secondary inspection or carrier offload requests before passenger reaches border guard",
+      "Transliteration or dual-passport data mismatches between check-in API feed and ETIAS/CIR identity records (MID yellow-link trigger)"
+    ]
+  },
+  {
+    "rule_id": "EU-PNR-01",
+    "module": "Q",
+    "celex": "32016L0681",
+    "instrument_name": "Directive (EU) 2016/681 (Passenger Name Record — PNR Directive)",
+    "article_pinpoint": "Arts. 8 & 14",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE",
+    "target_subjects": "Air carriers operating extra-EU flights (and intra-EU flights where opted in by Member States) and national Passenger Information Units (PIUs)",
+    "legal_conditions": [
+      "Art. 8: air carriers must transfer PNR reservation and ticketing data collected in the normal course of business (travel dates, itinerary, payment, contact details, etc.) to the national PIU of the relevant Member State for prevention, detection, investigation, and prosecution of terrorist offences and serious crime [exact Art. 8(1)-(5) & Annex I wording: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 14: Member States must lay down effective, proportionate, and dissuasive penalties, including financial penalties, for air carriers failing to transmit PNR data or failing to supply it in the required format [exact Art. 14 wording: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "CJEU Ligue des droits humains (Case C-817/19, Grand Chamber, 2022) [ECLI/exact date: PENDING_VERBATIM_EXTRACTION]: mass collection/automated PNR assessment compatible with Charter Arts. 7, 8 & 52(1) ONLY if strictly limited to what is strictly necessary; extension to intra-EU flights requires a genuine and present or foreseeable terrorist threat",
+      "Automated PNR matches require individual non-automated human review before adverse measures [C-817/19 safeguard; exact Dir 2016/681 Art. 6 wording: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "legal_effect": "Enables pre-travel risk assessment against predetermined criteria and databases by PIUs; distinct from API border control data and may not lawfully be used as an unbounded general border-refusal engine outside C-817/19 safeguards",
+    "competent_authority": "Air carriers (transfer); national Passenger Information Units (PIUs) and competent law-enforcement authorities",
+    "temporal_anchor": "Pre-flight reservation/push windows [exact Art. 8(3) 24-48h/departure-close push hours: PENDING_VERBATIM_EXTRACTION] and retention period [exact Art. 12 retention/depersonalisation schedule: PENDING_VERBATIM_EXTRACTION]",
+    "cross_references": ["EU-API-01", "EU-CAR-02", "EU-LED-01", "EU-CHR-01"],
+    "unresolved_disputes": [
+      "Boundary between law-enforcement PIU PNR alerts under Dir 2016/681 and external border refusal decisions under SBC Art. 6(1)(e) / Art. 14",
+      "Member State compliance with Ligue des droits humains (C-817/19) restrictions on intra-EU flight PNR collection and automated profiling rules"
+    ]
+  },
+  {
+    "rule_id": "EU-EUR-01",
+    "module": "I",
+    "celex": "32024R1358",
+    "instrument_name": "Regulation (EU) 2024/1358 (Eurodac Regulation — 2024 Pact, recasting Reg (EU) No 603/2013)",
+    "article_pinpoint": "Biometric age >=6 & expanded categories [exact article numbers: PENDING_VERBATIM_EXTRACTION]",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Applicants for international protection, irregular external border crossers, persons disembarked after search and rescue (SAR) operations, illegally staying third-country nationals, and temporary protection / resettlement categories [exact scope articles: PENDING_VERBATIM_EXTRACTION]",
+    "legal_conditions": [
+      "Repeals Regulation (EU) No 603/2013 and expands Eurodac from an asylum-only fingerprint system into an integrated asylum, irregular-migration, and border-management biometric database",
+      "Mandates collection and transmission of both fingerprints AND facial images for every covered person aged at least 6 years (lowered from prior 14-year threshold) [exact article numbers for categories & >=6 threshold: PENDING_VERBATIM_EXTRACTION]",
+      "Integrates identity, travel document, and biometric data into the Common Identity Repository (CIR) under Reg (EU) 2019/818 for cross-system identification and multiple-identity detection across EES, VIS, ETIAS, and ECRIS-TCN"
+    ],
+    "exceptions": [
+      "Children under 6 years of age exempt from mandatory biometric capture [exact hardship/physical-impossibility exceptions: PENDING_VERBATIM_EXTRACTION]",
+      "Strict purpose-limitation and tightly regulated conditions for designated law enforcement and Europol cross-query access [exact access articles: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "legal_effect": "Links irregular entry, SAR disembarkation, illegal-stay apprehensions, and asylum applications into CIR/MID, enabling automated tracking across 2024 Pact Screening (Reg 2024/1356), AMMR responsibility (Reg 2024/1351), and external border checks",
+    "competent_authority": "National asylum, border, screening, and law enforcement authorities; eu-LISA; Europol",
+    "temporal_anchor": "Adopted 2024-05-14; [exact entry-into-force and 2026 Pact application date: PENDING_VERBATIM_EXTRACTION]",
+    "cross_references": ["EU-ECR-01", "EU-IO-01", "EU-SCR-01", "EU-TPD-01", "EU-LED-01", "EU-CHR-01"],
+    "unresolved_disputes": [
+      "DSP-004: cross-contamination risks where Eurodac asylum/irregular-entry biographical variants trigger MID yellow/red links in CIR during subsequent lawful visa, ETIAS, or residence-permit travel",
+      "Proportionality and child-rights safeguards under Charter Arts. 7, 8 & 24 for mandatory biometric capture from age 6"
+    ]
+  },
+  {
+    "rule_id": "EU-ECR-01",
+    "module": "I",
+    "celex": "32019R0816",
+    "instrument_name": "Regulation (EU) 2019/816 (ECRIS-TCN Regulation)",
+    "article_pinpoint": "CIR & interoperability interface [exact article numbers: PENDING_VERBATIM_EXTRACTION]",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Convicted third-country nationals (including dual EU/TCN nationals as scoped by Reg 2019/816) and Member State central criminal-record, border, visa, and screening authorities",
+    "legal_conditions": [
+      "Establishes centralised ECRIS-TCN system identifying which Member State(s) hold criminal conviction records on a third-country national [exact scope & data-categories articles: PENDING_VERBATIM_EXTRACTION]",
+      "Connected via Reg (EU) 2019/818 through the European Search Portal (ESP) and Common Identity Repository (CIR), enabling automated hit/no-hit security cross-checks alongside Eurodac, EES, VIS, and ETIAS during security screening and border/visa processing [exact interoperability-amendment articles: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "ECRIS-TCN stores identity/biometric pointer data to convicting Member States rather than full conviction texts, and under Interoperability Regs 2019/817-818 Art. 1(2) does not by itself alter substantive grounds for border refusal or residence withdrawal",
+      "Law-enforcement and migration/border queries remain subject to statutory purpose limitation and Charter/LED safeguards [exact access-condition articles: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "legal_effect": "Generates security-screening flags pointing to convicting MS(s), requiring follow-up consultation of national criminal records before assessing SBC Art. 6(1)(e) or Dir 2004/38 Art. 27 public-policy/security threats",
+    "competent_authority": "National ECRIS central authorities, eu-LISA, Eurojust, Europol, and authorised border/visa/ETIAS/screening authorities",
+    "temporal_anchor": "Triggered upon entry/update of TCN conviction record in convicting MS and queried during pre-travel (ETIAS/VIS) or border/screening events [exact go-live date: PENDING_VERBATIM_EXTRACTION]",
+    "cross_references": ["EU-EUR-01", "EU-IO-01", "EU-SCR-01", "EU-SBC-01", "EU-FM-02", "EU-LED-01"],
+    "unresolved_disputes": [
+      "DSP-004: automated ECRIS-TCN hit in ETIAS/border/screening pipelines causing provisional delays or refusals before verifying whether an old or spent conviction meets SBC Art. 6(1)(e) or Dir 2004/38 Art. 27 ('genuine, present, sufficiently serious threat')",
+      "Treatment of dual EU/TCN nationals in ECRIS-TCN pointers vs EU citizen free-movement border exemptions"
+    ]
+  },
+  {
+    "rule_id": "EU-TPD-01",
+    "module": "M",
+    "celex": "32001L0055",
+    "instrument_name": "Council Directive 2001/55/EC (Temporary Protection Directive) & Council Implementing Decision (EU) 2022/382",
+    "article_pinpoint": "Dir 2001/55/EC Art. 5 & Decision (EU) 2022/382 [exact Dir Arts. 4, 8, 17-19 wording & Decision CELEX: PENDING_VERBATIM_EXTRACTION]",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE_AND_COUNCIL_IMPLEMENTING_DECISION",
+    "target_subjects": "Displaced persons from Ukraine and other covered groups falling under Council Implementing Decision (EU) 2022/382 (adopted 2022-03-04) and subsequent Council extension decisions",
+    "legal_conditions": [
+      "Dir 2001/55/EC Art. 5 activated for the first time by Council Implementing Decision (EU) 2022/382 (4 March 2022) upon finding a mass influx of displaced persons from Ukraine",
+      "Beneficiaries receive immediate temporary protection including residence permits/authorisations, access to the labour market, housing, medical assistance, and education [exact Dir Arts. 8-14 wording: PENDING_VERBATIM_EXTRACTION]",
+      "Validity has been extended multiple times by subsequent Council Implementing Decisions [exact extension decision numbers and terminal date: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Exclusion grounds (serious crime/security) and MS-specific scope choices regarding non-Ukrainian TCNs without permanent Ukrainian residence [exact Decision 2022/382 Art. 2 & Dir Art. 28 wording: PENDING_VERBATIM_EXTRACTION]",
+      "Does not prejudice right to apply for international protection (asylum) at any time [exact Dir Art. 17 wording: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "legal_effect": "Creates sui generis EU-wide temporary protection lawful stay; once issued as a residence permit notified under SBC Art. 39, exempts holder from EES registration (EES Reg Art. 2(3)) and confers CISA Art. 21 circulation, whereas un-notified national temporary-protection certificates remain domestically bounded",
+    "competent_authority": "Council of the EU (activation/extension); national immigration/asylum authorities (registration and permit issuance)",
+    "temporal_anchor": "Activated 2022-03-04 (Decision 2022/382); continuously extended across multiple Council Implementing Decisions [exact current end date: PENDING_VERBATIM_EXTRACTION]",
+    "cross_references": ["EU-SBC-01", "EU-SBC-04", "EU-CISA-01", "EU-EES-01", "EU-EUR-01", "EU-CHR-01"],
+    "unresolved_disputes": [
+      "Asymmetry across Member States between uniform Reg 1030/2002 plastic cards vs domestic paper/digital certificates (e.g. PL Diia.pl / national extensions) for SBC Art. 39 recognition, CISA Art. 21 circulation, and EES Art. 2(3) exemption",
+      "Transition pathway at expiry of Council-extended temporary protection into national work/residence permits or Eurodac/Return workflows"
+    ]
+  },
+  {
+    "rule_id": "EU-LBT-01",
+    "module": "A",
+    "celex": "32006R1931",
+    "instrument_name": "Regulation (EC) No 1931/2006 (Local Border Traffic — LBT Regulation)",
+    "article_pinpoint": "Border area 50 km & 3-month cap [exact article numbers: PENDING_VERBATIM_EXTRACTION]",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Border residents of neighbouring third countries holding a Local Border Traffic (LBT) permit issued under a bilateral agreement between an EU Schengen Member State and an adjacent third country",
+    "legal_conditions": [
+      "Authorises Member States to conclude bilateral agreements with neighbouring third countries establishing a Local Border Traffic regime at external land borders and amending the Schengen Convention",
+      "Defines 'border area' as an area extending no more than 50 kilometres from the external land border line (incorporating administrative districts lying partially within that zone) [exact Art. 3(2) & district-extension wording: PENDING_VERBATIM_EXTRACTION]",
+      "Permits frequent crossing of the external land border strictly within the defined border area, with each uninterrupted stay capped at a maximum of 3 months [exact Arts. 4-6 & 13 wording: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Movement is strictly confined geographically to the defined <=50 km border area; travel beyond the border zone constitutes irregular stay/entry outside the LBT permit",
+      "LBT permit holders are exempt from standard EES registration and passport stamping under Reg 2017/2226 Art. 2(3)(d) / SBC rules [cross-checked with inventory; exact LBT Art. 6 wording: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "legal_effect": "Carves out a geographically bounded (<=50 km) and time-capped (<=3 months per uninterrupted stay) external land-border regime overriding uniform visa/ETIAS/EES obligations for qualifying border residents",
+    "competent_authority": "Bilateral-agreement Member State consulates/border authorities; European Commission (conformity review of bilateral LBT agreements)",
+    "temporal_anchor": "Adopted 2006-12-20; max 3 months per uninterrupted stay inside the border area [exact permit validity 1-5 yr range: PENDING_VERBATIM_EXTRACTION]",
+    "cross_references": ["EU-SBC-01", "EU-EES-01", "EU-CISA-01", "EU-RET-01"],
+    "unresolved_disputes": [
+      "Jurisdictional application at special land-border enclaves such as Ceuta & Melilla (ES-CM) vs inland Schengen movement beyond the 50 km perimeter",
+      "Detection and treatment of an LBT holder apprehended outside the 50 km border zone without an EES entry record (SBC Art. 12 presumption vs Return Directive Art. 6)"
+    ]
+  },
+  {
+    "rule_id": "EU-CHR-01",
+    "module": "R",
+    "celex": "12012P/TXT",
+    "instrument_name": "Charter of Fundamental Rights of the European Union",
+    "article_pinpoint": "Arts. 7, 8, 18, 19, 47 & 52(1)",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_PRIMARY_CONSTITUTIONAL_LAW",
+    "target_subjects": "All natural persons (including TCNs, asylum seekers, and EU citizens/family members) whenever EU institutions or Member States act within the scope of EU law",
+    "legal_conditions": [
+      "Art. 7 & Art. 8: respect for private and family life and protection of personal data (subject to independent authority supervision) [exact verbatim text: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 18 & Art. 19: right to asylum and absolute prohibition of collective expulsion and removal/return to serious risk of death penalty, torture, or inhuman/degrading treatment (non-refoulement) [exact verbatim text: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 47: right to an effective remedy and a fair trial before a tribunal (requires judicial review availability for visa refusals per CJEU El Hassani C-403/16 and disclosure of objecting MS/grounds per R.N.N.S. C-225/19)",
+      "Art. 52(1): any limitation on Charter rights must be provided for by law, respect their essence, and comply with strict necessity and proportionality (enforced in Ligue des droits humains C-817/19)"
+    ],
+    "exceptions": [
+      "Arts. 18/19 non-refoulement core is non-derogable; Arts. 7, 8 & 47 limitations permitted strictly within Art. 52(1) proportionality and essence boundaries"
+    ],
+    "legal_effect": "Supreme primary-law validity and interpretation floor over all EU secondary border, visa, database, carrier, and return instruments; invalidates secondary rules or Member State practices breaching Art. 52(1) proportionality or Art. 47 judicial-review guarantees",
+    "competent_authority": "Court of Justice of the European Union (CJEU), national courts, EU and Member State authorities implementing EU law",
+    "temporal_anchor": "Primary EU law binding continuously whenever EU acquis is implemented (including pre-arrival screening, automated database checks, border refusals, and returns)",
+    "cross_references": ["EU-GDP-01", "EU-LED-01", "EU-SBC-03", "EU-RET-02", "EU-CAR-02", "EU-PNR-01", "EU-EUR-01"],
+    "unresolved_disputes": [
+      "DSP-001 / DSP-004: structural tension between Charter Art. 47 effective judicial remedy and non-suspensive SBC Art. 14(3) appeals, private carrier pre-boarding denials, and automated database/interoperability flags",
+      "Scope of Charter Art. 18/19 safeguards inside the 7-day non-entry legal fiction under Screening Reg (EU) 2024/1356 Art. 6"
+    ]
+  },
+  {
+    "rule_id": "EU-GDP-01",
+    "module": "R",
+    "celex": "32016R0679",
+    "instrument_name": "Regulation (EU) 2016/679 (General Data Protection Regulation — GDPR)",
+    "article_pinpoint": "Arts. 16, 17 & 22",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Data subjects whose personal data are processed by non-law-enforcement EU/national border, visa, carrier, or immigration controllers",
+    "legal_conditions": [
+      "Art. 16: data subject has the right to obtain from the controller without undue delay the rectification of inaccurate personal data (e.g., erroneous EES overstay entries, transliteration errors, or stale MID links) [exact Art. 16 wording: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 17: data subject has the right to erasure of personal data where processing is no longer necessary or unlawful (interfacing with lex specialis EES Art. 35(5)-(6) and SIS Art. 40 deletion duties) [exact Art. 17 wording: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 22: data subject has the right not to be subject to a decision based solely on automated processing, including profiling, which produces legal or similarly significant effects, subject to human-intervention and contestation safeguards [exact Art. 22(1)-(4) wording: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Art. 2(2)(d): excludes competent-authority criminal law-enforcement processing (governed instead by LED Directive 2016/680)",
+      "Lex specialis data-subject rectification/erasure procedures and Art. 23 restrictions where necessary/proportionate for national/public security [exact Art. 23 wording: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "legal_effect": "Establishes enforceable rectification, erasure, and automated-decision safeguards across private carrier processing and administrative border/visa/migration systems unless displaced by compliant EU lex specialis",
+    "competent_authority": "National supervisory authorities (DPAs), European Data Protection Supervisor (EDPS), national courts, data controllers",
+    "temporal_anchor": "'Without undue delay' upon rectification/erasure request; applies continuously throughout collection, automated processing, and retention",
+    "cross_references": ["EU-CHR-01", "EU-LED-01", "EU-EES-02", "EU-IO-01", "EU-API-01", "EU-CAR-02"],
+    "unresolved_disputes": [
+      "DSP-004: practical effectiveness of Art. 16/17 rectification and Art. 22 human-intervention safeguards when automated ETIAS, EES Day-91 overstay flags, or MID yellow links block real-time boarding or border crossing",
+      "Controller responsibility split between private carriers, eu-LISA, and national authorities across cross-linked CIR/MID records"
+    ]
+  },
+  {
+    "rule_id": "EU-LED-01",
+    "module": "R",
+    "celex": "32016L0680",
+    "instrument_name": "Directive (EU) 2016/680 (Law Enforcement Directive — LED) & CJEU Ligue des droits humains",
+    "article_pinpoint": "Dir 2016/680 [exact Arts. 11, 16 wording: PENDING_VERBATIM_EXTRACTION] & CJEU C-817/19",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE_WITH_CJEU_CHARTER_INTERPRETATION",
+    "target_subjects": "Competent authorities processing personal data for prevention, investigation, detection, or prosecution of criminal offences (incl. PIUs under PNR Dir, SIS-police, and law-enforcement access to Eurodac/CIR/ECRIS-TCN)",
+    "legal_conditions": [
+      "Dir (EU) 2016/680 governs law-enforcement personal data processing, requiring lawfulness, strict necessity, data accuracy/rectification, and safeguards against solely automated adverse decisions [exact article pinpoints: PENDING_VERBATIM_EXTRACTION]",
+      "CJEU Case C-817/19 (Ligue des droits humains, Grand Chamber, 2022) [ECLI/exact date: PENDING_VERBATIM_EXTRACTION]: mass automated screening of passenger data is compatible with EU Charter Arts. 7, 8, 21 & 52(1) only under strict necessity, non-discriminatory pre-established assessment criteria, and mandatory human review before individual action"
+    ],
+    "exceptions": [
+      "Applies only to competent law-enforcement authorities for criminal-offence purposes; administrative immigration/border processing outside law enforcement falls under GDPR (Reg 2016/679)"
+    ],
+    "legal_effect": "Constrains automated risk-scoring, PNR screening, and police queries of Eurodac/CIR/ECRIS-TCN/SIS, prohibiting unreviewed automated hits from deterministically causing adverse border or coercive measures",
+    "competent_authority": "Competent police/judicial/PIU authorities, national data protection supervisory authorities, CJEU and national courts",
+    "temporal_anchor": "Continuous across law-enforcement data collection, automated comparison, retention, and cross-system queries",
+    "cross_references": ["EU-CHR-01", "EU-GDP-01", "EU-PNR-01", "EU-EUR-01", "EU-ECR-01"],
+    "unresolved_disputes": [
+      "DSP-004: boundary between GDPR administrative border control and LED law-enforcement processing when border guards act on PIU/PNR or ECRIS-TCN/CIR security hits",
+      "Auditability of opaque automated risk-screening rules in ETIAS and PNR against Ligue des droits humains non-discrimination and human-review requirements"
+    ]
+  },
+  {
+    "rule_id": "EU-TUR-01",
+    "module": "J",
+    "celex": "62006CJ0228",
+    "instrument_name": "EEC–Turkey Additional Protocol Art. 41(1) & CJEU Soysal and Savatli (Case C-228/06)",
+    "article_pinpoint": "Additional Protocol Art. 41(1) [Protocol CELEX: PENDING_VERBATIM_EXTRACTION]; CJEU C-228/06",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_INTERNATIONAL_AGREEMENT_STANDSTILL",
+    "target_subjects": "Turkish nationals entering an EU Member State to provide services (e.g., commercial transport drivers) where visa exemption existed when the Additional Protocol took effect for that Member State",
+    "legal_conditions": [
+      "Art. 41(1) Additional Protocol to the EEC–Turkey Association Agreement contains a directly effective 'standstill clause' prohibiting Member States from introducing any new restrictions on freedom of establishment and freedom to provide services",
+      "CJEU Case C-228/06 (Soysal and Savatli, 2009) [ECLI/exact date: PENDING_VERBATIM_EXTRACTION]: Art. 41(1) precludes a Member State from requiring a visa of Turkish nationals wishing to provide services in its territory if no visa was required on the date the Additional Protocol entered into force for that Member State"
+    ],
+    "exceptions": [
+      "Applies strictly to Member States where Turkish service providers were visa-exempt at the relevant Additional Protocol entry-into-force date (requires MS-by-MS historical baseline check); does not automatically extend to non-service tourism/passive visits [exact C-228/06 / Demirkan boundary: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "legal_effect": "Overrides uniform Reg (EU) 2018/1806 Annex I visa requirement and SBC Art. 6(1)(b) visa check for covered Turkish service providers entering standstill-bound Member States (THIRD-BILAT interface)",
+    "competent_authority": "External border authorities and consulates of standstill-bound Member States; national courts and CJEU",
+    "temporal_anchor": "Measured against the entry-into-force date of the EEC–Turkey Additional Protocol for the specific Member State [exact per-MS dates: PENDING_VERBATIM_EXTRACTION]",
+    "cross_references": ["EU-SBC-01", "EU-FM-01", "EU-CAR-02"],
+    "unresolved_disputes": [
+      "Automated EES/ETIAS/carrier systems assuming uniform Annex I visa liability for Turkish passports without coding MS-specific Art. 41(1) Soysal service-provider exemptions (THIRD-BILAT)"
+    ]
+  },
+  {
+    "rule_id": "EU-WA-01",
+    "module": "J",
+    "celex": "PENDING_VERBATIM_EXTRACTION",
+    "instrument_name": "EU–UK Withdrawal Agreement — Part Two (Citizens' Rights)",
+    "article_pinpoint": "Arts. 10, 13 & 18 [exact Arts. 14-17 wording: PENDING_VERBATIM_EXTRACTION]",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_INTERNATIONAL_AGREEMENT_WITHDRAWAL",
+    "target_subjects": "UK nationals and Union citizens (plus qualifying family members) who exercised EU free-movement residence rights in the host state before the end of the transition period",
+    "legal_conditions": [
+      "Art. 10: defines personal scope of Part Two beneficiaries (Union citizens residing in the UK and UK nationals residing in an EU Member State in accordance with EU law before the end of the transition period, and covered family members) [exact Art. 10(1)-(5) wording: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 13: guarantees continued residence rights mirroring Dir 2004/38 conditions without additional host-state discretion [exact Art. 13(1)-(4) wording: PENDING_VERBATIM_EXTRACTION]",
+      "Art. 18: permits host states to choose either a constitutive residence-status scheme (Art. 18(1), e.g. UK EUSS and constitutive EU MS schemes) requiring application for new status, or a declaratory system (Art. 18(4)) issuing residence documents attesting existing rights [exact Art. 18(1)-(4) wording: PENDING_VERBATIM_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Scope strictly limited to pre-transition-period residents and enumerated post-transition family relationships; UK nationals holding WA Art. 18 permits in MS-A remain TCNs for other EU MSs outside host-state residence rights (subject to SBC/CISA Art. 21 circulation when holding notified WA cards)"
+    ],
+    "legal_effect": "Creates protected post-Brexit residence status in host state; in EU MSs, notified WA Art. 18 residence cards exempt UK holders from EES registration (Reg 2017/2226 Art. 2(3)) and Schengen visa/ETIAS, whereas digital-only UK EUSS status creates juxtaposed-control / carrier verification friction (UK / UK-GI interfaces)",
+    "competent_authority": "Host Member State immigration/border authorities, UK Home Office (EUSS), Independent Monitoring Authority (UK), European Commission",
+    "temporal_anchor": "Transition period end baseline; constitutive application deadlines and continuous-residence / 5-year absence clocks [exact dates and absence limits: PENDING_VERBATIM_EXTRACTION]",
+    "cross_references": ["EU-FM-01", "EU-SBC-01", "EU-EES-01", "EU-CAR-02", "EU-CISA-01"],
+    "unresolved_disputes": [
+      "Divergence between constitutive (Art. 18(1)) vs declaratory (Art. 18(4)) EU Member States on physical WA card format (Reg 1030/2002 vs national format) and SBC Art. 39 notification for EES Art. 2(3) exemption",
+      "Juxtaposed UK–FR/BE/NL border controls and carrier verification of digital-only UK EUSS status vs Schengen EES/ETIAS obligations (UK & UK-GI)"
+    ]
+  }
+]
