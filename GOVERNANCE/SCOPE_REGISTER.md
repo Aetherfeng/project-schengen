@@ -24,20 +24,21 @@
 | **`M`** | Ring 3 | **International & Temporary Protection (incl. 2024 Pact)** (`Regs 2024/1347`, `2024/1348`, `2024/1351`, `2024/1356`, `Dir 2024/1346`, `Dir 2001/55/EC` Temporary Protection) | `LEGAL/EU/wave1_core_rule_cards.json` | `WAVE1_PARTIAL_TEMPPROT_PENDING` |
 | **`N`** | Ring 3 | **Return Procedures** (`Dir 2008/115/EC`) | `LEGAL/EU/wave1_core_rule_cards.json` | `WAVE1_CORE_AUDITED` |
 | **`O`** | Ring 3 | **EU Residence & Migration Directives** (`Dirs 2024/1233`, `2021/1883`, `2016/801`, `2014/66`, `2014/36`, `Reg 1030/2002`) | `LEGAL/EU/legal_universe_inventory.csv` | `INVENTORY_ONLY` |
-| **`P`** | Ring 2 | **Domestic Law of Relevant Jurisdictions** (8 divergence axes across `JURISDICTION_REGISTER.csv`) | `LEGAL/NATIONAL/` | `BATCH1_5_STATES_AUDITED` |
-| **`Q`** | Ring 1/3 | **Carrier Liability & Pre-Border Gatekeeping** (`Dir 2001/51/EC`, `CISA Art. 26`, `Dir 2004/82/EC` API, `Dir 2016/681` PNR, *Touring Tours* C-412/17) | `LEGAL/EU/wave1_core_rule_cards.json` | `ADDED_BY_DSP001_AUDIT_PENDING` |
-| **`R`** | Ring 1/3 | **Fundamental Rights & Data Protection Floors** (`EU Charter Arts. 7, 8, 18, 19, 47`, `GDPR Reg 2016/679`, `LED Dir 2016/680`, *Ligue des droits humains* C-817/19) | `LEGAL/EU/` | `ADDED_BY_DSP004_AUDIT_PENDING` |
+| **`P`** | Ring 2 | **Domestic Law of Relevant Jurisdictions** (8 divergence axes across `JURISDICTION_REGISTER.csv`) | `LEGAL/NATIONAL/` | `IN_PROGRESS_FULL_50x8_ROLLOUT` |
+| **`Q`** | Ring 1/3 | **Carrier Liability & Pre-Border Gatekeeping** (`Dir 2001/51/EC`, `CISA Art. 26`, `Dir 2004/82/EC` API, `Dir 2016/681` PNR, *Touring Tours* C-412/17) | `LEGAL/EU/wave2_expanded_rule_cards.json` | `WAVE2_CORE_AUDITED` |
+| **`R`** | Ring 1/3 | **Fundamental Rights & Data Protection Floors** (`EU Charter Arts. 7, 8, 18, 19, 47`, `GDPR Reg 2016/679`, `LED Dir 2016/680`, *Ligue des droits humains* C-817/19) | `LEGAL/EU/wave2_expanded_rule_cards.json` | `WAVE2_CORE_AUDITED` |
 
 ---
 
 ## 2. Open Jurisdictional Scope Policy (`GOVERNANCE/JURISDICTION_REGISTER.csv`)
-- **49 initial registered jurisdictions & special regimes** (expanded from 40 under `DSP-005`/`DSP-006`):
-  1. **25 EU Full Schengen States** + **4 Associated Full Schengen States** (`IS, LI, NO, CH`) = 29 initial seed states;
-  2. **2 EU Non-Full-Schengen States** (`CY` with Decision 565/2014 single-entry exhaustion nuance, `IE` with Protocols 19/21 & CTA);
-  3. **2 UK / Gibraltar Interfaces** (`UK` Withdrawal Agreement + juxtaposed controls + IE–NI CTA; `UK-GI` Gibraltar–Spain land border);
-  4. **4 European Microstates** (`AD`, `MC`, `SM`, `VA` — explicitly flagging unrecorded EES exit false-overstay traps);
-  5. **11 Special Territorial Regimes & Exclaves**: `NO-SJ` (Svalbard), `ES-CM` (Ceuta & Melilla LBT Reg 1931/2006), `FR-OR` (EU Outermost Regions incl. Saint-Martin `FR-MF`), `FR-OCT` (French non-EU OCTs), `NL-BQ` (Caribbean Netherlands BES), `NL-OCT` (Aruba/Curaçao/Sint Maarten incl. open border with `FR-MF`), `DK-GL` (Greenland), `DK-FO` (Faroe Islands), `GR-ATHOS` (Mount Athos), `DE-BUSINGEN`, `IT-CAMPIONE`, `ES-LLIVIA`;
-  6. **Third-Country International & Bilateral Interfaces** (`THIRD-BILAT` covering CISA Art. 20(2), EU–Turkey Art. 41(1) *Soysal* standstill, LBT bilaterals, and EU Visa Facilitation/Readmission agreements).
+- **50 initial registered jurisdictions & special regimes** (expanded from 40 under `DSP-005`/`DSP-006`, matching `JURISDICTION_REGISTER.csv` exact row count = 50):
+  1. **25 EU Full Schengen States** + **4 Associated Full Schengen States** (`IS, LI, NO, CH`) = **29** full Schengen states;
+  2. **2 EU Non-Full-Schengen States** (`CY`, `IE`) = **2**;
+  3. **2 UK / Gibraltar Interfaces** (`UK`, `UK-GI`) = **2**;
+  4. **4 European Microstates** (`AD`, `MC`, `SM`, `VA`) = **4**;
+  5. **12 Special Territorial Regimes & Exclaves**: `NO-SJ` (Svalbard), `ES-CM` (Ceuta & Melilla), `FR-OR` (EU Outermost Regions), `FR-OCT` (French non-EU OCTs), `NL-BQ` (Caribbean Netherlands BES), `NL-OCT` (Aruba/Curaçao/Sint Maarten), `DK-GL` (Greenland), `DK-FO` (Faroe Islands), `GR-ATHOS` (Mount Athos), `DE-BUSINGEN`, `IT-CAMPIONE`, `ES-LLIVIA` = **12**;
+  6. **1 Third-Country International & Bilateral Interface** (`THIRD-BILAT`: CISA Art. 20(2), EU–Turkey Art. 41(1) *Soysal*, LBT bilaterals, EU Visa Facilitation/Readmission agreements) = **1**.
+  - **Total**: `29 + 2 + 2 + 4 + 12 + 1 = 50` entries (open to further expansion; reductions require PI-approved `SCOPE_CHANGE_REQUEST.md`).
 
 ---
 
