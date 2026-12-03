@@ -1,0 +1,479 @@
+[
+  {
+    "rule_id": "EU-SBC-01",
+    "module": "A",
+    "celex": "32016R0399",
+    "instrument_name": "Regulation (EU) 2016/399 (Schengen Borders Code)",
+    "article_pinpoint": "Art. 6(1)-(2)",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Third-country nationals seeking entry for intended short stays (max 90 days in any 180-day period)",
+    "legal_conditions": [
+      "Art. 6(1)(a): valid travel document valid >=3 months past intended departure (waivable in justified emergency) and issued within previous 10 years",
+      "Art. 6(1)(b): valid visa under Reg (EU) 2018/1806 (formerly Reg 539/2001) unless holding a valid residence permit or valid long-stay visa (or ETIAS once operational)",
+      "Art. 6(1)(c): justify purpose/conditions of intended stay and possess sufficient means of subsistence",
+      "Art. 6(1)(d): no SIS alert issued for the purposes of refusing entry",
+      "Art. 6(1)(e): not considered a threat to public policy, internal security, public health or international relations of any Member State (in particular no national refusal alert)",
+      "Art. 6(2): date of entry = first day of stay, date of exit = last day; stays under residence permit or D-visa excluded from 90/180 calculation"
+    ],
+    "exceptions": [
+      "Art. 3(a)-(b): EU free movement beneficiaries and refugees/international protection",
+      "Art. 6(5): transit to issuing MS, border visa issuance, humanitarian/national interest/international obligations"
+    ],
+    "legal_effect": "Fulfillment permits short-stay entry across external Schengen borders; failure mandates Art. 14 refusal unless Art. 6(5) or Art. 3 override applies",
+    "competent_authority": "National border guards / competent external border authorities",
+    "temporal_anchor": "t_execution (border crossing event); rolling 180-day lookback preceding each day of stay",
+    "cross_references": ["EU-SBC-02", "EU-SBC-03", "EU-CISA-01", "EU-EES-01", "EU-SIS-02", "EU-FM-01"],
+    "unresolved_disputes": [
+      "Interaction with un-notified national residence renewal receipts under Art. 6(1)(b) vs Art. 39",
+      "Effect of Art. 6(1)(d) when SIS refusal alert is judicially suspended in alerting MS but still visible centrally (PROBE_2)"
+    ]
+  },
+  {
+    "rule_id": "EU-SBC-02",
+    "module": "A",
+    "celex": "32016R0399",
+    "instrument_name": "Regulation (EU) 2016/399 (Schengen Borders Code)",
+    "article_pinpoint": "Art. 6(5)(a)",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Third-country nationals not fulfilling all Art. 6(1) conditions who hold a valid residence permit or long-stay visa issued by another Member State",
+    "legal_conditions": [
+      "Holder presents a valid residence permit or long-stay visa (D) issued by a Member State",
+      "Entry is sought at another Member State's external border strictly for transit purposes to reach the issuing Member State"
+    ],
+    "exceptions": [
+      "Transit MUST still be refused if the person's name is on the national list of alerts of the transit Member State itself accompanied by instructions to refuse entry or transit"
+    ],
+    "legal_effect": "Mandatory derogation ('shall be authorised to enter') overriding Art. 6(1) defects including another Member State's SIS refusal alert (Art. 6(1)(d))",
+    "competent_authority": "External border authorities of the transit Member State",
+    "temporal_anchor": "t_execution (moment of external border presentation for transit)",
+    "cross_references": ["EU-SBC-01", "EU-CISA-02", "EU-SIS-03", "EU-RET-01"],
+    "unresolved_disputes": [
+      "Whether an active SIS Art. 24 refusal alert entered by MS-B (not on MS-C's national list) still leaves Art. 6(5)(a) transit mandatory at MS-C while MS-A/MS-B SIRENE consultation under Reg 2018/1861 Art. 30 is pending (PROBE_2)",
+      "Whether non-Reg 1030/2002 renewal receipts notified or un-notified under Art. 39 qualify as a 'residence permit' for Art. 6(5)(a) transit"
+    ]
+  },
+  {
+    "rule_id": "EU-SBC-03",
+    "module": "A",
+    "celex": "32016R0399",
+    "instrument_name": "Regulation (EU) 2016/399 (Schengen Borders Code)",
+    "article_pinpoint": "Art. 12 & Art. 14",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Third-country nationals lacking entry/exit stamps (or EES records post-EES) and TCNs refused entry at external borders",
+    "legal_conditions": [
+      "Art. 12(1),(4): absence of entry/exit stamp (replaced by EES records upon EES operation) allows competent authorities to presume holder does not or no longer fulfils duration-of-stay conditions",
+      "Art. 12(2): presumption is rebuttable by credible evidence (transport tickets, proof of presence outside MS territory)",
+      "Art. 14(1)-(2): TCN failing Art. 6(1) and outside Art. 6(5) shall be refused entry by substantiated written decision (Annex V Part B standard form) taking effect immediately"
+    ],
+    "exceptions": [
+      "Art. 14(1): without prejudice to special provisions on right of asylum, international protection, or long-stay visas",
+      "Art. 14(3): appeal right exists under national law, though lodging an appeal does NOT have automatic suspensive effect"
+    ],
+    "legal_effect": "Unrebutted Art. 12 presumption permits return under Directive 2008/115/EC; Art. 14 decision bars entry immediately and requires cancelled-stamp correction if appeal succeeds",
+    "competent_authority": "Border guards / authorities empowered by national law",
+    "temporal_anchor": "t_decision / t_service (written Annex V Part B form); Art. 14(2) specifies immediate legal effect ('shall take effect immediately')",
+    "cross_references": ["EU-SBC-01", "EU-EES-02", "EU-RET-01", "EU-CAR-01", "EU-SCR-01"],
+    "unresolved_disputes": [
+      "Whether a TCN flagged under EES Art. 12(3) due solely to Art. 35(6) erasure lag after acquiring domestic residence status can be subjected to Art. 14 refusal before rebuttal (PROBE_1)",
+      "Interaction of Art. 14 non-suspensive appeal with Charter Art. 47 and pre-boarding carrier denials without Annex V Part B form (DSP-001)"
+    ]
+  },
+  {
+    "rule_id": "EU-SBC-04",
+    "module": "A",
+    "celex": "32016R0399 / 32024R1717",
+    "instrument_name": "Regulation (EU) 2016/399 as amended by Regulation (EU) 2024/1717 (Schengen Borders Code)",
+    "article_pinpoint": "Art. 23a & Art. 39",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Art. 23a: TCNs apprehended in internal border areas during police checks; Art. 39: Member States notifying residence permits, BCPs, reference amounts, and national border services",
+    "legal_conditions": [
+      "Art. 23a (inserted by Reg 2024/1717, entered into force 2024-07-10): streamlined bilateral transfer procedure for illegally staying TCNs apprehended in internal border areas during bilateral/joint police checks [verbatim sub-paragraph text: PENDING_ARTICLE_TEXT_EXTRACTION]",
+      "Art. 39(1)(a): Member States must notify Commission of residence permits distinguishing Art. 2(16)(a) (Reg 1030/2002 uniform format) and Art. 2(16)(b) (other permits/cards, with specimens), explicitly highlighting Dir 2004/38 cards"
+    ],
+    "exceptions": [
+      "Art. 23a excludes applicants for international protection and EU free movement beneficiaries [PENDING_ARTICLE_TEXT_EXTRACTION]",
+      "Art. 39(2): Commission publishes notified lists in OJ C Series; un-notified domestic receipts fall outside Art. 2(16)"
+    ],
+    "legal_effect": "Art. 23a enables transfer back to neighboring MS without formal Art. 25 internal border control reintroduction; Art. 39 notification determines Schengen-wide border recognition of residence documents",
+    "competent_authority": "National police/border authorities (Art. 23a); Member State authorities & European Commission (Art. 39)",
+    "temporal_anchor": "Reg 2024/1717 entry into force 2024-07-10; Art. 23a 24-hour/immediate transfer timelines [PENDING_ARTICLE_TEXT_EXTRACTION]",
+    "cross_references": ["EU-SBC-01", "EU-SBC-02", "EU-CISA-01", "EU-FM-01", "EU-RET-01"],
+    "unresolved_disputes": [
+      "Interaction of Art. 23a internal-border transfer with pending national renewal receipts not notified under Art. 39",
+      "Compliance of prolonged internal border controls under amended Arts. 25-27a with CJEU NW (C-368/20 & C-369/20) strict cumulative cap"
+    ]
+  },
+  {
+    "rule_id": "EU-CISA-01",
+    "module": "D",
+    "celex": "42000A0922(02)",
+    "instrument_name": "Convention Implementing the Schengen Agreement (CISA), as amended by Reg (EU) 2017/2226 Art. 60",
+    "article_pinpoint": "Art. 20(2)-(2d) & Art. 21(1)-(2a)",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_ACQUIS_CONVENTION_AS_AMENDED_BY_REGULATION",
+    "target_subjects": "Art. 20(2): visa-exempt TCNs covered by pre-Schengen bilateral agreements; Art. 21: TCNs holding valid MS residence permits or long-stay visas (D)",
+    "legal_conditions": [
+      "Art. 20(2)-(2d) (as amended by Reg 2017/2226 Art. 60): Contracting Party may extend stay beyond 90/180 in exceptional circumstances or under pre-CISA notified bilateral agreement upon request on entry or by last working day of 90-day stay (or later with credible proof of exclusive presence in that MS)",
+      "Art. 20(2b): extension data must be entered into latest EES entry/exit record per EES Reg Art. 19",
+      "Art. 21(1)-(2a): valid residence permit or D-visa issued by one MS confers free movement in other MSs up to 90 days in any 180-day period if holder satisfies SBC Art. 6(1)(a),(c),(e) and is not on national alert list of MS concerned"
+    ],
+    "exceptions": [
+      "Art. 20(2c): bilateral extension authorises stay ONLY on territory of that Contracting Party and requires exit at external borders of that Contracting Party",
+      "Un-notified domestic temporary renewal receipts outside SBC Art. 39 do not confer Art. 21 intra-Schengen circulation"
+    ],
+    "legal_effect": "Confers 90/180 intra-Schengen circulation (Art. 21) or single-MS post-90 bilateral extension (Art. 20(2))",
+    "competent_authority": "National immigration authorities (bilateral extensions); border/police authorities of host MS (Art. 21 checks)",
+    "temporal_anchor": "90/180 rolling period; Art. 20(2a) request deadline = last working day of 90-day stay; notification deadline 2018-03-30",
+    "cross_references": ["EU-SBC-01", "EU-SBC-04", "EU-EES-02", "EU-CISA-02"],
+    "unresolved_disputes": [
+      "Automated EES 90/180 calculator miscounting or flagging overstay when Art. 20(2b) extension entry lags or when traveler exits via another Schengen MS contrary to Art. 20(2c)",
+      "Whether national pending-renewal documents qualify under Art. 21 if not notified under SBC Art. 39 (DSP-002 bilateral/treaty hierarchy)"
+    ]
+  },
+  {
+    "rule_id": "EU-CISA-02",
+    "module": "D",
+    "celex": "42000A0922(02)",
+    "instrument_name": "Convention Implementing the Schengen Agreement (CISA)",
+    "article_pinpoint": "Art. 25",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_ACQUIS_CONVENTION_AS_AMENDED_BY_REGULATION",
+    "target_subjects": "Member States considering issuing or maintaining a residence permit / D-visa for a TCN subject to another Member State's SIS refusal alert",
+    "legal_conditions": [
+      "Art. 25(1): Contracting Party considering issuing residence permit to TCN alerted for refusal of entry must first consult alerting Contracting Party and take account of its interests; permit issued only for substantive reasons (notably humanitarian/international obligations)",
+      "Art. 25(2): where TCN already holds valid residence permit in MS-A and MS-B issues SIS refusal alert, MS-B consults MS-A to determine whether sufficient reasons exist to withdraw permit; if permit not withdrawn, MS-B withdraws SIS alert (may place on national alert list)"
+    ],
+    "exceptions": [
+      "Superseded/operationalised in border-check SIS context by Regulation (EU) 2018/1861 Arts. 27-30 and Return Directive Art. 11(4)"
+    ],
+    "legal_effect": "Prevents simultaneous coexistence of a valid MS-A residence permit and an active Schengen-wide MS-B SIS refusal alert once consultation concludes",
+    "competent_authority": "Granting/issuing MS immigration authorities and alerting MS SIRENE Bureau",
+    "temporal_anchor": "Prior to permit grant (Art. 25(1)) or upon discovery of permit/alert conflict (Art. 25(2)); 10-day / 12-day deadlines governed by Reg 2018/1861 Arts. 27-30",
+    "cross_references": ["EU-SIS-03", "EU-SBC-02", "EU-RET-02"],
+    "unresolved_disputes": [
+      "Legal status of traveler during pending consultation window between alert entry and SIRENE resolution (PROBE_2)"
+    ]
+  },
+  {
+    "rule_id": "EU-EES-01",
+    "module": "E",
+    "celex": "32017R2226 / 32025R1534",
+    "instrument_name": "Regulation (EU) 2017/2226 (EES) & Regulation (EU) 2025/1534 (EES Progressive Start)",
+    "article_pinpoint": "Art. 2(3)-(4) (32017R2226) & Reg 2025/1534",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Categories of TCNs exempt from EES registration or calculator/overstay alerts, and all external-border TCNs during 180-day progressive rollout",
+    "legal_conditions": [
+      "Art. 2(3)(a)-(b): exempts TCN family members of EU/EEA/CH free-movement citizens who HOLD a Dir 2004/38 residence card (Art. 10/20) or Reg 1030/2002 permit [Art. 2(3)(a)-(c) top lines truncated in local extract; verified via inventory & Art. 2(3)(c)-(h)]",
+      "Art. 2(3)(c)-(h): exempts other Reg 1030/2002 residence permit holders, Dir 2014/66 ICT / Dir 2016/801 mobility TCNs, D-visa holders, Andorra/Monaco/San Marino/Vatican/Holy See passport holders, and SBC Art. 6a(3)(g)-(k) exempt categories",
+      "Art. 2(4): TCN family members of mobile EU citizens who DO NOT hold a residence card/permit ARE registered in EES, but automated 90/180 calculation and overstay alert generation do NOT apply to them",
+      "Reg (EU) 2025/1534: temporary 180-day progressive start (2025-10-12 to 2026-04-10) retaining parallel manual stamping and suspending full automated EES presumptions/calculator where records are incomplete [verbatim articles: PENDING_ARTICLE_TEXT_EXTRACTION]"
+    ],
+    "exceptions": [
+      "TCNs without physical Reg 1030/2002 card / Art. 10/20 card remain subject to EES registration (subject to Art. 2(4) carve-out for EU family members)"
+    ],
+    "legal_effect": "Excludes exempt categories from EES biometric file creation and overstay calculation; prevents incomplete progressive-start records from triggering automated overstay flags prior to 2026-04-10",
+    "competent_authority": "External border authorities, eu-LISA, European Commission",
+    "temporal_anchor": "EES progressive start 2025-10-12 to 2026-04-10 (full operation); cutover overlap t_cutover (DSP-003)",
+    "cross_references": ["EU-EES-02", "EU-SBC-01", "EU-FM-01", "EU-CISA-01"],
+    "unresolved_disputes": [
+      "180-day rolling window straddling 2026-04-10 full-operation cutover (partial manual stamps + partial EES records)",
+      "Boundary between Art. 2(3) exemption and Art. 2(4) non-calculation for EU citizen family members lacking physical Art. 10/20 card"
+    ]
+  },
+  {
+    "rule_id": "EU-EES-02",
+    "module": "E",
+    "celex": "32017R2226",
+    "instrument_name": "Regulation (EU) 2017/2226 (Entry/Exit System Regulation)",
+    "article_pinpoint": "Art. 11, Art. 34, Art. 35(5)-(7) & Art. 60(2)",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Short-stay TCNs registered in EES, overstayers on Art. 12(3) list, and TCNs acquiring MS nationality or Art. 2(3) exempt status",
+    "legal_conditions": [
+      "Art. 11: automated calculator computes maximum duration of authorised stay and informs TCN/authorities of remaining authorised stay [exact sub-paragraph text: PENDING_ARTICLE_TEXT_EXTRACTION]",
+      "Art. 34: retention period of 3 years from exit/refusal date, extended to 5 years from last authorised stay expiry if no exit record is entered [exact sub-paragraph text: PENDING_ARTICLE_TEXT_EXTRACTION]",
+      "Art. 35(6): upon acquiring MS nationality or falling under Art. 2(3) (residence permit/card/D-visa), individual file, entry/exit records and refusal records SHALL be erased from EES and Art. 12(3) list 'without delay, and in any event not later than five working days' from acquisition date",
+      "Art. 35(5): where TCN proves force majeure, acquisition of legal right to stay, or error, Art. 12 list entry erased without delay and EES rectified/completed; effective judicial remedy guaranteed",
+      "Art. 35(7) (as amended by Reg 2019/817): EES Central System and CIR immediately inform all MSs of erasure and remove from Art. 12(3) list",
+      "Art. 60(2): amends CISA Art. 20(2)-(2d) to integrate bilateral extensions into EES"
+    ],
+    "exceptions": [
+      "Art. 35(6) subpara 2: acquiring AD/MC/SM/VA/Holy See status triggers erasure upon informing border authorities at next entry rather than automatic 5-day domestic erasure"
+    ],
+    "legal_effect": "Statutory 5-working-day outer window under Art. 35(6) means lawful administrative erasure can trail domestic permit issuance across Day 90, generating an automated Art. 12(3) overstay flag despite lawful stay",
+    "competent_authority": "Issuing/naturalising Member State authorities (Art. 35(6)); eu-LISA EES Central System & CIR (Art. 35(7))",
+    "temporal_anchor": "3-yr / 5-yr retention (Art. 34); 'without delay, and in any event not later than five working days' from status acquisition (Art. 35(6))",
+    "cross_references": ["EU-EES-01", "EU-CISA-01", "EU-SBC-03", "EU-IO-01"],
+    "unresolved_disputes": [
+      "Confirmed PROBE_1 statutory mechanism: lawful 1-to-5 working-day Art. 35(6) lag across Day 90 produces Day-91 Art. 12(3) flag without statutory breach; requires Art. 35(5) proof/remedy unless immediate same-day push is mandated",
+      "Whether a non-Art. 39 national pending-renewal receipt falls under Art. 35(6) ('scope of Article 2(3)') or only Art. 35(5) ('acquired a legal right to stay')"
+    ]
+  },
+  {
+    "rule_id": "EU-SIS-01",
+    "module": "G",
+    "celex": "32018R1860",
+    "instrument_name": "Regulation (EU) 2018/1860 (SIS Return Regulation)",
+    "article_pinpoint": "Arts. 3, 6 & 14",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Third-country nationals subject to return decisions issued in accordance with Directive 2008/115/EC",
+    "legal_conditions": [
+      "Art. 3: Member States shall enter an alert on return into SIS without delay upon issuing a return decision [exact sub-paragraph text: PENDING_ARTICLE_TEXT_EXTRACTION]",
+      "Art. 6: upon hit at external borders at exit, exiting MS transmits confirmation of return to issuing MS [exact sub-paragraph text: PENDING_ARTICLE_TEXT_EXTRACTION]",
+      "Art. 14(1): alerts on return SHALL be deleted when underlying decision is withdrawn or annulled by competent authority, OR when TCN demonstrates departure in compliance with return decision",
+      "Art. 14(2): alerts on person acquiring MS or free-movement citizenship deleted as soon as issuing MS becomes aware or is informed under Reg 2018/1861 Art. 44"
+    ],
+    "exceptions": [
+      "Arts. 9-12: mandatory consultation procedures when TCN holds or is considered for a residence permit or D-visa in another MS"
+    ],
+    "legal_effect": "Monitors compliance with return decisions across all external borders; requires deletion on withdrawal/annulment/exit/citizenship; feeds entry-ban alert conversion under Reg 2018/1861 Art. 24(1)(b)",
+    "competent_authority": "Issuing MS return/N.SIS authorities, exiting MS border authorities, SIRENE Bureaux",
+    "temporal_anchor": "Entered without delay upon return decision; deleted upon withdrawal/annulment/demonstrated exit/citizenship awareness (operational since 2023-03-07)",
+    "cross_references": ["EU-SIS-02", "EU-SIS-03", "EU-RET-01", "EU-RET-02"],
+    "unresolved_disputes": [
+      "Art. 14(1) requires deletion upon 'withdrawn or annulled' decision, whereas mere judicial suspension under Dir 2008/115 Art. 13(2) does not explicitly trigger Art. 14(1) wording unless national law treats suspension as withdrawing enforceability",
+      "Exit-confirmation transmission failure between MS-B exit border and MS-A N.SIS"
+    ]
+  },
+  {
+    "rule_id": "EU-SIS-02",
+    "module": "G",
+    "celex": "32018R1861",
+    "instrument_name": "Regulation (EU) 2018/1861 (SIS Borders Regulation)",
+    "article_pinpoint": "Arts. 24 & 26",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Art. 24: third-country nationals posing public policy/security/national security threat or subject to Dir 2008/115 entry ban; Art. 26: TCN beneficiaries of EU free movement",
+    "legal_conditions": [
+      "Art. 24(1)(a): individual assessment (including personal circumstances and consequences of refusal) concluding TCN presence poses threat to public policy, public security, or national security (situations in Art. 24(2): >=1-year penalty offence, serious/terrorist offence grounds, or circumvention of entry/stay law) + national refusal decision and national alert",
+      "Art. 24(1)(b): entry ban issued in accordance with procedures respecting Directive 2008/115/EC",
+      "Art. 24(3): issuing MS ensures alert takes effect in SIS as soon as TCN has left MS territory (or clear indications thereof)",
+      "Art. 24(4): right to appeal with effective judicial remedy before a court",
+      "Art. 26: alerts on TCNs who are EU free-movement beneficiaries subject to stricter substantive Directive 2004/38/EC conditions [exact sub-paragraph text: PENDING_ARTICLE_TEXT_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Art. 26 heightened threshold for EU free movement beneficiaries (reflecting CJEU Commission v Spain C-503/03)",
+      "SBC Art. 6(5)(a) transit exception and Arts. 27-30 SIRENE consultation for residence permit holders"
+    ],
+    "legal_effect": "Triggers Schengen-wide refusal of entry at external borders (SBC Art. 6(1)(d)) and bars uniform visa issuance unless overruled by consultation or Art. 6(5)/Art. 26",
+    "competent_authority": "Issuing MS N.SIS Office, immigration/judicial authorities, external border guards",
+    "temporal_anchor": "Takes effect in SIS upon TCN departure from MS territory (Art. 24(3)); operational since 2023-03-07",
+    "cross_references": ["EU-SIS-03", "EU-SIS-01", "EU-SBC-01", "EU-SBC-02", "EU-FM-02", "EU-RET-02"],
+    "unresolved_disputes": [
+      "Gap between Art. 24(3) 'takes effect as soon as TCN has left' and Dir 2008/115 Art. 11 entry-ban duration start (Ouhrami C-225/16) when exit occurs unrecorded via internal/microstate borders"
+    ]
+  },
+  {
+    "rule_id": "EU-SIS-03",
+    "module": "G",
+    "celex": "32018R1861",
+    "instrument_name": "Regulation (EU) 2018/1861 (SIS Borders Regulation)",
+    "article_pinpoint": "Arts. 27-30, Art. 39 & Art. 40",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Member States granting/maintaining residence permits or D-visas conflicting with SIS Art. 24 alerts, and N.SIS authorities reviewing/deleting alerts",
+    "legal_conditions": [
+      "Art. 27: prior consultation before granting/extending residence permit or D-visa to person with SIS alert — issuing MS must reply within 10 calendar days (silence = no objection); if granting MS notifies grant/extension, issuing MS SHALL delete SIS refusal alert",
+      "Arts. 28-30: mandatory prior consultation before entering alert on permit holder (Art. 28), a posteriori consultation (Art. 29), and consultation upon hit involving valid permit/D-visa (Art. 30) [exact Art. 28-30 sub-paragraphs: PENDING_ARTICLE_TEXT_EXTRACTION]",
+      "Art. 39: alert review period (3 years max) [exact sub-paragraph text: PENDING_ARTICLE_TEXT_EXTRACTION]",
+      "Art. 40(1): Art. 24 alerts SHALL be deleted when underlying decision is 'withdrawn or annulled by the competent authority' (40(1)(a)) or following Art. 27/29 consultation (40(1)(b)); Art. 40(2): restrictive measure alerts deleted when 'terminated, suspended or annulled'; Art. 40(3)-(4): deleted on citizenship acquisition or Art. 39 expiry"
+    ],
+    "exceptions": [
+      "Granting Member State retains final decision on residence permit/D-visa grant (Art. 27 final sentence)",
+      "Issuing Member State may transfer deleted SIS alert onto its national alert list"
+    ],
+    "legal_effect": "Resolves cross-border SIS vs residence-permit conflicts in favour of granting MS's decision; mandates alert deletion upon withdrawal/annulment/consultation",
+    "competent_authority": "Granting MS and issuing MS SIRENE Bureaux and N.SIS Offices",
+    "temporal_anchor": "10 calendar days reply window (Art. 27(b)); max 3-year review (Art. 39); deletion upon withdrawal/annulment/expiry",
+    "cross_references": ["EU-SIS-02", "EU-CISA-02", "EU-SBC-02", "EU-RET-02"],
+    "unresolved_disputes": [
+      "Textual asymmetry in Art. 40: Art. 40(2) explicitly mandates deletion when a restrictive measure is 'suspended', whereas Art. 40(1)(a) refers only to 'withdrawn or annulled' — leaving judicial suspension of a national Art. 24 decision vulnerable to central SIS persistence (PROBE_2)",
+      "Traveler's border status at MS-C during the 10-day SIRENE consultation window under Arts. 27-30"
+    ]
+  },
+  {
+    "rule_id": "EU-FM-01",
+    "module": "J",
+    "celex": "32004L0038",
+    "instrument_name": "Directive 2004/38/EC (Citizens' Rights / Free Movement Directive)",
+    "article_pinpoint": "Arts. 5(2), 5(4), 10 & 20",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE_WITH_DIRECT_EFFECT_AND_PRIMARY_TREATY_ANCHOR",
+    "target_subjects": "TCN family members (Art. 2(2)) accompanying or joining an EU citizen exercising free movement in a host Member State",
+    "legal_conditions": [
+      "Art. 5(2): TCN family members require entry visa only under Reg 539/2001 (now 2018/1806), EXCEPT possession of a valid Art. 10 residence card (or Art. 20 permanent residence card, per CJEU Ryanair C-754/18) exempts them from visa requirement; visas must be free, accelerated, with every facility",
+      "Art. 5(4): if lacking travel documents or required visa, host MS MUST give every reasonable opportunity to obtain them or prove by other means coverage by right of free movement before turning back",
+      "Art. 10 / Art. 20: residence card / permanent residence card of family member of a Union citizen issued within 6 months (declaratory, not constitutive, of derived right) [exact Art. 10/20 text: PENDING_ARTICLE_TEXT_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Applies only where EU citizen exercises free movement (outside purely internal situations unless Art. 20 TFEU Ruiz Zambrano applies)",
+      "Art. 35 abuse of rights / fraud"
+    ],
+    "legal_effect": "Overrides ordinary SBC Art. 6(1) TCN entry conditions (exempt from 90/180 cap, means test, EES Art. 2(3)/(4)); carrier/border refusal without Art. 5(4) opportunity or ignoring Art. 10/20 cards breaches EU law",
+    "competent_authority": "Host Member State border guards, consulates, and immigration authorities",
+    "temporal_anchor": "Declaratory right arises immediately upon qualifying family link + EU free-movement exercise; Art. 10 card issuance <=6 months",
+    "cross_references": ["EU-FM-02", "EU-SBC-01", "EU-EES-01", "EU-CAR-01"],
+    "unresolved_disputes": [
+      "Carrier boarding refusal of Art. 10/20 cardholders despite CJEU Ryanair (C-754/18) because private carriers lack access to EU family-link verification or misunderstand Art. 20 card equivalence",
+      "TCN family member without physical Art. 10/20 card entering via MS-B rather than host MS-A"
+    ]
+  },
+  {
+    "rule_id": "EU-FM-02",
+    "module": "J",
+    "celex": "32004L0038",
+    "instrument_name": "Directive 2004/38/EC (Citizens' Rights / Free Movement Directive)",
+    "article_pinpoint": "Arts. 27 & 28",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE_WITH_DIRECT_EFFECT_AND_PRIMARY_TREATY_ANCHOR",
+    "target_subjects": "Union citizens and their TCN family members subject to restrictions on entry/residence on grounds of public policy, public security, or public health",
+    "legal_conditions": [
+      "Art. 27(1)-(2): restrictions must comply with proportionality and be based exclusively on the personal conduct of the individual concerned; previous criminal convictions alone do not constitute grounds; personal conduct must represent a genuine, present and sufficiently serious threat affecting one of the fundamental interests of society [exact text: PENDING_ARTICLE_TEXT_EXTRACTION]",
+      "Art. 28: graduated protection against expulsion based on duration of residence (5 yrs serious grounds; 10 yrs / minors imperative grounds of public security) [exact text: PENDING_ARTICLE_TEXT_EXTRACTION]"
+    ],
+    "exceptions": [
+      "Public health grounds strictly limited to WHO-listed epidemic diseases (Art. 29)"
+    ],
+    "legal_effect": "Prohibits automatic entry refusal or visa denial based solely on a prior SIS Art. 24 alert without an individualized Art. 27(2) threat assessment (CJEU Commission v Spain C-503/03)",
+    "competent_authority": "Host Member State border, consular, and immigration authorities; national courts",
+    "temporal_anchor": "Assessment must establish a 'present' threat at t_decision / t_execution",
+    "cross_references": ["EU-FM-01", "EU-SIS-02", "EU-SBC-01"],
+    "unresolved_disputes": [
+      "Operational enforcement gap when automated border/ETIAS/carrier checks hit a legacy SIS Art. 24 alert on a TCN who subsequently married an EU citizen"
+    ]
+  },
+  {
+    "rule_id": "EU-RET-01",
+    "module": "N",
+    "celex": "32008L0115",
+    "instrument_name": "Directive 2008/115/EC (Return Directive)",
+    "article_pinpoint": "Arts. 5 & 6(2)",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE_SCHENGEN_RELEVANT",
+    "target_subjects": "Illegally staying third-country nationals on the territory of a Member State (excl. Ireland)",
+    "legal_conditions": [
+      "Art. 5: when implementing Directive, MSs must take due account of best interests of the child, family life, state of health, and respect the principle of non-refoulement [exact text: PENDING_ARTICLE_TEXT_EXTRACTION]",
+      "Art. 6(2): illegally staying TCN holding a valid residence permit or other authorisation offering a right to stay issued by another MS (MS-2) SHALL be required to go to the territory of MS-2 immediately; Art. 6(1) return decision applies ONLY if TCN fails to comply or immediate departure is required for public policy/national security"
+    ],
+    "exceptions": [
+      "Art. 2(2)(a): MS may exclude border-refusal cases (SBC Art. 14) and persons apprehended in connection with irregular external-border crossing",
+      "Art. 6(3)-(5): pre-existing bilateral take-back agreements, compassionate/humanitarian autonomous permits, or pending permit renewal (MS shall consider refraining from return decision)"
+    ],
+    "legal_effect": "Bars immediate third-country return decision (and accompanying Schengen entry ban) when TCN holds valid MS-2 residence authorisation, unless public policy/security or non-compliance triggers Art. 6(1)",
+    "competent_authority": "National immigration and return authorities of MS-1",
+    "temporal_anchor": "Immediate obligation to proceed to MS-2 upon Art. 6(2) instruction; transposition deadline 2010-12-24",
+    "cross_references": ["EU-RET-02", "EU-SIS-01", "EU-SBC-02", "EU-CISA-01"],
+    "unresolved_disputes": [
+      "MS-1 unaware of MS-2 permit (or non-Art. 39 pending renewal in MS-2) issues return decision + SIS alert contrary to Art. 6(2)",
+      "Interaction with SBC Art. 23a internal-border transfer mechanism under Reg 2024/1717"
+    ]
+  },
+  {
+    "rule_id": "EU-RET-02",
+    "module": "N",
+    "celex": "32008L0115",
+    "instrument_name": "Directive 2008/115/EC (Return Directive)",
+    "article_pinpoint": "Arts. 11 & 13",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_DIRECTIVE_SCHENGEN_RELEVANT",
+    "target_subjects": "Third-country nationals subject to a return decision and/or entry ban",
+    "legal_conditions": [
+      "Art. 11(1)-(2): return decisions SHALL be accompanied by an entry ban if no voluntary departure period was granted or obligation to return was not complied with (optional otherwise); length determined individually, max 5 years in principle (exceedable for serious threat to public policy/security/national security)",
+      "Art. 11(4): MS considering issuing residence permit/stay authorisation to TCN subject to another MS's entry ban must first consult issuing MS per CISA Art. 25",
+      "Art. 13(1)-(2): effective remedy before competent judicial/administrative authority or impartial independent body, WITH power to review and temporarily suspend enforcement unless temporary suspension already applies under national law"
+    ],
+    "exceptions": [
+      "Art. 11(3): withdrawal/suspension upon full voluntary compliance or humanitarian/other reasons; trafficking victims under Dir 2004/81",
+      "Art. 11(5): without prejudice to right to international protection"
+    ],
+    "legal_effect": "Entry ban triggers SIS Art. 24(1)(b) refusal alert; per CJEU Ouhrami (C-225/16), entry ban duration runs from actual date TCN leaves EU territory, not decision date",
+    "competent_authority": "National immigration/return authorities and reviewing courts/tribunals",
+    "temporal_anchor": "Entry ban clock starts at actual departure from MS territory (Ouhrami C-225/16); appeal suspension governed by national law or Art. 13(2) interim order",
+    "cross_references": ["EU-RET-01", "EU-SIS-01", "EU-SIS-02", "EU-SIS-03", "EU-CISA-02"],
+    "unresolved_disputes": [
+      "Asymmetry across MSs between automatic suspensive effect vs discretionary court-ordered suspension under Art. 13(2), and resulting delay in SIS Reg 2018/1860 Art. 14 / 2018/1861 Art. 40 alert deletion (PROBE_2)",
+      "Proving actual EU departure date for Ouhrami clock start when exit lacked EES/stamp verification"
+    ]
+  },
+  {
+    "rule_id": "EU-IO-01",
+    "module": "I",
+    "celex": "32019R0817",
+    "instrument_name": "Regulation (EU) 2019/817 (Interoperability — Borders and Visa)",
+    "article_pinpoint": "Art. 1(2) & Arts. 25-34",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "Data subjects whose identity/biometric records appear across EES, VIS, ETIAS, SIS (borders), and (via 2019/818) Eurodac/SIS-police/ECRIS-TCN",
+    "legal_conditions": [
+      "Art. 1(2): interoperability framework does NOT modify underlying access rights, purpose limitations, or substantive legal grounds of component systems [exact text: PENDING_ARTICLE_TEXT_EXTRACTION]",
+      "Arts. 25-29: Multiple-Identity Detector (MID) detects matching biometric/identity/travel-document data across systems and triggers manual verification of different identities [Arts. 25-29, 31-34 exact text: PENDING_ARTICLE_TEXT_EXTRACTION]",
+      "Art. 30(1): yellow link created pending manual verification where linked data share biometrics with similar/different identity data (a), share travel doc with different identity data where one system lacks biometrics (b), share identity data with different biometrics (c), or share travel doc with different biometrics (d); triggers Art. 29 verification",
+      "Arts. 31-34: resolution into green link (different persons), red link (unjustified different identities / identity fraud), or white link (same person, e.g. lawful name/passport change), recorded in identity confirmation file"
+    ],
+    "exceptions": [
+      "Yellow link is provisional and must undergo manual verification under Art. 29 before definitive fraud classification (red link)"
+    ],
+    "legal_effect": "Links records across EU databases without conferring independent refusal grounds under Art. 1(2), yet unverified yellow links can stall automated gates/ETIAS processing",
+    "competent_authority": "eu-LISA, ETIAS Central Unit, SIRENE Bureaux, national authorities manually verifying MID links under Art. 29",
+    "temporal_anchor": "Triggered automatically upon CIR/SIS record creation/update; manual verification required without undue delay",
+    "cross_references": ["EU-EES-02", "EU-SIS-02", "EU-SBC-01"],
+    "unresolved_disputes": [
+      "Lawful passport replacement with transliteration change generating a yellow MID link that stalls automated border gates or ETIAS issuance despite substantive entitlement (PROBE_3)",
+      "Competence and pre-arrival SLA under Art. 29/32 to resolve yellow link before traveler arrives at external border"
+    ]
+  },
+  {
+    "rule_id": "EU-CAR-01",
+    "module": "A / P (Carrier)",
+    "celex": "32001L0051",
+    "instrument_name": "Council Directive 2001/51/EC (Carrier Liability Directive, supplementing CISA Art. 26)",
+    "article_pinpoint": "Arts. 2-4",
+    "provenance": "CANDIDATE_HYPOTHESIS",
+    "precedence_tier": "EU_DIRECTIVE_SCHENGEN_RELEVANT",
+    "target_subjects": "Air, sea, and international coach carriers transporting third-country nationals into Schengen territory (and MSs enforcing carrier sanctions)",
+    "legal_conditions": [
+      "Obliges carriers to verify that TCNs possess required travel documents and visas (and return refused TCNs at carrier expense), backed by minimum financial penalties [verbatim Art. 2-4 text: PENDING_ARTICLE_TEXT_EXTRACTION; EUR-Lex CELEX 32001L0051 verified via search]"
+    ],
+    "exceptions": [
+      "Non-refoulement / Geneva Convention refugee-status carve-out (sanctions inapplicable where TCN is admitted to asylum procedure)",
+      "CJEU Touring Tours (C-412/17 & C-474/17): internal Schengen coach checks equivalent to border checks violate SBC Art. 22/23"
+    ],
+    "legal_effect": "Creates a de facto pre-boarding gate enforced by private carriers prior to physical arrival at external border, without SBC Art. 14 written refusal form or EES entry",
+    "competent_authority": "Private transport carriers (document check) and Member State authorities (sanctions)",
+    "temporal_anchor": "t_pre_boarding_check (DSP-003); pre-arrival outside border-guard procedural safeguards",
+    "cross_references": ["EU-SBC-01", "EU-SBC-03", "EU-FM-01"],
+    "unresolved_disputes": [
+      "DSP-001: private carriers enforcing risk-averse boarding denials against holders of Art. 10/20 cards (Ryanair C-754/18), Art. 39 permits, or judicial orders without SBC Art. 14 form or Charter Art. 47 remedy"
+    ]
+  },
+  {
+    "rule_id": "EU-SCR-01",
+    "module": "M",
+    "celex": "32024R1356",
+    "instrument_name": "Regulation (EU) 2024/1356 (Screening Regulation — 2024 Pact)",
+    "article_pinpoint": "Art. 6",
+    "provenance": "AUTHORITATIVE_EURLEX_VERIFIED",
+    "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+    "target_subjects": "TCNs at external borders not fulfilling SBC Art. 6 entry conditions (incl. disembarkations/asylum applicants) and TCNs apprehended in territory who bypassed external border checks",
+    "legal_conditions": [
+      "Mandatory pre-entry identity, biometric, health, vulnerability, and security screening querying EES, VIS, ETIAS, SIS, CIR, Eurodac [exact Art. 6 wording: PENDING_ARTICLE_TEXT_EXTRACTION]",
+      "Art. 6 establishes a statutory legal fiction of non-entry during the screening phase at external borders (max 7 days at external borders; 3 days inside territory)"
+    ],
+    "exceptions": [
+      "Not applicable to TCNs fulfilling SBC Art. 6 conditions or authorised to enter on SBC Art. 6(5) humanitarian/national interest grounds"
+    ],
+    "legal_effect": "Maintains legal non-entry despite physical presence on MS territory during up to 7-day screening; channels TCN into asylum, border procedure (Reg 2024/1348 Art. 43), or return procedure",
+    "competent_authority": "National screening authorities, border guards, eu-LISA",
+    "temporal_anchor": "Applies from 2026-06-12 (entered into force 2024-06-11); max 7 days external border / 3 days territory",
+    "cross_references": ["EU-SBC-01", "EU-SBC-03", "EU-RET-01", "EU-IO-01"],
+    "unresolved_disputes": [
+      "Legal status during 7-day non-entry fiction when screening queries reveal an un-updated residence permit in MS-2 or a pending judicial appeal/suspension in MS-1"
+    ]
+  }
+]
