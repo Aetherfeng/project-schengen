@@ -65,10 +65,12 @@ class AnomalyEngine(str, Enum):
 @dataclass(frozen=True)
 class EventTimestamps:
     """
-    Six distinct legal timestamps (mandatory temporal separation).
+    Nine distinct legal timestamps (mandatory temporal separation — DEC-012).
 
     Discrete integer ticks (e.g. days or hours since epoch t=0).
     Never collapse legal time into a single scalar timestamp.
+    The 3 Wave-2 timestamps (`t_application`, `t_pre_boarding_check`, `t_cutover`)
+    default to `None` for backwards compatibility with Wave-1 callers.
     """
 
     t_legal_effect: int
@@ -77,14 +79,17 @@ class EventTimestamps:
     t_db_entry: int
     t_db_visible: int
     t_execution: int
+    t_application: Optional[int] = None
+    t_pre_boarding_check: Optional[int] = None
+    t_cutover: Optional[int] = None
 
     def validate_monotone_db_pipeline(self) -> bool:
         """Database visibility cannot precede database entry."""
         return self.t_db_visible >= self.t_db_entry
 
     def validate_non_negative(self) -> bool:
-        """All six legal timestamps must be non-negative ticks (>= 0)."""
-        return (
+        """All present legal timestamps must be non-negative ticks (>= 0)."""
+        base_ok = (
             self.t_legal_effect >= 0
             and self.t_decision >= 0
             and self.t_service >= 0
@@ -92,6 +97,12 @@ class EventTimestamps:
             and self.t_db_visible >= 0
             and self.t_execution >= 0
         )
+        if not base_ok:
+            return False
+        for opt_ts in (self.t_application, self.t_pre_boarding_check, self.t_cutover):
+            if opt_ts is not None and opt_ts < 0:
+                return False
+        return True
 
     def validate_causal_ordering(self) -> bool:
         """
@@ -99,12 +110,22 @@ class EventTimestamps:
           - t_db_visible >= t_db_entry
           - t_service >= t_decision
           - t_db_entry >= t_decision
+          - t_execution >= t_decision (DSP-009: execution cannot precede adopting decision)
+          - t_application <= t_decision (when t_application is set)
+          - t_pre_boarding_check <= t_execution (when t_pre_boarding_check is set)
         """
-        return (
+        if not (
             self.t_db_visible >= self.t_db_entry
             and self.t_service >= self.t_decision
             and self.t_db_entry >= self.t_decision
-        )
+            and self.t_execution >= self.t_decision
+        ):
+            return False
+        if self.t_application is not None and self.t_application > self.t_decision:
+            return False
+        if self.t_pre_boarding_check is not None and self.t_pre_boarding_check > self.t_execution:
+            return False
+        return True
 
     def validate_lawful_timestamps(self, current_clock: int) -> Tuple[bool, str]:
         """Validate non-negativity, causal ordering, and monotonic simulation clock."""
@@ -112,10 +133,17 @@ class EventTimestamps:
             return False, "Negative timestamp(s) rejected under LAWFUL_STATUTORY_ACT"
         if not self.validate_monotone_db_pipeline():
             return False, "Non-monotone DB pipeline: t_db_visible < t_db_entry"
+        if self.t_execution < self.t_decision:
+            return (
+                False,
+                f"Causal timestamp inversion: t_execution ({self.t_execution}) < t_decision ({self.t_decision})",
+            )
         if not self.validate_causal_ordering():
             return (
                 False,
-                "Causal timestamp ordering violated: requires t_service >= t_decision and t_db_entry >= t_decision",
+                "Causal timestamp ordering violated: requires t_service >= t_decision, "
+                "t_db_entry >= t_decision, t_execution >= t_decision, "
+                "t_application <= t_decision, and t_pre_boarding_check <= t_execution",
             )
         if self.t_execution < current_clock:
             return (
@@ -137,7 +165,7 @@ class EventTimestamps:
             "execution_after_decision": self.t_execution > self.t_decision,
         }
 
-    def to_dict(self) -> Dict[str, int]:
+    def to_dict(self) -> Dict[str, Optional[int]]:
         return asdict(self)
 
 

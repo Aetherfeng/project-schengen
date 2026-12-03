@@ -1,7 +1,7 @@
 """
 Track 1 Exploratory Runner & Differential Verification Harness (`run_exploratory.py`).
 
-Executes all 4 bounded Z3 exploratory probes, replays every minimized witness
+Executes all 5 bounded Z3 exploratory probes, replays every minimized witness
 trace in `SchengenOracle` to verify 100% differential agreement and P1/P3/P4
 invariants, and writes repo-relative outputs:
   - <REPO_ROOT>/EXPERIMENTS/discovery/exploratory_wave1_manifest.json
@@ -169,6 +169,34 @@ def _verify_probe_against_oracle(
             "branch_ba_vis_status": [v.status.value for v in final_b.databases.vis_records],
             "branch_ba_sync_queue_len": len(final_b.databases.sync_queue),
             "additional_pair_verifications": probe.additional_pair_verifications or [],
+        }
+
+    if probe.probe_id == "PROBE_5_CARRIER_PREBOARD_RYANAIR_DENIAL":
+        ent_a = final_a.entitlements.get(CountryCode.MS_A)
+        refusal_decisions = sum(
+            1 for d in final_a.admin_proc.active_decisions if d.decision_kind == "REFUSAL"
+        )
+        oracle_outcome = {
+            "last_border_outcome": final_a.spatial.last_border_outcome,
+            "substantive_entry_right": ent_a.entry_right.value if ent_a else "NONE",
+            "sbc_art14_refusal_decisions": refusal_decisions,
+            "ees_refusal_recorded": final_a.databases.ees_file.present,
+        }
+        agreed = (
+            ok_a
+            and report_a["p1_precondition_soundness"]
+            and report_a["p3_history_immutability"]
+            and report_a["p4_sync_non_creation"]
+            and oracle_outcome == probe.z3_expected_outcome
+        )
+        return {
+            "agreed": agreed,
+            "replay_ok": ok_a,
+            "invariants": {k: v for k, v in report_a.items() if k != "steps"},
+            "z3_expected": probe.z3_expected_outcome,
+            "oracle_actual": oracle_outcome,
+            "final_crossing_history_len": len(final_a.spatial.crossing_history),
+            "api_pnr_submissions_len": len(final_a.databases.api_pnr_submissions),
         }
 
     raise ValueError(f"Unknown probe_id: {probe.probe_id}")

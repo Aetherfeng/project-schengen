@@ -1,7 +1,7 @@
 {
   "manifest_schema_version": "1.1.0-wave1-exploratory",
   "run_id": "wave1-exploratory-002",
-  "created_at_utc": "2026-12-03T13:25:26.234282+00:00",
+  "created_at_utc": "2026-12-03T14:47:12.827034+00:00",
   "governance_track": "TRACK_1_EXPLORATORY_MODEL",
   "rule_approval_status": "HYPOTHETICAL_PENDING_REVIEW",
   "epistemic_disclaimer": "EXPLORATORY_HYPOTHESIS_ONLY \u2014 NOT A CONFIRMED LEGAL FINDING",
@@ -18,14 +18,14 @@
     "solver_version": "4.15.4"
   },
   "aggregate_counts": {
-    "probe_count": 4,
-    "total_distinct_queries": 24,
-    "total_solver_calls": 28,
-    "primary_sat": 4,
+    "probe_count": 5,
+    "total_distinct_queries": 28,
+    "total_solver_calls": 33,
+    "primary_sat": 5,
     "control_sat": 1,
-    "optimize_passes": 4,
-    "total_sat": 7,
-    "total_unsat": 17,
+    "optimize_passes": 5,
+    "total_sat": 9,
+    "total_unsat": 19,
     "total_unknown": 0,
     "all_differential_oracle_checks_passed": true
   },
@@ -133,7 +133,7 @@
       "unsat_count": 3,
       "unknown_count": 0,
       "unexplored_space_disclosure": "Bounded to single short-stay entry, integer day ticks in [0, 150], and 1 Member State (MS_A). Rolling 90/180 multi-entry calculation is implemented in SchengenOracle; Z3 Probe 1 models single-entry timing.",
-      "solver_runtime_ms": 42.42,
+      "solver_runtime_ms": 43.306,
       "primary_query_result": "SAT",
       "control_queries": [
         {
@@ -141,28 +141,28 @@
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 0.152
+          "runtime_ms": 0.138
         },
         {
           "query_name": "within_90_day_window_no_overstayer_flag",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 0.134
+          "runtime_ms": 0.167
         },
         {
           "query_name": "art35_6_erasure_lag_gt_7_days_unlawful",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 0.102
+          "runtime_ms": 0.121
         },
         {
           "query_name": "actual_overstay_satisfiable_without_valid_stay_basis",
           "expected": "SAT",
           "actual": "SAT",
           "passed": true,
-          "runtime_ms": 2.596
+          "runtime_ms": 2.567
         }
       ],
       "minimized_witness": {
@@ -305,7 +305,7 @@
       "unsat_count": 3,
       "unknown_count": 0,
       "unexplored_space_disclosure": "Bounded to 3 Member States (MS_A, MS_B, MS_C) and 1 SIS Art. 24 alert cycle. Models ordinary non-transit MS-C entry vs SBC Art. 6(5)(a) transit override; does not exhaustively model Art. 25/27-30 SIRENE deadline expiry outcomes.",
-      "solver_runtime_ms": 25.268,
+      "solver_runtime_ms": 24.875,
       "primary_query_result": "SAT",
       "control_queries": [
         {
@@ -313,21 +313,21 @@
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 0.124
+          "runtime_ms": 0.115
         },
         {
           "query_name": "approach_before_service_no_active_suspension",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 1.907
+          "runtime_ms": 1.858
         },
         {
           "query_name": "sbc_art6_5a_transit_to_issuing_ms_prevents_sis_refusal",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 1.105
+          "runtime_ms": 1.035
         }
       ],
       "minimized_witness": {
@@ -456,7 +456,7 @@
       "unsat_count": 4,
       "unknown_count": 0,
       "unexplored_space_disclosure": "Bounded to 2 biographical profiles (BIO_V1, BIO_V2) and Annex II short-stay ETIAS context. Separates Reg 2019/817 Arts. 1(2) & 29 manual-verification hold from formal SBC Art. 14 refusal.",
-      "solver_runtime_ms": 15.149,
+      "solver_runtime_ms": 14.618,
       "primary_query_result": "SAT",
       "control_queries": [
         {
@@ -464,28 +464,28 @@
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 0.106
+          "runtime_ms": 0.087
         },
         {
           "query_name": "new_etias_and_no_bio_change_with_entitlement_no_lockout",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 1.117
+          "runtime_ms": 0.989
         },
         {
           "query_name": "invalid_passport_cannot_confer_substantive_entitlement",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 0.088
+          "runtime_ms": 0.087
         },
         {
           "query_name": "mid_yellow_alone_with_valid_new_etias_cannot_issue_formal_refusal",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 1.083
+          "runtime_ms": 0.925
         }
       ],
       "minimized_witness": {
@@ -532,7 +532,7 @@
     },
     {
       "probe_id": "PROBE_4_LEAN_P5_NON_COMMUTATIVITY",
-      "title": "Lean P5 Non-Commutativity: Full 4-Action Pair Matrix From Verified Reachable State",
+      "title": "Lean P5 Non-Commutativity: Full 4-Action Pair Matrix From Verified Reachable States",
       "engines": [
         "P5_NON_COMMUTATIVITY",
         "B_TEMPORAL",
@@ -571,6 +571,16 @@
           "precedence_tier": "UNVERIFIED_EXPLORATORY",
           "temporal_anchor": "t_legal_effect",
           "disclaimer": "EXPLORATORY_HYPOTHESIS_ONLY \u2014 NOT A CONFIRMED LEGAL FINDING"
+        },
+        {
+          "rule_id": "HYP_EES_ART35_6_ERASURE",
+          "instrument": "Regulation (EU) 2017/2226 (EES) [EXPLORATORY]",
+          "article_pinpoint": "Art. 35(6)",
+          "summary": "Acquiring residence permit or EES-exempt status triggers EES erasure queued until t_db_visible.",
+          "status": "HYPOTHETICAL_PENDING_REVIEW",
+          "precedence_tier": "UNVERIFIED_EXPLORATORY",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "EXPLORATORY_HYPOTHESIS_ONLY \u2014 NOT A CONFIRMED LEGAL FINDING"
         }
       ],
       "raw_variable_domains": {
@@ -580,6 +590,8 @@
         "init_ees_present": "Bool",
         "init_ees_erased": "Bool",
         "init_ees_exempt": "Bool",
+        "init_ees_open": "Bool",
+        "init_ees_calc_days": "[0, 11]",
         "init_vis_status": "{0: VALID, 1: REVOKED_EX_NUNC}",
         "init_q_ees_erase": "Bool",
         "init_q0_vis": "{-1: EMPTY, 0: VALID, 1: REVOKED_EX_NUNC}",
@@ -587,23 +599,23 @@
       },
       "exact_encoded_constraints": [
         "op_a < op_b over all 6 distinct unordered pairs (representing all 12 off-diagonal ordered pairs in 4x4 matrix)",
-        "Reachability constraints linking init_res_valid, init_ees_exempt, init_ees_erased, init_q_ees_erase, init_q0_vis, init_q1_vis",
+        "Reachability constraints linking init_res_valid, init_ees_exempt, init_ees_erased, init_ees_open, init_ees_calc_days, init_q_ees_erase, init_q0_vis, init_q1_vis",
         "Delete(EES) precondition aligned with SchengenOracle: (ees_exempt OR res_valid) AND ees_present AND Not(ees_erased)",
-        "Synchronize models exact 2-slot FIFO queue flushing matching SchengenOracle._step_synchronize",
+        "Synchronize models exact 2-slot FIFO queue flushing AND rolling EES calc_days update (1 -> 11) on non-erased open EES entries",
         "both_ok_ab == True AND both_ok_ba == True AND state_diverges == True"
       ],
       "pruning_symmetry_blocking_clauses": [
         "op_a < op_b removes duplicate swapped action pairs",
-        "4-action candidate set at fixed clock=10 from reachable initial state",
-        "Optimization minimizes (op_a, op_b)"
+        "4-action candidate set at fixed clock=10 from reachable initial states",
+        "Primary witness optimization pinned 1-to-1 to _build_reachable_probe4_state while pair_matrix_scan explores all reachable initial states"
       ],
       "timeout_cap_ms": 5000,
       "searched_combinations": 10,
-      "sat_count": 3,
-      "unsat_count": 7,
+      "sat_count": 4,
+      "unsat_count": 6,
       "unknown_count": 0,
-      "unexplored_space_disclosure": "Exhaustively checks all 6 unordered pairs (12 ordered pairs) in the 4-action subset at clock=10 and discovers both non-commuting pairs: (Revoke, Synchronize) and (Revoke, ChangeResidenceStatus). Does not check the remaining 10 of 14 actions (14x13/2 = 91 pairs) or multi-step POR diamonds.",
-      "solver_runtime_ms": 91.065,
+      "unexplored_space_disclosure": "Exhaustively checks all 6 unordered pairs (12 ordered pairs) in the 4-action subset at clock=10 and discovers all 3 non-commuting pairs: (Revoke, Synchronize), (Revoke, ChangeResidenceStatus), and (Synchronize, Delete). Does not check the remaining 11 of 15 actions (15x14/2 = 105 pairs) or multi-step POR diamonds.",
+      "solver_runtime_ms": 116.158,
       "primary_query_result": "SAT",
       "control_queries": [
         {
@@ -611,21 +623,21 @@
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 1.304
+          "runtime_ms": 1.322
         },
         {
           "query_name": "sync_and_change_residence_status_never_diverge",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 1.332
+          "runtime_ms": 1.329
         },
         {
           "query_name": "revoke_and_delete_never_both_ok_in_both_orders",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 1.166
+          "runtime_ms": 1.129
         }
       ],
       "minimized_witness": {
@@ -634,14 +646,17 @@
         "op_b_code": 1,
         "op_b_name": "Synchronize",
         "init_res_valid": true,
-        "init_ees_present": false,
+        "init_ees_present": true,
         "init_ees_erased": false,
         "init_ees_exempt": true,
+        "init_ees_open": true,
+        "init_ees_calc_days": 1,
         "init_vis_status": "VALID",
-        "init_q_ees_erase": false,
+        "init_q_ees_erase": true,
         "non_commuting_pairs_discovered": [
           "(Revoke, Synchronize)",
-          "(Revoke, ChangeResidenceStatus)"
+          "(Revoke, ChangeResidenceStatus)",
+          "(Synchronize, Delete)"
         ],
         "pair_matrix_scan": [
           {
@@ -662,7 +677,7 @@
           },
           {
             "pair": "(Synchronize, Delete)",
-            "result": "UNSAT"
+            "result": "SAT"
           },
           {
             "pair": "(ChangeResidenceStatus, Delete)",
@@ -704,26 +719,165 @@
             "pair": "(Revoke, Synchronize)",
             "both_ok": true,
             "states_equal": false,
-            "non_commutative_confirmed": true
+            "non_commutative_confirmed": true,
+            "branch_ab_ees_calc_days": 1,
+            "branch_ba_ees_calc_days": 1
           },
           {
             "pair": "(Revoke, ChangeResidenceStatus)",
             "both_ok": true,
             "states_equal": false,
-            "non_commutative_confirmed": true
+            "non_commutative_confirmed": true,
+            "branch_ab_ees_calc_days": 1,
+            "branch_ba_ees_calc_days": 1
+          },
+          {
+            "pair": "(Synchronize, Delete)",
+            "both_ok": true,
+            "states_equal": false,
+            "non_commutative_confirmed": true,
+            "branch_ab_ees_calc_days": 11,
+            "branch_ba_ees_calc_days": 1
           }
         ]
       },
-      "cluster_signature": "b64beff18d93e484",
+      "cluster_signature": "761b5d130827e460",
       "research_questions_for_legal_team": [
         "When an administrative revocation (Revoke) and an eu-LISA central synchronization batch (Synchronize) occur at the same legal instant, does EU law specify deterministic serialization so stale VALID status does not persist in VIS?",
         "When Revoke(RES_1) and ChangeResidenceStatus(TCN_RESIDENT) occur in the same tick, which legal rule establishes serialization priority between document revocation and statutory residence-status transition?",
+        "When Synchronize (EES rolling 90/180 calculator) and Delete(EES) under Art. 35(6) execute in the same tick without clearing prior calc_days, should EES erasure legally zero out historical calc_days alongside setting erased=True?",
         "In Lean 4 P5 partial-order reduction (POR), which pairs of legal transitions can be proved genuinely independent (commuting) vs. requiring explicit serialization barriers?"
       ],
       "primary_sat": 1,
       "control_sat": 0,
       "optimize_passes": 1,
       "total_solver_calls": 11
+    },
+    {
+      "probe_id": "PROBE_5_CARRIER_PREBOARD_RYANAIR_DENIAL",
+      "title": "Carrier Pre-Boarding Gatekeeping (Dir 2001/51 / CISA Art. 26) vs. Dir 2004/38 Ryanair C-754/18 EU Family Card",
+      "engines": [
+        "A_CONFLICT",
+        "C_CROSS_BORDER",
+        "E_RIGHTS_LOSS"
+      ],
+      "classification_track": "TRACK1_LAWFUL_SYSTEMIC_ANOMALY",
+      "rule_status": "HYPOTHETICAL_PENDING_REVIEW",
+      "epistemic_label": "EXPLORATORY_HYPOTHESIS_ONLY \u2014 NOT A CONFIRMED LEGAL FINDING",
+      "invoked_hypothetical_rules": [
+        {
+          "rule_id": "HYP_CARRIER_PREBOARD_CHECK",
+          "instrument": "Dir 2001/51/EC / CISA Art. 26 / Dir 2004/82 / Dir 2016/681 / Dir 2004/38 Ryanair C-754/18 / Touring Tours C-412/17 [EXPLORATORY]",
+          "article_pinpoint": "CISA Art. 26; Dir 2001/51 Art. 4; Dir 2004/38 Art. 5(2); Charter Art. 47",
+          "summary": "Private carrier pre-boarding check at t_pre_boarding_check denies boarding under strict SBC Art. 39 gating without creating an EES refusal record or SBC Art. 14 written appeal decision; internal Schengen coach checks barred.",
+          "status": "HYPOTHETICAL_PENDING_REVIEW",
+          "precedence_tier": "UNVERIFIED_EXPLORATORY",
+          "temporal_anchor": "t_pre_boarding_check",
+          "disclaimer": "EXPLORATORY_HYPOTHESIS_ONLY \u2014 NOT A CONFIRMED LEGAL FINDING"
+        }
+      ],
+      "raw_variable_domains": {
+        "t_card_valid_from": "[0, 10]",
+        "t_pre_boarding_check": "[1, 100]",
+        "t_card_valid_until": "[1, 365]",
+        "t_execution": "[1, 100]",
+        "has_valid_passport": "Bool",
+        "has_eu_family_card": "Bool",
+        "card_issuing_ms": "{0: IE, 1: CY, 2: MS_A}",
+        "sbc_art39_notified": "Bool",
+        "has_valid_etias_or_visa": "Bool",
+        "carrier_strict_art39_gate": "Bool",
+        "is_internal_schengen_coach": "Bool"
+      },
+      "exact_encoded_constraints": [
+        "t_card_valid_from <= t_pre_boarding_check <= t_card_valid_until AND t_pre_boarding_check <= t_execution",
+        "sbc_art39_notified == (card_issuing_ms == 2)",
+        "Not(is_internal_schengen_coach) (Touring Tours C-412/17 / SBC Art. 23)",
+        "substantive_eu_right == (has_valid_passport AND has_eu_family_card)",
+        "carrier_clears_boarding == (has_valid_passport AND (has_valid_etias_or_visa OR (has_eu_family_card AND (sbc_art39_notified OR Not(carrier_strict_art39_gate)))))",
+        "denied_boarding_carrier_liability == (Not(is_internal_schengen_coach) AND has_valid_passport AND Not(carrier_clears_boarding))",
+        "sbc_art14_decision_issued == False AND ees_refusal_recorded == False"
+      ],
+      "pruning_symmetry_blocking_clauses": [
+        "3-state issuing-MS encoding (IE, CY, MS_A) for Art. 39 notification contrast",
+        "Track-1 restriction: ActProvenance == LAWFUL_STATUTORY_ACT only",
+        "Optimization minimizes t_pre_boarding_check and card_issuing_ms"
+      ],
+      "timeout_cap_ms": 5000,
+      "searched_combinations": 4,
+      "sat_count": 1,
+      "unsat_count": 3,
+      "unknown_count": 0,
+      "unexplored_space_disclosure": "Bounded to single pre-boarding check against 3 card-issuing MS classes (IE, CY, MS_A); does not exhaustively model EU-WA-01 digital EUSS, TPD certificates, or multi-leg connecting itineraries.",
+      "solver_runtime_ms": 22.886,
+      "primary_query_result": "SAT",
+      "control_queries": [
+        {
+          "query_name": "sbc_art39_notified_permit_clears_boarding",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.072
+        },
+        {
+          "query_name": "internal_schengen_coach_check_barred_by_touring_tours",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 0.11
+        },
+        {
+          "query_name": "carrier_recognizing_ryanair_c754_18_clears_boarding",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.06
+        }
+      ],
+      "minimized_witness": {
+        "t_card_valid_from": 0,
+        "t_pre_boarding_check": 1,
+        "t_card_valid_until": 1,
+        "t_execution": 23,
+        "card_issuing_ms": "IE",
+        "sbc_art39_notified": false,
+        "has_valid_passport": true,
+        "has_eu_family_card": true,
+        "carrier_strict_art39_gate": true,
+        "is_internal_schengen_coach": false
+      },
+      "differential_oracle_verification": {
+        "agreed": true,
+        "replay_ok": true,
+        "invariants": {
+          "p1_precondition_soundness": true,
+          "p3_history_immutability": true,
+          "p4_sync_non_creation": true
+        },
+        "z3_expected": {
+          "last_border_outcome": "DENIED_BOARDING_CARRIER_LIABILITY",
+          "substantive_entry_right": "OVERRIDDEN_EU_FREE_MOVEMENT",
+          "sbc_art14_refusal_decisions": 0,
+          "ees_refusal_recorded": false
+        },
+        "oracle_actual": {
+          "last_border_outcome": "DENIED_BOARDING_CARRIER_LIABILITY",
+          "substantive_entry_right": "OVERRIDDEN_EU_FREE_MOVEMENT",
+          "sbc_art14_refusal_decisions": 0,
+          "ees_refusal_recorded": false
+        },
+        "final_crossing_history_len": 0,
+        "api_pnr_submissions_len": 0
+      },
+      "cluster_signature": "f871509d781fb57a",
+      "research_questions_for_legal_team": [
+        "When an air carrier facing Dir 2001/51/EC / CISA Art. 26 penalties enforces a strict SBC Art. 39 list check and denies boarding to an IE/CY Dir 2004/38 Art. 10/20 cardholder (Ryanair C-754/18), does the absence of an SBC Art. 14 written refusal or EES refusal record violate Charter Art. 47 effective-remedy guarantees (El Hassani C-403/16)?",
+        "Does API transmission (Dir 2004/82/EC) or PNR transfer (Dir 2016/681) provide any carrier safe harbor from CISA Art. 26 return/penalty liability for non-uniform Dir 2004/38, EU-WA-01, or EU-TPD-01 proofs?"
+      ],
+      "primary_sat": 1,
+      "control_sat": 0,
+      "optimize_passes": 1,
+      "total_solver_calls": 5
     }
   ]
 }

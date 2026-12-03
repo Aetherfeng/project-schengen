@@ -35,6 +35,8 @@ class CountryCode(str, Enum):
     MS_A = "MS_A"
     MS_B = "MS_B"
     MS_C = "MS_C"
+    IE = "IE"
+    CY = "CY"
     THIRD_COUNTRY = "THIRD_COUNTRY"
 
 
@@ -42,6 +44,7 @@ class LegalCategory(str, Enum):
     TCN_SHORT_STAY = "TCN_SHORT_STAY"
     TCN_RESIDENT = "TCN_RESIDENT"
     EU_LTR = "EU_LTR"
+    EU_FAMILY_MEMBER = "EU_FAMILY_MEMBER"
     ASYLUM_APPLICANT = "ASYLUM_APPLICANT"
 
 
@@ -49,6 +52,7 @@ class DocType(str, Enum):
     PASSPORT = "PASSPORT"
     VISA_C_UNIFORM = "VISA_C_UNIFORM"
     RESIDENCE_PERMIT_1030 = "RESIDENCE_PERMIT_1030"
+    EU_FAMILY_CARD_10_20 = "EU_FAMILY_CARD_10_20"
     ETIAS_AUTH = "ETIAS_AUTH"
     RENEWAL_RECEIPT = "RENEWAL_RECEIPT"
 
@@ -64,6 +68,7 @@ class DocLegalStatus(str, Enum):
 
 class EntryRight(str, Enum):
     PERMITTED = "PERMITTED"
+    OVERRIDDEN_EU_FREE_MOVEMENT = "OVERRIDDEN_EU_FREE_MOVEMENT"
     REFUSED_MANDATORY = "REFUSED_MANDATORY"
     REFUSED_DISCRETIONARY = "REFUSED_DISCRETIONARY"
     INDETERMINATE_CONFLICT = "INDETERMINATE_CONFLICT"
@@ -73,11 +78,13 @@ class StayBasis(str, Enum):
     NONE = "NONE"
     SHORT_STAY_90_180 = "SHORT_STAY_90_180"
     NATIONAL_RESIDENCE = "NATIONAL_RESIDENCE"
+    EU_FREE_MOVEMENT_DERIVED = "EU_FREE_MOVEMENT_DERIVED"
     PENDING_RENEWAL_DOMESTIC = "PENDING_RENEWAL_DOMESTIC"
 
 
 class ZoneType(str, Enum):
     OUTSIDE_SCHENGEN = "OUTSIDE_SCHENGEN"
+    CARRIER_GATE = "CARRIER_GATE"
     EXTERNAL_BORDER_CHECKPOINT = "EXTERNAL_BORDER_CHECKPOINT"
     INSIDE_TERRITORY = "INSIDE_TERRITORY"
 
@@ -104,6 +111,7 @@ class ActionType(str, Enum):
     SYNCHRONIZE = "Synchronize"
     CHANGE_PASSPORT = "ChangePassport"
     CHANGE_RESIDENCE_STATUS = "ChangeResidenceStatus"
+    PRE_BOARD_CHECK = "PreBoardCheck"
 
 
 HYPOTHETICAL_RULES: Dict[str, RuleCard] = {
@@ -205,6 +213,13 @@ HYPOTHETICAL_RULES: Dict[str, RuleCard] = {
         summary="Transitions identity categories and EES/ETIAS exemption status.",
         temporal_anchor="t_legal_effect",
     ),
+    "HYP_CARRIER_PREBOARD_CHECK": RuleCard(
+        rule_id="HYP_CARRIER_PREBOARD_CHECK",
+        instrument="Dir 2001/51/EC / CISA Art. 26 / Dir 2004/82 / Dir 2016/681 / Dir 2004/38 Ryanair C-754/18 / Touring Tours C-412/17 [EXPLORATORY]",
+        article_pinpoint="CISA Art. 26; Dir 2001/51 Art. 4; Dir 2004/38 Art. 5(2); Charter Art. 47",
+        summary="Private carrier pre-boarding check at t_pre_boarding_check denies boarding under strict SBC Art. 39 gating without creating an EES refusal record or SBC Art. 14 written appeal decision; internal Schengen coach checks barred.",
+        temporal_anchor="t_pre_boarding_check",
+    ),
 }
 
 
@@ -220,6 +235,10 @@ class SchengenAction:
     valid_until: Optional[int] = None
     note: str = ""
     transit_to_issuing_ms: bool = False
+    carrier_strict_art39_gate: bool = True
+    route_kind: str = "EXTERNAL_AIR"
+    art28_prior_consultation_required: bool = False
+    consultation_resolved: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -233,6 +252,10 @@ class SchengenAction:
             "valid_until": self.valid_until,
             "note": self.note,
             "transit_to_issuing_ms": self.transit_to_issuing_ms,
+            "carrier_strict_art39_gate": self.carrier_strict_art39_gate,
+            "route_kind": self.route_kind,
+            "art28_prior_consultation_required": self.art28_prior_consultation_required,
+            "consultation_resolved": self.consultation_resolved,
         }
 
 
@@ -347,6 +370,7 @@ class SireneConsultation:
     permit_ms: CountryCode
     initiated_at: int
     status: str = "PENDING"
+    blocking_activation: bool = False
 
 
 @dataclass(frozen=True)
@@ -388,6 +412,7 @@ class SISAlert24:
     db_visible_at: int
     withdrawn_at: Optional[int] = None
     withdraw_visible_at: Optional[int] = None
+    pending_art28_consultation: bool = False
 
 
 @dataclass(frozen=True)
@@ -427,6 +452,14 @@ class PendingSyncMessage:
 
 
 @dataclass(frozen=True)
+class CarrierDataRecord:
+    record_id: str
+    route_kind: str
+    checked_at: int
+    outcome: str
+
+
+@dataclass(frozen=True)
 class DatabaseState:
     ees_file: EESFile = EESFile()
     vis_records: Tuple[VISRecord, ...] = ()
@@ -436,6 +469,7 @@ class DatabaseState:
     mid_links: Tuple[MIDLink, ...] = ()
     sync_queue: Tuple[PendingSyncMessage, ...] = ()
     national_alert_countries: Tuple[CountryCode, ...] = ()
+    api_pnr_submissions: Tuple[CarrierDataRecord, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -517,14 +551,37 @@ def _has_sbc_art6_5a_transit_permit(
     return False
 
 
+def _has_valid_eu_family_card(
+    state: SchengenState,
+    at_clock: Optional[int] = None,
+) -> bool:
+    clk = state.clock if at_clock is None else at_clock
+    for d in state.documents.documents:
+        if (
+            d.doc_type == DocType.EU_FAMILY_CARD_10_20
+            and _is_doc_currently_valid(d, clk)
+            and d.physical_possession
+        ):
+            return True
+    return False
+
+
 def _has_visible_active_sis_alert(state: SchengenState) -> bool:
     for a in state.databases.sis_border_alerts:
         if (
             a.active
+            and (not a.pending_art28_consultation)
             and a.db_visible_at <= state.clock
             and (a.withdraw_visible_at is None or state.clock < a.withdraw_visible_at)
         ):
-            return True
+            blocking_pending = any(
+                c.alert_ms == a.issuing_ms
+                and c.status == "PENDING"
+                and c.blocking_activation
+                for c in state.admin_proc.sirene_consultations
+            )
+            if not blocking_pending:
+                return True
     return False
 
 
@@ -818,6 +875,18 @@ class SchengenOracle(
                 return False, "ChangeResidenceStatus requires new_category"
             return True, "OK"
 
+        if at == ActionType.PRE_BOARD_CHECK:
+            if act.route_kind == "INTERNAL_SCHENGEN_COACH":
+                return (
+                    False,
+                    "Systematic carrier document check on internal Schengen coach route barred by Touring Tours (C-412/17) / SBC Art. 23",
+                )
+            if state.spatial.zone_type == ZoneType.INSIDE_TERRITORY:
+                return False, "PreBoardCheck only applies prior to departure outside Schengen"
+            if _active_valid_passport(state, at_clock=eval_clock) is None:
+                return False, "No valid passport presented at pre-boarding carrier check"
+            return True, "OK"
+
         return False, f"Unsupported action type: {at}"
 
     def step(self, state: SchengenState, step: TransitionStep[SchengenAction]) -> TransitionResult[SchengenState]:
@@ -858,6 +927,8 @@ class SchengenOracle(
             return TransitionResult(ok=True, next_state=self._step_change_passport(state, act, ts, new_clock))
         if at == ActionType.CHANGE_RESIDENCE_STATUS:
             return TransitionResult(ok=True, next_state=self._step_change_residence_status(state, act, ts, new_clock))
+        if at == ActionType.PRE_BOARD_CHECK:
+            return TransitionResult(ok=True, next_state=self._step_pre_board_check(state, act, ts, new_clock))
 
         return TransitionResult(ok=False, next_state=None, violation_reason=f"Unhandled action {at}")
 
@@ -877,14 +948,23 @@ class SchengenOracle(
             and (not on_national_alert)
             and _has_sbc_art6_5a_transit_permit(tmp_state, act.country, new_clock)
         )
+        has_eu_family_card = _has_valid_eu_family_card(tmp_state, at_clock=new_clock)
         has_yellow_mid = _has_unverified_yellow_mid(tmp_state)
         etias_ok = (
             is_eu_citizen
+            or transit_override
+            or has_eu_family_card
             or (ent is not None and ent.etias_exempt)
             or _etias_valid_for_active_passport(tmp_state)
         )
-        substantive_ok = is_eu_citizen or (
-            ent is not None and ent.entry_right == EntryRight.PERMITTED
+        substantive_ok = (
+            is_eu_citizen
+            or transit_override
+            or has_eu_family_card
+            or (
+                ent is not None
+                and ent.entry_right in (EntryRight.PERMITTED, EntryRight.OVERRIDDEN_EU_FREE_MOVEMENT)
+            )
         )
 
         # Mandatory statutory overrides: non-refoulement (SBC Art. 6(5)(c)/14(1)) & EU citizen (Dir 2004/38)
@@ -943,7 +1023,12 @@ class SchengenOracle(
         else:
             outcome = (
                 "ADMITTED_TRANSIT_SBC_ART6_5_A"
-                if (has_sis_hit and transit_override)
+                if transit_override
+                and (
+                    has_sis_hit
+                    or ent is None
+                    or ent.entry_right not in (EntryRight.PERMITTED, EntryRight.OVERRIDDEN_EU_FREE_MOVEMENT)
+                )
                 else "ADMITTED"
             )
 
@@ -963,7 +1048,7 @@ class SchengenOracle(
             last_border_outcome=outcome,
         )
         new_db = state.databases
-        if (not is_eu_citizen) and ent is not None and not ent.ees_exempt:
+        if (not is_eu_citizen) and (not transit_override) and (not has_eu_family_card) and ent is not None and not ent.ees_exempt:
             prior_ees = state.databases.ees_file
             if prior_ees.present and not prior_ees.erased:
                 intervals = _ees_stay_intervals(prior_ees) + ((ts.t_execution, None),)
@@ -1187,37 +1272,85 @@ class SchengenOracle(
     ) -> SchengenState:
         assert act.target_id is not None
         dec_id = f"DEC_{act.target_id}"
+        other_ms_permits = [
+            d
+            for d in state.documents.documents
+            if (
+                d.doc_type == DocType.RESIDENCE_PERMIT_1030
+                and _is_doc_currently_valid(d, new_clock)
+                and d.issuing_state != act.country
+            )
+        ]
+        has_prior_pending = any(
+            c.alert_ms == act.country and c.status == "PENDING"
+            for c in state.admin_proc.sirene_consultations
+        )
+        blocked_by_art28 = (
+            bool(other_ms_permits)
+            and (not act.consultation_resolved)
+            and (act.art28_prior_consultation_required or has_prior_pending)
+        )
+
         dec = AdminDecision(
             decision_id=dec_id,
             decision_kind="ALERT_BASIS",
             country=act.country,
             target_id=act.target_id,
-            active=True,
+            active=not blocked_by_art28,
         )
         alert = SISAlert24(
             alert_id=act.target_id,
             issuing_ms=act.country,
             decision_id=dec_id,
-            active=True,
+            active=not blocked_by_art28,
             db_entry_at=ts.t_db_entry,
             db_visible_at=ts.t_db_visible,
+            pending_art28_consultation=blocked_by_art28,
         )
         sirene = list(state.admin_proc.sirene_consultations)
-        for d in state.documents.documents:
-            if (
-                d.doc_type == DocType.RESIDENCE_PERMIT_1030
-                and _is_doc_currently_valid(d, new_clock)
-                and d.issuing_state != act.country
-            ):
-                sirene.append(
-                    SireneConsultation(
-                        consult_id=f"SIRENE_{act.target_id}_{d.issuing_state.value}",
-                        alert_ms=act.country,
-                        permit_ms=d.issuing_state,
-                        initiated_at=ts.t_db_entry,
-                        status="PENDING",
-                    )
-                )
+        if other_ms_permits:
+            if act.consultation_resolved:
+                updated_sirene: List[SireneConsultation] = []
+                resolved_any = False
+                for c in sirene:
+                    if c.alert_ms == act.country and c.status == "PENDING":
+                        updated_sirene.append(
+                            replace(c, status="RESOLVED_ALLOW_ALERT", blocking_activation=False)
+                        )
+                        resolved_any = True
+                    else:
+                        updated_sirene.append(c)
+                sirene = updated_sirene
+                if not resolved_any:
+                    for d in other_ms_permits:
+                        sirene.append(
+                            SireneConsultation(
+                                consult_id=f"SIRENE_{act.target_id}_{d.issuing_state.value}",
+                                alert_ms=act.country,
+                                permit_ms=d.issuing_state,
+                                initiated_at=ts.t_db_entry,
+                                status="RESOLVED_ALLOW_ALERT",
+                                blocking_activation=False,
+                            )
+                        )
+            else:
+                for d in other_ms_permits:
+                    if not any(
+                        c.alert_ms == act.country
+                        and c.permit_ms == d.issuing_state
+                        and c.status == "PENDING"
+                        for c in sirene
+                    ):
+                        sirene.append(
+                            SireneConsultation(
+                                consult_id=f"SIRENE_{act.target_id}_{d.issuing_state.value}",
+                                alert_ms=act.country,
+                                permit_ms=d.issuing_state,
+                                initiated_at=ts.t_db_entry,
+                                status="PENDING",
+                                blocking_activation=blocked_by_art28,
+                            )
+                        )
         new_admin = replace(
             state.admin_proc,
             active_decisions=state.admin_proc.active_decisions + (dec,),
@@ -1503,3 +1636,65 @@ class SchengenOracle(
             identity=new_identity,
             entitlements=_upsert_entitlement(state.entitlements, updated_ent),
         )
+
+    def _step_pre_board_check(
+        self, state: SchengenState, act: SchengenAction, ts: EventTimestamps, new_clock: int
+    ) -> SchengenState:
+        check_clock = ts.t_pre_boarding_check if ts.t_pre_boarding_check is not None else new_clock
+        tmp_state = replace(state, clock=check_clock)
+        pp = _active_valid_passport(tmp_state, at_clock=check_clock)
+        physical_pp_ok = pp is not None and pp.physical_possession
+        is_eu_citizen = state.identity.eu_citizen
+
+        has_art39_doc = any(
+            d.doc_type in (DocType.RESIDENCE_PERMIT_1030, DocType.EU_FAMILY_CARD_10_20)
+            and _is_doc_currently_valid(d, check_clock)
+            and d.physical_possession
+            and d.sbc_art39_notified
+            for d in state.documents.documents
+        )
+        has_valid_uniform_visa = any(
+            d.doc_type == DocType.VISA_C_UNIFORM
+            and _is_doc_currently_valid(d, check_clock)
+            and d.physical_possession
+            for d in state.documents.documents
+        )
+        has_valid_etias = _etias_valid_for_active_passport(tmp_state, at_clock=check_clock)
+        has_non_art39_eu_family_card = any(
+            d.doc_type == DocType.EU_FAMILY_CARD_10_20
+            and _is_doc_currently_valid(d, check_clock)
+            and d.physical_possession
+            and (not d.sbc_art39_notified)
+            for d in state.documents.documents
+        )
+
+        if physical_pp_ok and (
+            is_eu_citizen
+            or has_art39_doc
+            or has_valid_uniform_visa
+            or has_valid_etias
+            or (has_non_art39_eu_family_card and not act.carrier_strict_art39_gate)
+        ):
+            outcome = "CLEARED_BOARDING"
+            rec = CarrierDataRecord(
+                record_id=f"API_PNR_{len(state.databases.api_pnr_submissions)}",
+                route_kind=act.route_kind,
+                checked_at=check_clock,
+                outcome=outcome,
+            )
+            new_db = replace(
+                state.databases,
+                api_pnr_submissions=state.databases.api_pnr_submissions + (rec,),
+            )
+        else:
+            # Dir 2001/51/EC / CISA Art. 26 carrier-liability strict Art. 39 gate:
+            # De facto boarding denial WITHOUT creating an EES refusal record or SBC Art. 14 decision.
+            outcome = "DENIED_BOARDING_CARRIER_LIABILITY"
+            new_db = state.databases
+
+        new_spatial = replace(
+            state.spatial,
+            zone_type=ZoneType.CARRIER_GATE,
+            last_border_outcome=outcome,
+        )
+        return replace(state, clock=new_clock, spatial=new_spatial, databases=new_db)

@@ -50,7 +50,7 @@
 ```
 
 ### Step-by-Step Exploratory Trace
-1. **Step 0** `Alert` (country=`MS_B`, actor=`N_SIS_MS_B`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`1`, t_service=`1`, t_db_visible=`1`, t_exec=`1`): MS-B enters SIS Art. 24 refusal alert; triggers SIRENE consultation with MS-A.
+1. **Step 0** `Alert` (country=`MS_B`, actor=`N_SIS_MS_B`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`1`, t_service=`1`, t_db_visible=`1`, t_exec=`1`): MS-B enters SIS Art. 24 refusal alert after Reg 2018/1861 Art. 28 SIRENE consultation concludes.
 1. **Step 1** `Appeal` (country=`MS_B`, actor=`TRAVELER`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`2`, t_service=`2`, t_db_visible=`2`, t_exec=`2`): Traveler appeals MS-B decision underlying SIS Art. 24 alert.
 1. **Step 2** `Suspend` (country=`MS_B`, actor=`COURT_MS_B`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`3`, t_service=`3`, t_db_visible=`3`, t_exec=`3`): Court issues suspension decision at t_decision, taking legal effect upon service at t_service.
 1. **Step 3** `WithdrawAlert` (country=`MS_B`, actor=`N_SIS_MS_B`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`3`, t_service=`3`, t_db_visible=`4`, t_exec=`3`): MS-B initiates Art. 40 withdrawal; central SIS visibility lags until t_withdraw_db_visible.
@@ -90,32 +90,56 @@
 
 ---
 
-## 4. `PROBE_4_LEAN_P5_NON_COMMUTATIVITY` — Lean P5 Non-Commutativity: Full 4-Action Pair Matrix From Verified Reachable State
+## 4. `PROBE_4_LEAN_P5_NON_COMMUTATIVITY` — Lean P5 Non-Commutativity: Full 4-Action Pair Matrix From Verified Reachable States
 
 - **Epistemic Status**: `HYPOTHETICAL_PENDING_REVIEW` | `EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING`
 - **Engines**: `P5_NON_COMMUTATIVITY, B_TEMPORAL, D_DB_INCONSISTENCY`
 - **Target Property Tested**: `T_A(T_B(S)) == T_B(T_A(S)) (P5 commutativity fails)`
-- **Z3 Primary Result**: `SAT` (primary_sat=1, control_sat=0, unsat=7, optimize_passes=1, unknown=0)
+- **Z3 Primary Result**: `SAT` (primary_sat=1, control_sat=0, unsat=6, optimize_passes=1, unknown=0)
 - **Oracle Differential Replay Agreed**: `True` (`replay_ok=True`)
-- **Hypothetical Rules Invoked**: `HYP_DOC_REVOKE, HYP_IO_SYNC, HYP_STATUS_CHANGE`
+- **Hypothetical Rules Invoked**: `HYP_DOC_REVOKE, HYP_IO_SYNC, HYP_STATUS_CHANGE, HYP_EES_ART35_6_ERASURE`
 
 ### Minimized Witness Assignment
 ```json
-{'op_a_code': 0, 'op_a_name': 'Revoke', 'op_b_code': 1, 'op_b_name': 'Synchronize', 'init_res_valid': True, 'init_ees_present': False, 'init_ees_erased': False, 'init_ees_exempt': True, 'init_vis_status': 'VALID', 'init_q_ees_erase': False, 'non_commuting_pairs_discovered': ['(Revoke, Synchronize)', '(Revoke, ChangeResidenceStatus)'], 'pair_matrix_scan': [{'pair': '(Revoke, Synchronize)', 'result': 'SAT'}, {'pair': '(Revoke, ChangeResidenceStatus)', 'result': 'SAT'}, {'pair': '(Revoke, Delete)', 'result': 'UNSAT'}, {'pair': '(Synchronize, ChangeResidenceStatus)', 'result': 'UNSAT'}, {'pair': '(Synchronize, Delete)', 'result': 'UNSAT'}, {'pair': '(ChangeResidenceStatus, Delete)', 'result': 'UNSAT'}]}
+{'op_a_code': 0, 'op_a_name': 'Revoke', 'op_b_code': 1, 'op_b_name': 'Synchronize', 'init_res_valid': True, 'init_ees_present': True, 'init_ees_erased': False, 'init_ees_exempt': True, 'init_ees_open': True, 'init_ees_calc_days': 1, 'init_vis_status': 'VALID', 'init_q_ees_erase': True, 'non_commuting_pairs_discovered': ['(Revoke, Synchronize)', '(Revoke, ChangeResidenceStatus)', '(Synchronize, Delete)'], 'pair_matrix_scan': [{'pair': '(Revoke, Synchronize)', 'result': 'SAT'}, {'pair': '(Revoke, ChangeResidenceStatus)', 'result': 'SAT'}, {'pair': '(Revoke, Delete)', 'result': 'UNSAT'}, {'pair': '(Synchronize, ChangeResidenceStatus)', 'result': 'UNSAT'}, {'pair': '(Synchronize, Delete)', 'result': 'SAT'}, {'pair': '(ChangeResidenceStatus, Delete)', 'result': 'UNSAT'}]}
 ```
 
 ### Step-by-Step Exploratory Trace
 1. **Step 0** `Revoke` (country=`MS_A`, actor=`IMMIGRATION_MS_A`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`10`, t_service=`10`, t_db_visible=`10`, t_exec=`10`): Revokes RES_1 and enqueues VIS revocation visible at t=10.
-1. **Step 1** `Synchronize` (country=`MS_A`, actor=`EU_LISA_VIS`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`10`, t_service=`10`, t_db_visible=`10`, t_exec=`10`): Flushes pending sync_queue messages with visible_at <= 10.
+1. **Step 1** `Synchronize` (country=`MS_A`, actor=`EU_LISA_VIS`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`10`, t_service=`10`, t_db_visible=`10`, t_exec=`10`): Flushes pending sync_queue messages with visible_at <= 10 and updates open non-erased EES calc_days.
 
 **Permuted Order (`B` then `A`)**:
-- **Step 0** `Synchronize`: Flushes pending sync_queue messages with visible_at <= 10.
+- **Step 0** `Synchronize`: Flushes pending sync_queue messages with visible_at <= 10 and updates open non-erased EES calc_days.
 - **Step 1** `Revoke`: Revokes RES_1 and enqueues VIS revocation visible at t=10.
 - **Divergence Observed in Oracle**: AB VIS=`['REVOKED_EX_NUNC']` queue_len=`0` vs BA VIS=`['VALID']` queue_len=`1`
 
 ### Formal Research Questions for Agents 01 & 02
 - [ ] When an administrative revocation (Revoke) and an eu-LISA central synchronization batch (Synchronize) occur at the same legal instant, does EU law specify deterministic serialization so stale VALID status does not persist in VIS?
 - [ ] When Revoke(RES_1) and ChangeResidenceStatus(TCN_RESIDENT) occur in the same tick, which legal rule establishes serialization priority between document revocation and statutory residence-status transition?
+- [ ] When Synchronize (EES rolling 90/180 calculator) and Delete(EES) under Art. 35(6) execute in the same tick without clearing prior calc_days, should EES erasure legally zero out historical calc_days alongside setting erased=True?
 - [ ] In Lean 4 P5 partial-order reduction (POR), which pairs of legal transitions can be proved genuinely independent (commuting) vs. requiring explicit serialization barriers?
+
+---
+
+## 5. `PROBE_5_CARRIER_PREBOARD_RYANAIR_DENIAL` — Carrier Pre-Boarding Gatekeeping (Dir 2001/51 / CISA Art. 26) vs. Dir 2004/38 Ryanair C-754/18 EU Family Card
+
+- **Epistemic Status**: `HYPOTHETICAL_PENDING_REVIEW` | `EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING`
+- **Engines**: `A_CONFLICT, C_CROSS_BORDER, E_RIGHTS_LOSS`
+- **Target Property Tested**: `substantive_entry_right(S) == OVERRIDDEN_EU_FREE_MOVEMENT AND denied_boarding_carrier_liability(S) AND no_sbc_art14_decision(S) AND no_ees_refusal(S)`
+- **Z3 Primary Result**: `SAT` (primary_sat=1, control_sat=0, unsat=3, optimize_passes=1, unknown=0)
+- **Oracle Differential Replay Agreed**: `True` (`replay_ok=True`)
+- **Hypothetical Rules Invoked**: `HYP_CARRIER_PREBOARD_CHECK`
+
+### Minimized Witness Assignment
+```json
+{'t_card_valid_from': 0, 't_pre_boarding_check': 1, 't_card_valid_until': 1, 't_execution': 23, 'card_issuing_ms': 'IE', 'sbc_art39_notified': False, 'has_valid_passport': True, 'has_eu_family_card': True, 'carrier_strict_art39_gate': True, 'is_internal_schengen_coach': False}
+```
+
+### Step-by-Step Exploratory Trace
+1. **Step 0** `PreBoardCheck` (country=`MS_A`, actor=`PRIVATE_CARRIER_AIRLINE`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`1`, t_service=`1`, t_db_visible=`1`, t_exec=`23`): Air carrier strict SBC Art. 39 gate denies boarding to IE Art. 10/20 cardholder at t_pre_boarding_check without SBC Art. 14 written decision or EES refusal.
+
+### Formal Research Questions for Agents 01 & 02
+- [ ] When an air carrier facing Dir 2001/51/EC / CISA Art. 26 penalties enforces a strict SBC Art. 39 list check and denies boarding to an IE/CY Dir 2004/38 Art. 10/20 cardholder (Ryanair C-754/18), does the absence of an SBC Art. 14 written refusal or EES refusal record violate Charter Art. 47 effective-remedy guarantees (El Hassani C-403/16)?
+- [ ] Does API transmission (Dir 2004/82/EC) or PNR transfer (Dir 2016/681) provide any carrier safe harbor from CISA Art. 26 return/penalty liability for non-uniform Dir 2004/38, EU-WA-01, or EU-TPD-01 proofs?
 
 ---

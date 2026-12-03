@@ -1,7 +1,7 @@
 """
 Track 1 Exploratory Z3 4.15.4 SMT/BMC Probes (`z3_exploratory_probes.py`).
 
-Implements 4 bounded SMT/BMC exploratory probes strictly under
+Implements 5 bounded SMT/BMC exploratory probes strictly under
 `ActProvenance.LAWFUL_STATUTORY_ACT`:
   - Probe 1 (Engine B/D/E): Short-stay EES entry -> residence permit -> lawful
     EES Art. 35(6) 5-working-day erasure window -> Day-91 automated EES overstayer
@@ -15,8 +15,12 @@ Implements 4 bounded SMT/BMC exploratory probes strictly under
     substantive entitlement (distinguishing formal refusal from Reg 2019/817
     manual-verification hold).
   - Probe 4 (Lean P5 Non-Commutativity): Symbolic search across all pairs in the
-    4-action subset starting from a verified reachable state, discovering both
-    non-commuting pairs `(Revoke, Synchronize)` and `(Revoke, ChangeResidenceStatus)`.
+    4-action subset starting from verified reachable states, discovering all 3
+    non-commuting pairs `(Revoke, Synchronize)`, `(Revoke, ChangeResidenceStatus)`,
+    and `(Synchronize, Delete)`.
+  - Probe 5 (Engine A/C/E): Carrier pre-boarding gatekeeping (Dir 2001/51/EC /
+    CISA Art. 26) vs. Dir 2004/38 Ryanair (C-754/18) EU Family Card at
+    t_pre_boarding_check without SBC Art. 14 written decision or EES refusal.
 
 GOVERNANCE NOTICE:
     EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING.
@@ -717,12 +721,17 @@ def run_probe_2(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
     steps = [
         TransitionStep(
             step_index=0,
-            action=SchengenAction(ActionType.ALERT, country=CountryCode.MS_B, target_id="SIS_24_1"),
+            action=SchengenAction(
+                ActionType.ALERT,
+                country=CountryCode.MS_B,
+                target_id="SIS_24_1",
+                consultation_resolved=True,
+            ),
             actor="N_SIS_MS_B",
             provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
             timestamps=EventTimestamps(tae, tae, tae, tae, tav, tav),
             invoked_rules=("HYP_SIS_ART24_ALERT",),
-            note="MS-B enters SIS Art. 24 refusal alert; triggers SIRENE consultation with MS-A.",
+            note="MS-B enters SIS Art. 24 refusal alert after Reg 2018/1861 Art. 28 SIRENE consultation concludes.",
         ),
         TransitionStep(
             step_index=1,
@@ -1243,13 +1252,92 @@ def _build_reachable_probe4_state(oracle: SchengenOracle) -> SchengenState:
     return states[-1]
 
 
+def _build_reachable_probe4_sync_delete_state(oracle: SchengenOracle) -> SchengenState:
+    """
+    Construct a verified reachable initial state for Probe 4's (Synchronize, Delete)
+    pair via Enter(0) -> ChangeResidenceStatus(TCN_RESIDENT, 5) with no pending
+    EES_ERASE sync message (`sync_queue=()`).
+    """
+    clean_state = SchengenState(
+        identity=IdentityState(
+            person_id="PERSON_P4_SD",
+            nationalities=("ANNEX_II_TCN",),
+            biographical_variants=("BIO_V1",),
+            active_bio_profile="BIO_V1",
+            identity_categories=(LegalCategory.TCN_SHORT_STAY,),
+        ),
+        documents=DocumentState(
+            documents=(
+                DocumentRecord(
+                    doc_id="PP_4_SD",
+                    doc_type=DocType.PASSPORT,
+                    issuing_state=CountryCode.THIRD_COUNTRY,
+                    linked_passport_id=None,
+                    territorial_scope=(CountryCode.MS_A, CountryCode.MS_B, CountryCode.MS_C),
+                    valid_from=0,
+                    valid_until=3650,
+                    sbc_art39_notified=False,
+                    legal_status=DocLegalStatus.VALID,
+                    physical_possession=True,
+                    bio_profile="BIO_V1",
+                    timestamps=_base_ts(0),
+                ),
+            )
+        ),
+        entitlements=EntitlementState(
+            by_country=(
+                CountryEntitlement(
+                    country=CountryCode.MS_A,
+                    entry_right=EntryRight.PERMITTED,
+                    stay_basis=(StayBasis.SHORT_STAY_90_180,),
+                    ees_exempt=False,
+                    etias_exempt=True,
+                ),
+            )
+        ),
+        spatial=SpatialState(),
+        admin_proc=AdminProcState(),
+        databases=DatabaseState(),
+        clock=0,
+    )
+    setup_steps = [
+        TransitionStep(
+            step_index=0,
+            action=SchengenAction(ActionType.ENTER, country=CountryCode.MS_A),
+            actor="BORDER_MS_A",
+            provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
+            timestamps=_base_ts(0),
+            invoked_rules=("HYP_SBC_ART6_ENTER",),
+            note="Initial lawful entry creates open EES file with calc_days=1.",
+        ),
+        TransitionStep(
+            step_index=1,
+            action=SchengenAction(
+                ActionType.CHANGE_RESIDENCE_STATUS,
+                country=CountryCode.MS_A,
+                new_category=LegalCategory.TCN_RESIDENT,
+            ),
+            actor="STATUTORY_STATUS",
+            provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
+            timestamps=_base_ts(5),
+            invoked_rules=("HYP_STATUS_CHANGE",),
+            note="Transitions status to TCN_RESIDENT (ees_exempt=True) without queuing EES_ERASE.",
+        ),
+    ]
+    ok, states, _ = oracle.replay_trace(clean_state, setup_steps)
+    if not ok:
+        raise RuntimeError("Failed to construct reachable (Synchronize, Delete) initial state for Probe 4")
+    return states[-1]
+
+
 def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
     """
     Probe 4 (Lean P5 Non-Commutativity Probe):
     Symbolic Z3 search over ALL pairs in the 4-action subset
     {0: Revoke(RES_1), 1: Synchronize, 2: ChangeResidenceStatus, 3: Delete(EES)}
-    with exact FIFO queue and Delete(EES) alignment, starting from a verified
-    reachable initial state constructed via valid transitions from a clean state.
+    with exact FIFO queue, Delete(EES), and ees_calc_days alignment, discovering
+    all 3 non-commuting pairs: (Revoke, Synchronize), (Revoke, ChangeResidenceStatus),
+    and (Synchronize, Delete).
     """
     t_start = time.perf_counter()
     op_names = {0: "Revoke", 1: "Synchronize", 2: "ChangeResidenceStatus", 3: "Delete"}
@@ -1268,6 +1356,8 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             "init_ees_present": z3.Bool("init_ees_present"),
             "init_ees_erased": z3.Bool("init_ees_erased"),
             "init_ees_exempt": z3.Bool("init_ees_exempt"),
+            "init_ees_open": z3.Bool("init_ees_open"),
+            "init_ees_calc_days": z3.Int("init_ees_calc_days"),
             "init_vis_status": z3.Int("init_vis_status"),
             "init_q_ees_erase": z3.Bool("init_q_ees_erase"),
             "init_q0_vis": z3.Int("init_q0_vis"),
@@ -1279,10 +1369,15 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         s.add(v["init_vis_status"] >= 0, v["init_vis_status"] <= 1)
         s.add(v["init_q0_vis"] >= -1, v["init_q0_vis"] <= 1)
         s.add(v["init_q1_vis"] >= -1, v["init_q1_vis"] <= 1)
+        s.add(v["init_ees_calc_days"] >= 0, v["init_ees_calc_days"] <= 11)
 
         if require_reachable:
             # Reachable state invariants from clean state transitions
             s.add(z3.Implies(v["init_ees_erased"], v["init_ees_present"]))
+            s.add(z3.Implies(v["init_ees_open"], v["init_ees_present"]))
+            s.add(z3.Implies(z3.Not(v["init_ees_present"]), v["init_ees_calc_days"] == 0))
+            s.add(z3.Implies(v["init_ees_present"], v["init_ees_calc_days"] >= 1))
+            s.add(z3.Implies(v["init_ees_open"], v["init_ees_calc_days"] == 1))
             s.add(
                 z3.Implies(
                     v["init_q_ees_erase"],
@@ -1302,11 +1397,25 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             ees_p: z3.BoolRef,
             ees_ex: z3.BoolRef,
             ees_er: z3.BoolRef,
+            ees_op: z3.BoolRef,
+            ees_cd: z3.ArithRef,
             vis_st: z3.ArithRef,
             q_ees: z3.BoolRef,
             q0: z3.ArithRef,
             q1: z3.ArithRef,
-        ) -> Tuple[z3.BoolRef, z3.BoolRef, z3.BoolRef, z3.BoolRef, z3.BoolRef, z3.ArithRef, z3.BoolRef, z3.ArithRef, z3.ArithRef]:
+        ) -> Tuple[
+            z3.BoolRef,
+            z3.BoolRef,
+            z3.BoolRef,
+            z3.BoolRef,
+            z3.BoolRef,
+            z3.BoolRef,
+            z3.ArithRef,
+            z3.ArithRef,
+            z3.BoolRef,
+            z3.ArithRef,
+            z3.ArithRef,
+        ]:
             # Exact alignment with SchengenOracle.precondition():
             # Delete("EES") permits (ees_exempt OR has_valid_residence_permit) AND ees_present AND Not(ees_erased)
             ok = z3.If(
@@ -1324,6 +1433,7 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             )
             n_res = z3.If(op == 0, z3.BoolVal(False), res_v)
             n_ees_p = ees_p
+            n_ees_op = ees_op
             n_ees_ex = z3.If(
                 op == 0, z3.BoolVal(False), z3.If(op == 2, z3.BoolVal(True), ees_ex)
             )
@@ -1333,6 +1443,12 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 z3.If(z3.And(op == 1, q_ees), z3.BoolVal(True), ees_er),
             )
             n_q_ees = z3.If(op == 1, z3.BoolVal(False), q_ees)
+            # Automated EES 90/180 rolling calculator on non-erased open EES entries at clock=10 (calc_days -> 11)
+            n_ees_cd = z3.If(
+                z3.And(op == 1, ees_p, z3.Not(n_ees_er), ees_op),
+                z3.IntVal(11),
+                ees_cd,
+            )
             # Exact FIFO VIS queue semantics matching SchengenOracle._step_synchronize()
             n_vis = z3.If(
                 op == 1,
@@ -1361,39 +1477,43 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                     q1,
                 ),
             )
-            return ok, n_res, n_ees_p, n_ees_ex, n_ees_er, n_vis, n_q_ees, n_q0, n_q1
+            return ok, n_res, n_ees_p, n_ees_ex, n_ees_er, n_ees_op, n_ees_cd, n_vis, n_q_ees, n_q0, n_q1
 
         # Path AB: op_a then op_b
-        ok1_ab, r1, ep1, ex1, er1, v1, qe1, q0_1, q1_1 = step_sym(
+        ok1_ab, r1, ep1, ex1, er1, eo1, cd1, v1, qe1, q0_1, q1_1 = step_sym(
             v["op_a"],
             v["init_res_valid"],
             v["init_ees_present"],
             v["init_ees_exempt"],
             v["init_ees_erased"],
+            v["init_ees_open"],
+            v["init_ees_calc_days"],
             v["init_vis_status"],
             v["init_q_ees_erase"],
             v["init_q0_vis"],
             v["init_q1_vis"],
         )
-        ok2_ab, r_ab, ep_ab, ex_ab, er_ab, vis_ab, qe_ab, q0_ab, q1_ab = step_sym(
-            v["op_b"], r1, ep1, ex1, er1, v1, qe1, q0_1, q1_1
+        ok2_ab, r_ab, ep_ab, ex_ab, er_ab, eo_ab, cd_ab, vis_ab, qe_ab, q0_ab, q1_ab = step_sym(
+            v["op_b"], r1, ep1, ex1, er1, eo1, cd1, v1, qe1, q0_1, q1_1
         )
         both_ok_ab = z3.And(ok1_ab, ok2_ab)
 
         # Path BA: op_b then op_a
-        ok1_ba, r2, ep2, ex2, er2, v2, qe2, q0_2, q1_2 = step_sym(
+        ok1_ba, r2, ep2, ex2, er2, eo2, cd2, v2, qe2, q0_2, q1_2 = step_sym(
             v["op_b"],
             v["init_res_valid"],
             v["init_ees_present"],
             v["init_ees_exempt"],
             v["init_ees_erased"],
+            v["init_ees_open"],
+            v["init_ees_calc_days"],
             v["init_vis_status"],
             v["init_q_ees_erase"],
             v["init_q0_vis"],
             v["init_q1_vis"],
         )
-        ok2_ba, r_ba, ep_ba, ex_ba, er_ba, vis_ba, qe_ba, q0_ba, q1_ba = step_sym(
-            v["op_a"], r2, ep2, ex2, er2, v2, qe2, q0_2, q1_2
+        ok2_ba, r_ba, ep_ba, ex_ba, er_ba, eo_ba, cd_ba, vis_ba, qe_ba, q0_ba, q1_ba = step_sym(
+            v["op_a"], r2, ep2, ex2, er2, eo2, cd2, v2, qe2, q0_2, q1_2
         )
         both_ok_ba = z3.And(ok1_ba, ok2_ba)
 
@@ -1401,6 +1521,7 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             r_ab != r_ba,
             ex_ab != ex_ba,
             er_ab != er_ba,
+            cd_ab != cd_ba,
             vis_ab != vis_ba,
             qe_ab != qe_ba,
             q0_ab != q0_ba,
@@ -1416,21 +1537,53 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             s.add(both_ok_ab == True, both_ok_ba == True, state_diverges == True)
         return s, v
 
-    # Primary query constrained to reachable initial state (and verified against oracle reachable state)
+    # Construct verified reachable initial states in SchengenOracle
+    oracle = SchengenOracle()
+    init_state = _build_reachable_probe4_state(oracle)
+    sync_del_init_state = _build_reachable_probe4_sync_delete_state(oracle)
+
+    def _pin_to_oracle_init(s: z3.Solver, v: Dict[str, z3.ExprRef]) -> None:
+        s.add(
+            v["init_res_valid"] == True,
+            v["init_ees_present"] == init_state.databases.ees_file.present,
+            v["init_ees_erased"] == init_state.databases.ees_file.erased,
+            v["init_ees_exempt"] == True,
+            v["init_ees_open"] == (
+                init_state.databases.ees_file.entry_day is not None
+                and init_state.databases.ees_file.exit_day is None
+            ),
+            v["init_ees_calc_days"] == init_state.databases.ees_file.calc_days,
+            v["init_vis_status"] == 0,
+            v["init_q_ees_erase"] == any(
+                msg.payload_kind == "EES_ERASE" for msg in init_state.databases.sync_queue
+            ),
+            v["init_q0_vis"] == -1,
+            v["init_q1_vis"] == -1,
+        )
+
+    # Primary query over all reachable initial states; witness optimization pinned 1-to-1 to init_state
     solver, vars_map = encode_p5()
     primary_res = str(solver.check()).upper()
 
+    witness_solver, witness_vars = encode_p5(
+        lambda s, v: (
+            s.add(v["both_ok_ab"] == True, v["both_ok_ba"] == True, v["state_diverges"] == True),
+            _pin_to_oracle_init(s, v),
+        )
+    )
+    assert witness_solver.check() == z3.sat, "Pinned Probe 4 witness solver unexpectedly failed"
+
     opt = z3.Optimize()
     opt.set("timeout", timeout_ms)
-    for c in solver.assertions():
+    for c in witness_solver.assertions():
         opt.add(c)
-    opt.minimize(vars_map["op_a"])
-    opt.minimize(vars_map["op_b"])
-    opt_res, m = _safe_optimize_model(opt, solver, primary_res)
-    assert m is not None, "Probe 4 primary query unexpectedly failed"
+    opt.minimize(witness_vars["op_a"])
+    opt.minimize(witness_vars["op_b"])
+    opt_res, m = _safe_optimize_model(opt, witness_solver, "SAT")
+    assert m is not None, "Probe 4 primary witness optimization unexpectedly failed"
 
-    op_a_val = m[vars_map["op_a"]].as_long()
-    op_b_val = m[vars_map["op_b"]].as_long()
+    op_a_val = m[witness_vars["op_a"]].as_long()
+    op_b_val = m[witness_vars["op_b"]].as_long()
 
     # Exhaustive Z3 pair-matrix scan over all 6 distinct unordered pairs (covering all 12 ordered off-diagonal pairs)
     pair_matrix_results: List[Dict[str, Any]] = []
@@ -1460,10 +1613,6 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             else:
                 pair_unk_cnt += 1
 
-    # Construct verified reachable initial state in SchengenOracle from clean empty state
-    oracle = SchengenOracle()
-    init_state = _build_reachable_probe4_state(oracle)
-
     def make_step(op_code: int, idx: int) -> TransitionStep[SchengenAction]:
         if op_code == 0:
             return TransitionStep(
@@ -1483,7 +1632,7 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
                 timestamps=_base_ts(10),
                 invoked_rules=("HYP_IO_SYNC",),
-                note="Flushes pending sync_queue messages with visible_at <= 10.",
+                note="Flushes pending sync_queue messages with visible_at <= 10 and updates open non-erased EES calc_days.",
             )
         if op_code == 2:
             return TransitionStep(
@@ -1509,17 +1658,23 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             note="Erases EES file.",
         )
 
-    # Verify BOTH discovered non-commuting pairs in SchengenOracle on the reachable initial state
+    # Verify ALL 3 discovered non-commuting pairs in SchengenOracle on verified reachable initial states
     additional_pair_verifications: List[Dict[str, Any]] = []
-    for a, b in [(0, 1), (0, 2)]:
-        ok_ab, st_ab, _ = oracle.replay_trace(init_state, [make_step(a, 0), make_step(b, 1)])
-        ok_ba, st_ba, _ = oracle.replay_trace(init_state, [make_step(b, 0), make_step(a, 1)])
+    for a, b, pair_init in [
+        (0, 1, init_state),
+        (0, 2, init_state),
+        (1, 3, sync_del_init_state),
+    ]:
+        ok_ab, st_ab, _ = oracle.replay_trace(pair_init, [make_step(a, 0), make_step(b, 1)])
+        ok_ba, st_ba, _ = oracle.replay_trace(pair_init, [make_step(b, 0), make_step(a, 1)])
         additional_pair_verifications.append(
             {
                 "pair": f"({op_names[a]}, {op_names[b]})",
                 "both_ok": ok_ab and ok_ba,
                 "states_equal": st_ab[-1] == st_ba[-1],
                 "non_commutative_confirmed": (ok_ab and ok_ba and (st_ab[-1] != st_ba[-1])),
+                "branch_ab_ees_calc_days": st_ab[-1].databases.ees_file.calc_days,
+                "branch_ba_ees_calc_days": st_ba[-1].databases.ees_file.calc_days,
             }
         )
 
@@ -1528,12 +1683,14 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         "op_a_name": op_names[op_a_val],
         "op_b_code": op_b_val,
         "op_b_name": op_names[op_b_val],
-        "init_res_valid": z3.is_true(m[vars_map["init_res_valid"]]),
-        "init_ees_present": z3.is_true(m[vars_map["init_ees_present"]]),
-        "init_ees_erased": z3.is_true(m[vars_map["init_ees_erased"]]),
-        "init_ees_exempt": z3.is_true(m[vars_map["init_ees_exempt"]]),
-        "init_vis_status": "VALID" if m[vars_map["init_vis_status"]].as_long() == 0 else "REVOKED_EX_NUNC",
-        "init_q_ees_erase": z3.is_true(m[vars_map["init_q_ees_erase"]]),
+        "init_res_valid": z3.is_true(m[witness_vars["init_res_valid"]]),
+        "init_ees_present": z3.is_true(m[witness_vars["init_ees_present"]]),
+        "init_ees_erased": z3.is_true(m[witness_vars["init_ees_erased"]]),
+        "init_ees_exempt": z3.is_true(m[witness_vars["init_ees_exempt"]]),
+        "init_ees_open": z3.is_true(m[witness_vars["init_ees_open"]]),
+        "init_ees_calc_days": m[witness_vars["init_ees_calc_days"]].as_long(),
+        "init_vis_status": "VALID" if m[witness_vars["init_vis_status"]].as_long() == 0 else "REVOKED_EX_NUNC",
+        "init_q_ees_erase": z3.is_true(m[witness_vars["init_q_ees_erase"]]),
         "non_commuting_pairs_discovered": non_commuting_pairs,
         "pair_matrix_scan": pair_matrix_results,
     }
@@ -1599,12 +1756,13 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
     runtime_ms = round((time.perf_counter() - t_start) * 1000.0, 3)
     return ProbeRunResult(
         probe_id="PROBE_4_LEAN_P5_NON_COMMUTATIVITY",
-        title="Lean P5 Non-Commutativity: Full 4-Action Pair Matrix From Verified Reachable State",
+        title="Lean P5 Non-Commutativity: Full 4-Action Pair Matrix From Verified Reachable States",
         engines=[AnomalyEngine.P5_NON_COMMUTATIVITY.value, AnomalyEngine.B_TEMPORAL.value, AnomalyEngine.D_DB_INCONSISTENCY.value],
-        invoked_rule_ids=["HYP_DOC_REVOKE", "HYP_IO_SYNC", "HYP_STATUS_CHANGE"],
+        invoked_rule_ids=["HYP_DOC_REVOKE", "HYP_IO_SYNC", "HYP_STATUS_CHANGE", "HYP_EES_ART35_6_ERASURE"],
         action_skeleton=[
             f"({op_names[op_a_val]}, {op_names[op_b_val]})",
             "(Revoke, ChangeResidenceStatus)",
+            "(Synchronize, Delete)",
         ],
         violated_property="T_A(T_B(S)) == T_B(T_A(S)) (P5 commutativity fails)",
         raw_variable_domains={
@@ -1614,6 +1772,8 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             "init_ees_present": "Bool",
             "init_ees_erased": "Bool",
             "init_ees_exempt": "Bool",
+            "init_ees_open": "Bool",
+            "init_ees_calc_days": "[0, 11]",
             "init_vis_status": "{0: VALID, 1: REVOKED_EX_NUNC}",
             "init_q_ees_erase": "Bool",
             "init_q0_vis": "{-1: EMPTY, 0: VALID, 1: REVOKED_EX_NUNC}",
@@ -1621,15 +1781,15 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         },
         exact_encoded_constraints=[
             "op_a < op_b over all 6 distinct unordered pairs (representing all 12 off-diagonal ordered pairs in 4x4 matrix)",
-            "Reachability constraints linking init_res_valid, init_ees_exempt, init_ees_erased, init_q_ees_erase, init_q0_vis, init_q1_vis",
+            "Reachability constraints linking init_res_valid, init_ees_exempt, init_ees_erased, init_ees_open, init_ees_calc_days, init_q_ees_erase, init_q0_vis, init_q1_vis",
             "Delete(EES) precondition aligned with SchengenOracle: (ees_exempt OR res_valid) AND ees_present AND Not(ees_erased)",
-            "Synchronize models exact 2-slot FIFO queue flushing matching SchengenOracle._step_synchronize",
+            "Synchronize models exact 2-slot FIFO queue flushing AND rolling EES calc_days update (1 -> 11) on non-erased open EES entries",
             "both_ok_ab == True AND both_ok_ba == True AND state_diverges == True",
         ],
         pruning_symmetry_blocking_clauses=[
             "op_a < op_b removes duplicate swapped action pairs",
-            "4-action candidate set at fixed clock=10 from reachable initial state",
-            "Optimization minimizes (op_a, op_b)",
+            "4-action candidate set at fixed clock=10 from reachable initial states",
+            "Primary witness optimization pinned 1-to-1 to _build_reachable_probe4_state while pair_matrix_scan explores all reachable initial states",
         ],
         timeout_cap_ms=timeout_ms,
         searched_combinations=counts["distinct_queries"],
@@ -1642,8 +1802,8 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         total_solver_calls=counts["total_solver_calls"],
         unexplored_space_disclosure=(
             "Exhaustively checks all 6 unordered pairs (12 ordered pairs) in the 4-action subset at clock=10 "
-            "and discovers both non-commuting pairs: (Revoke, Synchronize) and (Revoke, ChangeResidenceStatus). "
-            "Does not check the remaining 10 of 14 actions (14x13/2 = 91 pairs) or multi-step POR diamonds."
+            "and discovers all 3 non-commuting pairs: (Revoke, Synchronize), (Revoke, ChangeResidenceStatus), and (Synchronize, Delete). "
+            "Does not check the remaining 11 of 15 actions (15x14/2 = 105 pairs) or multi-step POR diamonds."
         ),
         solver_runtime_ms=runtime_ms,
         primary_query_result=primary_res,
@@ -1652,6 +1812,7 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         research_questions_for_legal_team=[
             "When an administrative revocation (Revoke) and an eu-LISA central synchronization batch (Synchronize) occur at the same legal instant, does EU law specify deterministic serialization so stale VALID status does not persist in VIS?",
             "When Revoke(RES_1) and ChangeResidenceStatus(TCN_RESIDENT) occur in the same tick, which legal rule establishes serialization priority between document revocation and statutory residence-status transition?",
+            "When Synchronize (EES rolling 90/180 calculator) and Delete(EES) under Art. 35(6) execute in the same tick without clearing prior calc_days, should EES erasure legally zero out historical calc_days alongside setting erased=True?",
             "In Lean 4 P5 partial-order reduction (POR), which pairs of legal transitions can be proved genuinely independent (commuting) vs. requiring explicit serialization barriers?",
         ],
         initial_state=init_state,
@@ -1662,12 +1823,337 @@ def run_probe_4(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
     )
 
 
+def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
+    """
+    Probe 5 (Engine A/C/E — Wave 2 Carrier Pre-Boarding Gatekeeping):
+    Dir 2001/51/EC / CISA Art. 26 / API-PNR strict SBC Art. 39 gate at
+    t_pre_boarding_check denies boarding to a Dir 2004/38 EU family member
+    holding a valid non-SBC-Art. 39 IE/CY Art. 10/20 card (Ryanair C-754/18)
+    without creating an EES refusal record or SBC Art. 14 written appeal decision,
+    while substantive entry right remains OVERRIDDEN_EU_FREE_MOVEMENT.
+    """
+    t_start = time.perf_counter()
+
+    def build_base(
+        extra_fn: Optional[Callable[[z3.Solver, Dict[str, z3.ExprRef]], None]] = None,
+        enforce_touring_tours: bool = True,
+    ) -> Tuple[z3.Solver, Dict[str, z3.ExprRef]]:
+        s = z3.Solver()
+        s.set("timeout", timeout_ms)
+        v: Dict[str, z3.ExprRef] = {
+            "t_card_valid_from": z3.Int("t_card_valid_from"),
+            "t_pre_boarding_check": z3.Int("t_pre_boarding_check"),
+            "t_card_valid_until": z3.Int("t_card_valid_until"),
+            "t_execution": z3.Int("t_execution"),
+            "has_valid_passport": z3.Bool("has_valid_passport"),
+            "has_eu_family_card": z3.Bool("has_eu_family_card"),
+            "card_issuing_ms": z3.Int("card_issuing_ms"),  # 0=IE, 1=CY, 2=MS_A
+            "sbc_art39_notified": z3.Bool("sbc_art39_notified"),
+            "has_valid_etias_or_visa": z3.Bool("has_valid_etias_or_visa"),
+            "carrier_strict_art39_gate": z3.Bool("carrier_strict_art39_gate"),
+            "is_internal_schengen_coach": z3.Bool("is_internal_schengen_coach"),
+        }
+        s.add(v["t_card_valid_from"] >= 0, v["t_card_valid_from"] <= 10)
+        s.add(v["t_pre_boarding_check"] >= 1, v["t_pre_boarding_check"] <= 100)
+        s.add(v["t_card_valid_until"] >= 1, v["t_card_valid_until"] <= 365)
+        s.add(v["t_execution"] >= 1, v["t_execution"] <= 100)
+        s.add(v["card_issuing_ms"] >= 0, v["card_issuing_ms"] <= 2)
+
+        # Causal & validity bounds
+        s.add(v["t_card_valid_from"] <= v["t_pre_boarding_check"])
+        s.add(v["t_pre_boarding_check"] <= v["t_card_valid_until"])
+        s.add(v["t_pre_boarding_check"] <= v["t_execution"])
+
+        # Non-Schengen EU Member States (IE=0, CY=1) do not notify cards under SBC Art. 39;
+        # Schengen MS_A (2) residence/family permits are notified under SBC Art. 39.
+        s.add(
+            v["sbc_art39_notified"]
+            == z3.If(v["card_issuing_ms"] == 2, z3.BoolVal(True), z3.BoolVal(False))
+        )
+
+        # Touring Tours (C-412/17) / SBC Art. 23: systematic carrier checks on internal coach routes unlawful
+        if enforce_touring_tours:
+            s.add(z3.Not(v["is_internal_schengen_coach"]))
+
+        substantive_eu_right = z3.And(v["has_valid_passport"], v["has_eu_family_card"])
+        carrier_clears_boarding = z3.And(
+            v["has_valid_passport"],
+            z3.Or(
+                v["has_valid_etias_or_visa"],
+                z3.And(
+                    v["has_eu_family_card"],
+                    z3.Or(v["sbc_art39_notified"], z3.Not(v["carrier_strict_art39_gate"])),
+                ),
+            ),
+        )
+        denied_boarding_carrier_liability = z3.And(
+            z3.Not(v["is_internal_schengen_coach"]),
+            v["has_valid_passport"],
+            z3.Not(carrier_clears_boarding),
+        )
+        sbc_art14_decision_issued = z3.BoolVal(False)
+        ees_refusal_recorded = z3.BoolVal(False)
+
+        v["substantive_eu_right"] = substantive_eu_right
+        v["carrier_clears_boarding"] = carrier_clears_boarding
+        v["denied_boarding_carrier_liability"] = denied_boarding_carrier_liability
+        v["sbc_art14_decision_issued"] = sbc_art14_decision_issued
+        v["ees_refusal_recorded"] = ees_refusal_recorded
+
+        if extra_fn is not None:
+            extra_fn(s, v)
+        else:
+            s.add(
+                substantive_eu_right == True,
+                v["has_valid_etias_or_visa"] == False,
+                v["carrier_strict_art39_gate"] == True,
+                denied_boarding_carrier_liability == True,
+                sbc_art14_decision_issued == False,
+                ees_refusal_recorded == False,
+            )
+        return s, v
+
+    solver, vars_map = build_base()
+    primary_res = str(solver.check()).upper()
+
+    opt = z3.Optimize()
+    opt.set("timeout", timeout_ms)
+    for c in solver.assertions():
+        opt.add(c)
+    opt.minimize(vars_map["t_pre_boarding_check"])
+    opt.minimize(vars_map["card_issuing_ms"])
+    opt_res, m = _safe_optimize_model(opt, solver, primary_res)
+    assert m is not None, "Probe 5 primary query unexpectedly failed"
+
+    issuing_map = {0: "IE", 1: "CY", 2: "MS_A"}
+    issuing_code = m[vars_map["card_issuing_ms"]].as_long()
+    tpbc = m[vars_map["t_pre_boarding_check"]].as_long()
+    texec = m[vars_map["t_execution"]].as_long()
+    tvalid_from = m[vars_map["t_card_valid_from"]].as_long()
+    tvalid_until = m[vars_map["t_card_valid_until"]].as_long()
+
+    witness: Dict[str, Any] = {
+        "t_card_valid_from": tvalid_from,
+        "t_pre_boarding_check": tpbc,
+        "t_card_valid_until": tvalid_until,
+        "t_execution": texec,
+        "card_issuing_ms": issuing_map[issuing_code],
+        "sbc_art39_notified": z3.is_true(m[vars_map["sbc_art39_notified"]]),
+        "has_valid_passport": z3.is_true(m[vars_map["has_valid_passport"]]),
+        "has_eu_family_card": z3.is_true(m[vars_map["has_eu_family_card"]]),
+        "carrier_strict_art39_gate": z3.is_true(m[vars_map["carrier_strict_art39_gate"]]),
+        "is_internal_schengen_coach": z3.is_true(m[vars_map["is_internal_schengen_coach"]]),
+    }
+
+    controls: List[Dict[str, Any]] = []
+    control_res_list: List[str] = []
+    for name, fn, expected in [
+        (
+            "sbc_art39_notified_permit_clears_boarding",
+            lambda s, v: s.add(
+                v["sbc_art39_notified"] == True,
+                v["has_valid_passport"] == True,
+                v["has_eu_family_card"] == True,
+                v["denied_boarding_carrier_liability"] == True,
+            ),
+            "UNSAT",
+        ),
+        (
+            "internal_schengen_coach_check_barred_by_touring_tours",
+            lambda s, v: s.add(
+                v["is_internal_schengen_coach"] == True,
+                v["has_valid_passport"] == True,
+                v["denied_boarding_carrier_liability"] == True,
+            ),
+            "UNSAT",
+        ),
+        (
+            "carrier_recognizing_ryanair_c754_18_clears_boarding",
+            lambda s, v: s.add(
+                v["carrier_strict_art39_gate"] == False,
+                v["has_valid_passport"] == True,
+                v["has_eu_family_card"] == True,
+                v["denied_boarding_carrier_liability"] == True,
+            ),
+            "UNSAT",
+        ),
+    ]:
+        ctrl, ctrl_res = _run_control_query(
+            name,
+            lambda f=fn: build_base(f)[0],
+            expected,
+            timeout_ms,
+        )
+        controls.append(ctrl)
+        control_res_list.append(ctrl_res)
+
+    counts = _tally_counts(primary_res, opt_res, control_res_list)
+
+    card_ms_enum = CountryCode.IE if issuing_code == 0 else (CountryCode.CY if issuing_code == 1 else CountryCode.MS_A)
+    init_state = SchengenState(
+        identity=IdentityState(
+            person_id="PERSON_P5",
+            nationalities=("ANNEX_I_TCN",),
+            biographical_variants=("BIO_V1",),
+            active_bio_profile="BIO_V1",
+            eu_citizen=False,
+            identity_categories=(LegalCategory.EU_FAMILY_MEMBER,),
+        ),
+        documents=DocumentState(
+            documents=(
+                DocumentRecord(
+                    doc_id="PP_5",
+                    doc_type=DocType.PASSPORT,
+                    issuing_state=CountryCode.THIRD_COUNTRY,
+                    linked_passport_id=None,
+                    territorial_scope=(CountryCode.MS_A, CountryCode.MS_B, CountryCode.MS_C),
+                    valid_from=0,
+                    valid_until=3650,
+                    sbc_art39_notified=False,
+                    legal_status=DocLegalStatus.VALID,
+                    physical_possession=True,
+                    bio_profile="BIO_V1",
+                    timestamps=_base_ts(0),
+                ),
+                DocumentRecord(
+                    doc_id="EFC_IE_1",
+                    doc_type=DocType.EU_FAMILY_CARD_10_20,
+                    issuing_state=card_ms_enum,
+                    linked_passport_id="PP_5",
+                    territorial_scope=(CountryCode.MS_A, CountryCode.MS_B, CountryCode.MS_C, card_ms_enum),
+                    valid_from=tvalid_from,
+                    valid_until=tvalid_until,
+                    sbc_art39_notified=(issuing_code == 2),
+                    legal_status=DocLegalStatus.VALID,
+                    physical_possession=True,
+                    bio_profile="BIO_V1",
+                    timestamps=_base_ts(0),
+                ),
+            )
+        ),
+        entitlements=EntitlementState(
+            by_country=(
+                CountryEntitlement(
+                    country=CountryCode.MS_A,
+                    entry_right=EntryRight.OVERRIDDEN_EU_FREE_MOVEMENT,
+                    stay_basis=(StayBasis.EU_FREE_MOVEMENT_DERIVED,),
+                    intra_schengen_move=True,
+                    ees_exempt=True,
+                    etias_exempt=True,
+                ),
+            )
+        ),
+        spatial=SpatialState(),
+        admin_proc=AdminProcState(),
+        databases=DatabaseState(),
+        clock=0,
+    )
+
+    steps = [
+        TransitionStep(
+            step_index=0,
+            action=SchengenAction(
+                ActionType.PRE_BOARD_CHECK,
+                country=CountryCode.MS_A,
+                carrier_strict_art39_gate=True,
+                route_kind="EXTERNAL_AIR",
+            ),
+            actor="PRIVATE_CARRIER_AIRLINE",
+            provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
+            timestamps=EventTimestamps(
+                t_legal_effect=tpbc,
+                t_decision=tpbc,
+                t_service=tpbc,
+                t_db_entry=tpbc,
+                t_db_visible=tpbc,
+                t_execution=texec,
+                t_pre_boarding_check=tpbc,
+            ),
+            invoked_rules=("HYP_CARRIER_PREBOARD_CHECK",),
+            note=(
+                f"Air carrier strict SBC Art. 39 gate denies boarding to {issuing_map[issuing_code]} "
+                "Art. 10/20 cardholder at t_pre_boarding_check without SBC Art. 14 written decision or EES refusal."
+            ),
+        ),
+    ]
+
+    runtime_ms = round((time.perf_counter() - t_start) * 1000.0, 3)
+    return ProbeRunResult(
+        probe_id="PROBE_5_CARRIER_PREBOARD_RYANAIR_DENIAL",
+        title="Carrier Pre-Boarding Gatekeeping (Dir 2001/51 / CISA Art. 26) vs. Dir 2004/38 Ryanair C-754/18 EU Family Card",
+        engines=[AnomalyEngine.A_CONFLICT.value, AnomalyEngine.C_CROSS_BORDER.value, AnomalyEngine.E_RIGHTS_LOSS.value],
+        invoked_rule_ids=["HYP_CARRIER_PREBOARD_CHECK"],
+        action_skeleton=["PreBoardCheck"],
+        violated_property=(
+            "substantive_entry_right(S) == OVERRIDDEN_EU_FREE_MOVEMENT AND "
+            "denied_boarding_carrier_liability(S) AND no_sbc_art14_decision(S) AND no_ees_refusal(S)"
+        ),
+        raw_variable_domains={
+            "t_card_valid_from": "[0, 10]",
+            "t_pre_boarding_check": "[1, 100]",
+            "t_card_valid_until": "[1, 365]",
+            "t_execution": "[1, 100]",
+            "has_valid_passport": "Bool",
+            "has_eu_family_card": "Bool",
+            "card_issuing_ms": "{0: IE, 1: CY, 2: MS_A}",
+            "sbc_art39_notified": "Bool",
+            "has_valid_etias_or_visa": "Bool",
+            "carrier_strict_art39_gate": "Bool",
+            "is_internal_schengen_coach": "Bool",
+        },
+        exact_encoded_constraints=[
+            "t_card_valid_from <= t_pre_boarding_check <= t_card_valid_until AND t_pre_boarding_check <= t_execution",
+            "sbc_art39_notified == (card_issuing_ms == 2)",
+            "Not(is_internal_schengen_coach) (Touring Tours C-412/17 / SBC Art. 23)",
+            "substantive_eu_right == (has_valid_passport AND has_eu_family_card)",
+            "carrier_clears_boarding == (has_valid_passport AND (has_valid_etias_or_visa OR (has_eu_family_card AND (sbc_art39_notified OR Not(carrier_strict_art39_gate)))))",
+            "denied_boarding_carrier_liability == (Not(is_internal_schengen_coach) AND has_valid_passport AND Not(carrier_clears_boarding))",
+            "sbc_art14_decision_issued == False AND ees_refusal_recorded == False",
+        ],
+        pruning_symmetry_blocking_clauses=[
+            "3-state issuing-MS encoding (IE, CY, MS_A) for Art. 39 notification contrast",
+            "Track-1 restriction: ActProvenance == LAWFUL_STATUTORY_ACT only",
+            "Optimization minimizes t_pre_boarding_check and card_issuing_ms",
+        ],
+        timeout_cap_ms=timeout_ms,
+        searched_combinations=counts["distinct_queries"],
+        sat_count=counts["sat_count"],
+        unsat_count=counts["unsat_count"],
+        unknown_count=counts["unknown_count"],
+        primary_sat=counts["primary_sat"],
+        control_sat=counts["control_sat"],
+        optimize_passes=counts["optimize_passes"],
+        total_solver_calls=counts["total_solver_calls"],
+        unexplored_space_disclosure=(
+            "Bounded to single pre-boarding check against 3 card-issuing MS classes (IE, CY, MS_A); "
+            "does not exhaustively model EU-WA-01 digital EUSS, TPD certificates, or multi-leg connecting itineraries."
+        ),
+        solver_runtime_ms=runtime_ms,
+        primary_query_result=primary_res,
+        control_queries=controls,
+        minimized_witness=witness,
+        research_questions_for_legal_team=[
+            "When an air carrier facing Dir 2001/51/EC / CISA Art. 26 penalties enforces a strict SBC Art. 39 list check and denies boarding to an IE/CY Dir 2004/38 Art. 10/20 cardholder (Ryanair C-754/18), does the absence of an SBC Art. 14 written refusal or EES refusal record violate Charter Art. 47 effective-remedy guarantees (El Hassani C-403/16)?",
+            "Does API transmission (Dir 2004/82/EC) or PNR transfer (Dir 2016/681) provide any carrier safe harbor from CISA Art. 26 return/penalty liability for non-uniform Dir 2004/38, EU-WA-01, or EU-TPD-01 proofs?",
+        ],
+        initial_state=init_state,
+        witness_steps=steps,
+        z3_expected_outcome={
+            "last_border_outcome": "DENIED_BOARDING_CARRIER_LIABILITY",
+            "substantive_entry_right": "OVERRIDDEN_EU_FREE_MOVEMENT",
+            "sbc_art14_refusal_decisions": 0,
+            "ees_refusal_recorded": False,
+        },
+    )
+
+
 def run_all_probes(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> List[ProbeRunResult]:
     return [
         run_probe_1(timeout_ms),
         run_probe_2(timeout_ms),
         run_probe_3(timeout_ms),
         run_probe_4(timeout_ms),
+        run_probe_5(timeout_ms),
     ]
 
 

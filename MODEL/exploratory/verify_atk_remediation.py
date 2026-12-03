@@ -485,9 +485,10 @@ def test_atk_08_mid_white_and_hold_vs_refusal() -> None:
 def test_atk_09_probe4_reachability_and_pair_matrix() -> None:
     p4 = zp.run_probe_4()
     discovered = set(p4.minimized_witness["non_commuting_pairs_discovered"])
-    assert discovered == {"(Revoke, Synchronize)", "(Revoke, ChangeResidenceStatus)"}
+    assert discovered == {"(Revoke, Synchronize)", "(Revoke, ChangeResidenceStatus)", "(Synchronize, Delete)"}
     assert len(p4.minimized_witness["pair_matrix_scan"]) == 6
     assert p4.additional_pair_verifications is not None
+    assert len(p4.additional_pair_verifications) == 3
     assert all(pv["non_commutative_confirmed"] for pv in p4.additional_pair_verifications)
     # Control query 1 name accurately describes ChangeResidenceStatus vs Delete
     assert p4.control_queries[0]["query_name"] == "change_residence_status_vs_delete_fails_when_not_exempt_and_no_permit"
@@ -538,11 +539,189 @@ def test_atk_10_manifest_and_relative_paths() -> None:
 
     manifest = json.loads(Path(run_exploratory.MANIFEST_PATH).read_text(encoding="utf-8"))
     agg = manifest["aggregate_counts"]
-    assert agg["probe_count"] == 4
-    assert agg["primary_sat"] == 4, f"Expected primary_sat=4 (no Optimize double-counting), got {agg['primary_sat']}"
-    assert agg["optimize_passes"] == 4
+    assert agg["probe_count"] == 5
+    assert agg["primary_sat"] == 5, f"Expected primary_sat=5 (no Optimize double-counting), got {agg['primary_sat']}"
+    assert agg["optimize_passes"] == 5
     assert agg["total_unknown"] == 0
     assert agg["all_differential_oracle_checks_passed"] is True
+
+
+def test_round2_dsp009_causal_execution_and_9_timestamps() -> None:
+    oracle = so.SchengenOracle()
+    init = so.SchengenState(
+        identity=so.IdentityState("R2_09", ("ANNEX_II_TCN",), ("BIO_V1",), "BIO_V1"),
+        documents=so.DocumentState(
+            documents=(
+                so.DocumentRecord("PP_R2_09", so.DocType.PASSPORT, so.CountryCode.THIRD_COUNTRY, None, (so.CountryCode.MS_A,), 0, 3650, False, so.DocLegalStatus.VALID, True, "BIO_V1", _base_ts(0)),
+            )
+        ),
+        entitlements=so.EntitlementState(
+            by_country=(so.CountryEntitlement(so.CountryCode.MS_A, so.EntryRight.PERMITTED, (so.StayBasis.SHORT_STAY_90_180,), etias_exempt=True),)
+        ),
+        spatial=so.SpatialState(),
+        admin_proc=so.AdminProcState(),
+        databases=so.DatabaseState(),
+        clock=0,
+    )
+    # Reject t_execution < t_decision under LAWFUL_STATUTORY_ACT
+    ok_inv, _, rep_inv = oracle.replay_trace(
+        init,
+        [
+            TransitionStep(0, so.SchengenAction(so.ActionType.APPLY, so.CountryCode.MS_A, doc_type=so.DocType.RESIDENCE_PERMIT_1030), "APP", ActProvenance.LAWFUL_STATUTORY_ACT, _ts(100, 100, 100, 100, 100, 10)),
+        ],
+    )
+    assert not ok_inv and rep_inv["p1_precondition_soundness"] is True
+
+    # Validate DEC-012 9-timestamp optional fields causal ordering
+    ts_valid = EventTimestamps(
+        t_legal_effect=10,
+        t_decision=10,
+        t_service=10,
+        t_db_entry=10,
+        t_db_visible=12,
+        t_execution=15,
+        t_application=5,
+        t_pre_boarding_check=14,
+        t_cutover=100,
+    )
+    assert ts_valid.validate_lawful_timestamps(0)[0] is True
+
+    ts_bad_app = EventTimestamps(10, 10, 10, 10, 10, 15, t_application=11)
+    assert ts_bad_app.validate_lawful_timestamps(0)[0] is False
+
+    ts_bad_pbc = EventTimestamps(10, 10, 10, 10, 10, 15, t_pre_boarding_check=16)
+    assert ts_bad_pbc.validate_lawful_timestamps(0)[0] is False
+
+    ts_neg_cutover = EventTimestamps(10, 10, 10, 10, 10, 15, t_cutover=-1)
+    assert ts_neg_cutover.validate_lawful_timestamps(0)[0] is False
+
+
+def test_round2_dsp015_transit_without_msc_and_art28_sirene() -> None:
+    oracle = so.SchengenOracle()
+    init_no_msc = so.SchengenState(
+        identity=so.IdentityState("R2_15", ("TCN",), ("BIO_V1",), "BIO_V1"),
+        documents=so.DocumentState(
+            documents=(
+                so.DocumentRecord("PP_15", so.DocType.PASSPORT, so.CountryCode.THIRD_COUNTRY, None, (so.CountryCode.MS_A, so.CountryCode.MS_C), 0, 3650, False, so.DocLegalStatus.VALID, True, "BIO_V1", _base_ts(0)),
+                so.DocumentRecord("RES_A", so.DocType.RESIDENCE_PERMIT_1030, so.CountryCode.MS_A, "PP_15", (so.CountryCode.MS_A,), 0, 365, True, so.DocLegalStatus.VALID, True, "BIO_V1", _base_ts(0)),
+            )
+        ),
+        entitlements=so.EntitlementState(
+            by_country=(so.CountryEntitlement(so.CountryCode.MS_A, so.EntryRight.PERMITTED, (so.StayBasis.NATIONAL_RESIDENCE,), True, True, True),)
+        ),
+        spatial=so.SpatialState(),
+        admin_proc=so.AdminProcState(),
+        databases=so.DatabaseState(),
+        clock=0,
+    )
+    # 1. SBC Art. 6(5)(a) transit through MS_C works WITHOUT pre-seeded CountryEntitlement(MS_C)
+    ok_tr, st_tr, _ = oracle.replay_trace(
+        init_no_msc,
+        [
+            TransitionStep(0, so.SchengenAction(so.ActionType.ALERT, so.CountryCode.MS_B, target_id="SIS_1", consultation_resolved=True), "N_SIS", ActProvenance.LAWFUL_STATUTORY_ACT, _base_ts(1)),
+            TransitionStep(1, so.SchengenAction(so.ActionType.ENTER, so.CountryCode.MS_C, transit_to_issuing_ms=True), "BORDER", ActProvenance.LAWFUL_STATUTORY_ACT, _base_ts(2)),
+        ],
+    )
+    assert ok_tr
+    assert st_tr[-1].spatial.last_border_outcome == "ADMITTED_TRANSIT_SBC_ART6_5_A"
+
+    # 2. Reg 2018/1861 Art. 28 prior consultation blocks unilateral activation until resolved
+    ok_a28, st_a28, _ = oracle.replay_trace(
+        init_no_msc,
+        [
+            TransitionStep(0, so.SchengenAction(so.ActionType.ALERT, so.CountryCode.MS_B, target_id="SIS_PRE", art28_prior_consultation_required=True, consultation_resolved=False), "N_SIS", ActProvenance.LAWFUL_STATUTORY_ACT, _base_ts(1)),
+        ],
+    )
+    assert ok_a28
+    assert st_a28[-1].databases.sis_border_alerts[0].active is False
+    assert st_a28[-1].databases.sis_border_alerts[0].pending_art28_consultation is True
+    assert st_a28[-1].admin_proc.sirene_consultations[0].status == "PENDING"
+    assert so._has_visible_active_sis_alert(st_a28[-1]) is False
+
+    # Subsequent consultation resolution activates the alert
+    ok_res, st_res, _ = oracle.replay_trace(
+        st_a28[-1],
+        [
+            TransitionStep(1, so.SchengenAction(so.ActionType.ALERT, so.CountryCode.MS_B, target_id="SIS_POST", consultation_resolved=True), "N_SIS", ActProvenance.LAWFUL_STATUTORY_ACT, _base_ts(2)),
+        ],
+    )
+    assert ok_res
+    assert st_res[-1].admin_proc.sirene_consultations[0].status == "RESOLVED_ALLOW_ALERT"
+    assert so._has_visible_active_sis_alert(st_res[-1]) is True
+
+
+def test_round2_dsp017_probe4_sync_delete_and_init_alignment() -> None:
+    p4 = zp.run_probe_4()
+    pair_map = {x["pair"]: x["result"] for x in p4.minimized_witness["pair_matrix_scan"]}
+    assert pair_map["(Synchronize, Delete)"] == "SAT"
+    assert pair_map["(Revoke, Synchronize)"] == "SAT"
+    assert pair_map["(Revoke, ChangeResidenceStatus)"] == "SAT"
+    assert pair_map["(Revoke, Delete)"] == "UNSAT"
+    assert pair_map["(Synchronize, ChangeResidenceStatus)"] == "UNSAT"
+    assert pair_map["(ChangeResidenceStatus, Delete)"] == "UNSAT"
+
+    # Initial state alignment between Z3 minimized_witness and Probe 4 Oracle initial_state
+    assert p4.minimized_witness["init_ees_present"] == p4.initial_state.databases.ees_file.present
+    assert p4.minimized_witness["init_ees_erased"] == p4.initial_state.databases.ees_file.erased
+    assert p4.minimized_witness["init_ees_calc_days"] == p4.initial_state.databases.ees_file.calc_days
+    assert p4.minimized_witness["init_q_ees_erase"] == any(
+        m.payload_kind == "EES_ERASE" for m in p4.initial_state.databases.sync_queue
+    )
+
+    sd_verif = next(pv for pv in p4.additional_pair_verifications if pv["pair"] == "(Synchronize, Delete)")
+    assert sd_verif["non_commutative_confirmed"] is True
+    assert sd_verif["branch_ab_ees_calc_days"] == 11
+    assert sd_verif["branch_ba_ees_calc_days"] == 1
+
+
+def test_wave2_probe5_preboard_check_ryanair() -> None:
+    p5 = zp.run_probe_5()
+    assert p5.primary_query_result == "SAT"
+    assert len(p5.control_queries) >= 2
+    assert all(c["passed"] for c in p5.control_queries)
+
+    oracle = so.SchengenOracle()
+    ok_p5, st_p5, rep_p5 = oracle.replay_trace(p5.initial_state, p5.witness_steps)
+    assert ok_p5
+    assert rep_p5["p1_precondition_soundness"] is True
+    final = st_p5[-1]
+    assert final.spatial.last_border_outcome == "DENIED_BOARDING_CARRIER_LIABILITY"
+    assert final.entitlements.get(so.CountryCode.MS_A).entry_right == so.EntryRight.OVERRIDDEN_EU_FREE_MOVEMENT
+    assert [d for d in final.admin_proc.active_decisions if d.decision_kind == "REFUSAL"] == []
+    assert final.databases.ees_file.present is False
+
+    # Control: SBC Art. 39 notified card clears boarding and writes API/PNR record
+    art39_state = so.SchengenState(
+        identity=p5.initial_state.identity,
+        documents=so.DocumentState(
+            documents=(
+                so.DocumentRecord("PP_5", so.DocType.PASSPORT, so.CountryCode.THIRD_COUNTRY, None, (so.CountryCode.MS_A,), 0, 3650, False, so.DocLegalStatus.VALID, True, "BIO_V1", _base_ts(0)),
+                so.DocumentRecord("EFC_A", so.DocType.EU_FAMILY_CARD_10_20, so.CountryCode.MS_A, "PP_5", (so.CountryCode.MS_A,), 0, 365, True, so.DocLegalStatus.VALID, True, "BIO_V1", _base_ts(0)),
+            )
+        ),
+        entitlements=p5.initial_state.entitlements,
+        spatial=so.SpatialState(),
+        admin_proc=so.AdminProcState(),
+        databases=so.DatabaseState(),
+        clock=0,
+    )
+    ok_clr, st_clr, _ = oracle.replay_trace(
+        art39_state,
+        [
+            TransitionStep(0, so.SchengenAction(so.ActionType.PRE_BOARD_CHECK, so.CountryCode.MS_A, carrier_strict_art39_gate=True, route_kind="EXTERNAL_AIR"), "CARRIER", ActProvenance.LAWFUL_STATUTORY_ACT, _ts(1, 1, 1, 1, 1, 1)),
+        ],
+    )
+    assert ok_clr and st_clr[-1].spatial.last_border_outcome == "CLEARED_BOARDING"
+    assert len(st_clr[-1].databases.api_pnr_submissions) == 1
+
+    # Control: Internal Schengen coach check barred by Touring Tours (C-412/17)
+    ok_coach, _, _ = oracle.replay_trace(
+        p5.initial_state,
+        [
+            TransitionStep(0, so.SchengenAction(so.ActionType.PRE_BOARD_CHECK, so.CountryCode.MS_A, route_kind="INTERNAL_SCHENGEN_COACH"), "COACH_CARRIER", ActProvenance.LAWFUL_STATUTORY_ACT, _ts(1, 1, 1, 1, 1, 1)),
+        ],
+    )
+    assert not ok_coach
 
 
 def main() -> int:
@@ -557,11 +736,15 @@ def main() -> int:
         ("ATK-08", test_atk_08_mid_white_and_hold_vs_refusal),
         ("ATK-09", test_atk_09_probe4_reachability_and_pair_matrix),
         ("ATK-10", test_atk_10_manifest_and_relative_paths),
+        ("DSP-009-R2", test_round2_dsp009_causal_execution_and_9_timestamps),
+        ("DSP-015-R2", test_round2_dsp015_transit_without_msc_and_art28_sirene),
+        ("DSP-017-R2", test_round2_dsp017_probe4_sync_delete_and_init_alignment),
+        ("PROBE-5", test_wave2_probe5_preboard_check_ryanair),
     ]
     for tid, fn in tests:
         fn()
         print(f"[PASS] {tid}")
-    print("ALL 10 ATK REMEDIATION CHECKS PASSED.")
+    print(f"ALL {len(tests)} REMEDIATION & WAVE-2 CHECKS PASSED.")
     return 0
 
 
