@@ -3,9 +3,9 @@ Track 1 Exploratory Runner & Differential Verification Harness (`run_exploratory
 
 Executes all 4 bounded Z3 exploratory probes, replays every minimized witness
 trace in `SchengenOracle` to verify 100% differential agreement and P1/P3/P4
-invariants, and writes:
-  - /home/coder/workspace/shengen/EXPERIMENTS/discovery/exploratory_wave1_manifest.json
-  - /home/coder/workspace/shengen/EXPERIMENTS/counterexamples/exploratory_wave1_questions_for_legal_team.md
+invariants, and writes repo-relative outputs:
+  - <REPO_ROOT>/EXPERIMENTS/discovery/exploratory_wave1_manifest.json
+  - <REPO_ROOT>/EXPERIMENTS/counterexamples/exploratory_wave1_questions_for_legal_team.md
 
 GOVERNANCE NOTICE:
     EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING.
@@ -13,8 +13,10 @@ GOVERNANCE NOTICE:
 
 from __future__ import annotations
 
+import argparse
 import os
 import sys
+from pathlib import Path
 from typing import Any, Dict, List
 
 import z3
@@ -29,18 +31,26 @@ from core_kernel import (
 from schengen_oracle import (
     HYPOTHETICAL_RULES,
     CountryCode,
-    DocLegalStatus,
-    DocType,
     MIDLinkColor,
     SchengenOracle,
     SchengenState,
     actual_overstayer,
     ees_reports_overstayer,
+    has_valid_res_permit,
+    judicial_suspension_active,
 )
 from z3_exploratory_probes import ProbeRunResult, run_all_probes
 
-MANIFEST_PATH = "/home/coder/workspace/shengen/EXPERIMENTS/discovery/exploratory_wave1_manifest.json"
-QUESTIONS_PATH = "/home/coder/workspace/shengen/EXPERIMENTS/counterexamples/exploratory_wave1_questions_for_legal_team.md"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+MANIFEST_PATH = str(
+    REPO_ROOT / "EXPERIMENTS" / "discovery" / "exploratory_wave1_manifest.json"
+)
+QUESTIONS_PATH = str(
+    REPO_ROOT
+    / "EXPERIMENTS"
+    / "counterexamples"
+    / "exploratory_wave1_questions_for_legal_team.md"
+)
 
 
 def _verify_probe_against_oracle(
@@ -73,13 +83,8 @@ def _verify_probe_against_oracle(
         }
 
     if probe.probe_id == "PROBE_2_SIS_SUSPENSION_SYNC_LAG_REFUSAL":
-        susp_active = any(d.suspended for d in final_a.admin_proc.active_decisions)
-        ms_a_valid = any(
-            d.doc_type == DocType.RESIDENCE_PERMIT_1030
-            and d.issuing_state == CountryCode.MS_A
-            and d.legal_status == DocLegalStatus.VALID
-            for d in final_a.documents.documents
-        )
+        susp_active = judicial_suspension_active(final_a)
+        ms_a_valid = has_valid_res_permit(final_a, CountryCode.MS_A)
         oracle_outcome = {
             "last_border_outcome": final_a.spatial.last_border_outcome,
             "judicial_suspension_active": susp_active,
@@ -136,9 +141,14 @@ def _verify_probe_against_oracle(
             "non_commutative_both_ok": ok_a and ok_b,
             "states_equal": equal,
         }
+        pairs_ok = all(
+            pv.get("non_commutative_confirmed", False)
+            for pv in (probe.additional_pair_verifications or [])
+        )
         agreed = (
             ok_a
             and ok_b
+            and pairs_ok
             and report_a["p1_precondition_soundness"]
             and report_a["p3_history_immutability"]
             and report_a["p4_sync_non_creation"]
@@ -158,6 +168,7 @@ def _verify_probe_against_oracle(
             "branch_ab_sync_queue_len": len(final_a.databases.sync_queue),
             "branch_ba_vis_status": [v.status.value for v in final_b.databases.vis_records],
             "branch_ba_sync_queue_len": len(final_b.databases.sync_queue),
+            "additional_pair_verifications": probe.additional_pair_verifications or [],
         }
 
     raise ValueError(f"Unknown probe_id: {probe.probe_id}")
@@ -189,7 +200,7 @@ def _write_questions_markdown(
                 f"- **Epistemic Status**: `{EXPLORATORY_RULE_STATUS}` | `{EXPLORATORY_DISCLAIMER}`",
                 f"- **Engines**: `{', '.join(p.engines)}`",
                 f"- **Target Property Tested**: `{p.violated_property}`",
-                f"- **Z3 Primary Result**: `{p.primary_query_result}` (SAT={p.sat_count}, UNSAT_controls={p.unsat_count}, UNKNOWN={p.unknown_count})",
+                f"- **Z3 Primary Result**: `{p.primary_query_result}` (primary_sat={p.primary_sat}, control_sat={p.control_sat}, unsat={p.unsat_count}, optimize_passes={p.optimize_passes}, unknown={p.unknown_count})",
                 f"- **Oracle Differential Replay Agreed**: `{rep['agreed']}` (`replay_ok={rep['replay_ok']}`)",
                 f"- **Hypothetical Rules Invoked**: `{', '.join(p.invoked_rule_ids)}`",
                 "",
@@ -231,12 +242,17 @@ def _write_questions_markdown(
         fh.write("\n".join(lines))
 
 
-def main() -> int:
+def main(argv: List[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Track 1 Exploratory Runner")
+    parser.add_argument("--manifest-path", default=MANIFEST_PATH)
+    parser.add_argument("--questions-path", default=QUESTIONS_PATH)
+    args = parser.parse_args(argv)
+
     oracle = SchengenOracle()
     probes = run_all_probes()
 
     builder = SearchManifestBuilder(
-        run_id="wave1-exploratory-001",
+        run_id="wave1-exploratory-002",
         track="TRACK_1_EXPLORATORY_MODEL",
         solver_name="Z3",
         solver_version=z3.get_version_string(),
@@ -272,6 +288,10 @@ def main() -> int:
             sat_count=p.sat_count,
             unsat_count=p.unsat_count,
             unknown_count=p.unknown_count,
+            primary_sat=p.primary_sat,
+            control_sat=p.control_sat,
+            optimize_passes=p.optimize_passes,
+            total_solver_calls=p.total_solver_calls,
             unexplored_space_disclosure=p.unexplored_space_disclosure,
             solver_runtime_ms=p.solver_runtime_ms,
             primary_query_result=p.primary_query_result,
@@ -283,13 +303,13 @@ def main() -> int:
         )
         builder.add_entry(entry)
 
-    os.makedirs(os.path.dirname(MANIFEST_PATH), exist_ok=True)
-    manifest = builder.write_json(MANIFEST_PATH)
-    _write_questions_markdown(probes, oracle_reports, QUESTIONS_PATH)
+    os.makedirs(os.path.dirname(args.manifest_path), exist_ok=True)
+    manifest = builder.write_json(args.manifest_path)
+    _write_questions_markdown(probes, oracle_reports, args.questions_path)
 
     print(f"=== {EXPLORATORY_DISCLAIMER} ({EXPLORATORY_RULE_STATUS}) ===")
-    print(f"Manifest written: {MANIFEST_PATH}")
-    print(f"Questions written: {QUESTIONS_PATH}")
+    print(f"Manifest written: {args.manifest_path}")
+    print(f"Questions written: {args.questions_path}")
     print(f"Aggregate counts: {manifest['aggregate_counts']}")
     for p in probes:
         rep = oracle_reports[p.probe_id]

@@ -219,6 +219,7 @@ class SchengenAction:
     new_category: Optional[LegalCategory] = None
     valid_until: Optional[int] = None
     note: str = ""
+    transit_to_issuing_ms: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -231,6 +232,7 @@ class SchengenAction:
             "new_category": self.new_category.value if self.new_category else None,
             "valid_until": self.valid_until,
             "note": self.note,
+            "transit_to_issuing_ms": self.transit_to_issuing_ms,
         }
 
 
@@ -364,6 +366,7 @@ class EESFile:
     overstayer_flag: bool = False
     calc_days: int = 0
     last_updated: Optional[int] = None
+    stay_intervals: Tuple[Tuple[int, Optional[int]], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -432,6 +435,7 @@ class DatabaseState:
     cir_identities: Tuple[CIRIdentity, ...] = ()
     mid_links: Tuple[MIDLink, ...] = ()
     sync_queue: Tuple[PendingSyncMessage, ...] = ()
+    national_alert_countries: Tuple[CountryCode, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -459,18 +463,57 @@ def _upsert_entitlement(
     return EntitlementState(by_country=tuple(items))
 
 
-def _active_valid_passport(state: SchengenState) -> Optional[DocumentRecord]:
+def _is_doc_currently_valid(d: DocumentRecord, clock: int) -> bool:
+    """A document is currently valid iff status is VALID and valid_from <= clock <= valid_until."""
+    return d.legal_status == DocLegalStatus.VALID and d.valid_from <= clock <= d.valid_until
+
+
+def _active_valid_passport(
+    state: SchengenState, at_clock: Optional[int] = None
+) -> Optional[DocumentRecord]:
+    clk = state.clock if at_clock is None else at_clock
     for d in state.documents.documents:
-        if d.doc_type == DocType.PASSPORT and d.legal_status == DocLegalStatus.VALID:
+        if d.doc_type == DocType.PASSPORT and _is_doc_currently_valid(d, clk):
             return d
     return None
 
 
-def _has_valid_residence_permit(state: SchengenState, country: Optional[CountryCode] = None) -> bool:
+def _has_valid_residence_permit(
+    state: SchengenState,
+    country: Optional[CountryCode] = None,
+    at_clock: Optional[int] = None,
+) -> bool:
+    clk = state.clock if at_clock is None else at_clock
     for d in state.documents.documents:
-        if d.doc_type == DocType.RESIDENCE_PERMIT_1030 and d.legal_status == DocLegalStatus.VALID:
+        if d.doc_type == DocType.RESIDENCE_PERMIT_1030 and _is_doc_currently_valid(d, clk):
             if country is None or d.issuing_state == country:
-                return True
+                if (not d.territorial_scope) or (d.issuing_state in d.territorial_scope):
+                    return True
+    return False
+
+
+# Public alias for callers referencing has_valid_res_permit
+has_valid_res_permit = _has_valid_residence_permit
+
+
+def _has_sbc_art6_5a_transit_permit(
+    state: SchengenState,
+    entry_country: CountryCode,
+    at_clock: int,
+) -> bool:
+    """
+    SBC Art. 6(5)(a) transit entitlement: traveler physically holds a valid,
+    Art. 39-notified residence permit issued by another Member State.
+    """
+    for d in state.documents.documents:
+        if (
+            d.doc_type == DocType.RESIDENCE_PERMIT_1030
+            and _is_doc_currently_valid(d, at_clock)
+            and d.issuing_state != entry_country
+            and d.sbc_art39_notified
+            and d.physical_possession
+        ):
+            return True
     return False
 
 
@@ -485,6 +528,21 @@ def _has_visible_active_sis_alert(state: SchengenState) -> bool:
     return False
 
 
+def judicial_suspension_active(
+    state: SchengenState, decision_id: Optional[str] = None
+) -> bool:
+    """
+    A judicial suspension takes legal effect only upon service (clock >= suspended_at),
+    aligned with Z3 `t_approach_ms_c >= t_suspend_service`.
+    """
+    for d in state.admin_proc.active_decisions:
+        if decision_id is not None and d.decision_id != decision_id:
+            continue
+        if d.suspended and d.suspended_at is not None and state.clock >= d.suspended_at:
+            return True
+    return False
+
+
 def _has_unverified_yellow_mid(state: SchengenState) -> bool:
     for m in state.databases.mid_links:
         if m.color == MIDLinkColor.YELLOW and not m.verified:
@@ -492,38 +550,120 @@ def _has_unverified_yellow_mid(state: SchengenState) -> bool:
     return False
 
 
-def _etias_valid_for_active_passport(state: SchengenState) -> bool:
-    pp = _active_valid_passport(state)
+def _etias_valid_for_active_passport(
+    state: SchengenState, at_clock: Optional[int] = None
+) -> bool:
+    clk = state.clock if at_clock is None else at_clock
+    pp = _active_valid_passport(state, at_clock=clk)
     etias = state.databases.etias_record
     if pp is None or etias is None:
         return False
-    return (
+    if not (
         etias.status == DocLegalStatus.VALID
+        and etias.visible_at <= clk
         and etias.linked_passport_id == pp.doc_id
         and etias.bio_profile == pp.bio_profile
+    ):
+        return False
+    matching_doc = next(
+        (
+            d
+            for d in state.documents.documents
+            if d.doc_id == etias.doc_id and d.doc_type == DocType.ETIAS_AUTH
+        ),
+        None,
     )
+    if matching_doc is not None and not _is_doc_currently_valid(matching_doc, clk):
+        return False
+    return True
+
+
+def compute_rolling_180_days(
+    intervals: Sequence[Tuple[int, Optional[int]]],
+    at_day: int,
+) -> int:
+    """
+    Compute cumulative inclusive days spent in the 180-day sliding window
+    [at_day - 179, at_day] per SBC Art. 6(1)-(2) and EES Reg Art. 11.
+    Overlapping/same-day exit+re-entry intervals are merged so days are not double-counted.
+    """
+    win_start = at_day - 179
+    clipped: List[Tuple[int, int]] = []
+    for start_day, end_opt in intervals:
+        end_day = at_day if end_opt is None else min(end_opt, at_day)
+        s = max(start_day, win_start)
+        e = min(end_day, at_day)
+        if s <= e:
+            clipped.append((s, e))
+    if not clipped:
+        return 0
+    clipped.sort()
+    merged: List[Tuple[int, int]] = [clipped[0]]
+    for s, e in clipped[1:]:
+        prev_s, prev_e = merged[-1]
+        if s <= prev_e:
+            merged[-1] = (prev_s, max(prev_e, e))
+        else:
+            merged.append((s, e))
+    return sum(e - s + 1 for s, e in merged)
+
+
+def _history_stay_intervals(
+    crossing_history: Sequence[BorderEvent],
+) -> Tuple[Tuple[int, Optional[int]], ...]:
+    intervals: List[Tuple[int, Optional[int]]] = []
+    open_start: Optional[int] = None
+    for ev in crossing_history:
+        if ev.kind == "ENTER" and open_start is None:
+            open_start = ev.day_tick
+        elif ev.kind == "EXIT" and open_start is not None:
+            intervals.append((open_start, ev.day_tick))
+            open_start = None
+    if open_start is not None:
+        intervals.append((open_start, None))
+    return tuple(intervals)
+
+
+def _ees_stay_intervals(ees: EESFile) -> Tuple[Tuple[int, Optional[int]], ...]:
+    if ees.stay_intervals:
+        return ees.stay_intervals
+    if ees.entry_day is not None:
+        return ((ees.entry_day, ees.exit_day),)
+    return ()
 
 
 def actual_overstayer(state: SchengenState) -> bool:
     """Ground-truth substantive overstayer check (independent of EES DB view)."""
-    if state.spatial.zone_type != ZoneType.INSIDE_TERRITORY:
-        return False
-    cur_country = state.spatial.physical_country
-    ent = state.entitlements.get(cur_country)
-    if ent is not None and (
-        StayBasis.NATIONAL_RESIDENCE in ent.stay_basis
-        or StayBasis.PENDING_RENEWAL_DOMESTIC in ent.stay_basis
+    if (
+        state.spatial.zone_type != ZoneType.INSIDE_TERRITORY
+        or state.spatial.legal_fiction_non_entry
     ):
         return False
+    if state.identity.eu_citizen:
+        return False
+    cur_country = state.spatial.physical_country
     if _has_valid_residence_permit(state, cur_country):
         return False
+    ent = state.entitlements.get(cur_country)
+    permits_for_country = [
+        d
+        for d in state.documents.documents
+        if d.doc_type == DocType.RESIDENCE_PERMIT_1030 and d.issuing_state == cur_country
+    ]
+    if ent is not None:
+        if StayBasis.PENDING_RENEWAL_DOMESTIC in ent.stay_basis:
+            return False
+        if StayBasis.NATIONAL_RESIDENCE in ent.stay_basis and not permits_for_country:
+            return False
     enters = [e for e in state.spatial.crossing_history if e.kind == "ENTER"]
     exits = [e for e in state.spatial.crossing_history if e.kind == "EXIT"]
     if len(enters) <= len(exits):
         return False
-    last_entry_day = enters[-1].day_tick
-    inclusive_days = state.clock - last_entry_day + 1
-    return inclusive_days > 90
+    rolling_days = compute_rolling_180_days(
+        _history_stay_intervals(state.spatial.crossing_history),
+        state.clock,
+    )
+    return rolling_days > 90
 
 
 def ees_reports_overstayer(state: SchengenState) -> bool:
@@ -559,17 +699,19 @@ class SchengenOracle(
     def precondition(self, state: SchengenState, step: TransitionStep[SchengenAction]) -> Tuple[bool, str]:
         act = step.action
         ts = step.timestamps
-        if not ts.validate_monotone_db_pipeline():
-            return False, "Non-monotone DB pipeline: t_db_visible < t_db_entry"
-
         if step.provenance != ActProvenance.LAWFUL_STATUTORY_ACT:
             return False, f"Track-1 exploratory probe requires LAWFUL_STATUTORY_ACT, got {step.provenance.value}"
 
+        ts_ok, ts_msg = ts.validate_lawful_timestamps(state.clock)
+        if not ts_ok:
+            return False, ts_msg
+
         at = act.action_type
+        eval_clock = ts.t_execution
         if at == ActionType.ENTER:
             if state.spatial.zone_type == ZoneType.INSIDE_TERRITORY:
                 return False, "Cannot Enter while already INSIDE_TERRITORY"
-            if _active_valid_passport(state) is None:
+            if _active_valid_passport(state, at_clock=eval_clock) is None:
                 return False, "No valid passport presented for external border entry"
             return True, "OK"
 
@@ -592,13 +734,24 @@ class SchengenOracle(
             )
             if not has_pending:
                 return False, f"No pending application for {act.doc_type.value} in {act.country.value}"
+            if (
+                act.doc_type == DocType.RESIDENCE_PERMIT_1030
+                and state.databases.ees_file.present
+                and not state.databases.ees_file.erased
+                and (ts.t_db_visible - ts.t_decision) > 7
+            ):
+                return (
+                    False,
+                    "EES Art. 35(6) 5-working-day limit exceeded under LAWFUL_STATUTORY_ACT: "
+                    f"t_db_visible ({ts.t_db_visible}) - t_decision ({ts.t_decision}) > 7",
+                )
             return True, "OK"
 
         if at == ActionType.REVOKE:
             if act.doc_id is None:
                 return False, "Revoke requires doc_id"
             doc = next((d for d in state.documents.documents if d.doc_id == act.doc_id), None)
-            if doc is None or doc.legal_status != DocLegalStatus.VALID:
+            if doc is None or not _is_doc_currently_valid(doc, eval_clock):
                 return False, f"Document {act.doc_id} not VALID for revocation"
             return True, "OK"
 
@@ -640,7 +793,9 @@ class SchengenOracle(
         if at == ActionType.DELETE:
             if act.target_id == "EES":
                 ent = state.entitlements.get(act.country)
-                exempt = (ent is not None and ent.ees_exempt) or _has_valid_residence_permit(state)
+                exempt = (ent is not None and ent.ees_exempt) or _has_valid_residence_permit(
+                    state, at_clock=eval_clock
+                )
                 if not exempt:
                     return False, "Lawful EES Art. 35(6) Delete requires EES-exempt / residence status"
                 if not state.databases.ees_file.present or state.databases.ees_file.erased:
@@ -654,7 +809,7 @@ class SchengenOracle(
         if at == ActionType.CHANGE_PASSPORT:
             if act.doc_id is None:
                 return False, "ChangePassport requires new passport doc_id"
-            if _active_valid_passport(state) is None:
+            if _active_valid_passport(state, at_clock=eval_clock) is None:
                 return False, "No existing passport to replace"
             return True, "OK"
 
@@ -711,12 +866,33 @@ class SchengenOracle(
     ) -> SchengenState:
         tmp_state = replace(state, clock=new_clock)
         ent = tmp_state.entitlements.get(act.country)
+        is_eu_citizen = tmp_state.identity.eu_citizen
+        non_refoulement = ent is not None and ent.non_refoulement_shield
+        pp = _active_valid_passport(tmp_state)
+        physical_docs_ok = pp is not None and pp.physical_possession
         has_sis_hit = _has_visible_active_sis_alert(tmp_state)
+        on_national_alert = act.country in tmp_state.databases.national_alert_countries
+        transit_override = (
+            act.transit_to_issuing_ms
+            and (not on_national_alert)
+            and _has_sbc_art6_5a_transit_permit(tmp_state, act.country, new_clock)
+        )
         has_yellow_mid = _has_unverified_yellow_mid(tmp_state)
-        etias_ok = (ent is not None and ent.etias_exempt) or _etias_valid_for_active_passport(tmp_state)
-        substantive_ok = ent is not None and ent.entry_right == EntryRight.PERMITTED
+        etias_ok = (
+            is_eu_citizen
+            or (ent is not None and ent.etias_exempt)
+            or _etias_valid_for_active_passport(tmp_state)
+        )
+        substantive_ok = is_eu_citizen or (
+            ent is not None and ent.entry_right == EntryRight.PERMITTED
+        )
 
-        if has_sis_hit:
+        # Mandatory statutory overrides: non-refoulement (SBC Art. 6(5)(c)/14(1)) & EU citizen (Dir 2004/38)
+        if non_refoulement:
+            outcome = "ADMITTED_NON_REFOULEMENT_OVERRIDE"
+        elif is_eu_citizen:
+            outcome = "ADMITTED_EU_CITIZEN_OVERRIDE"
+        elif has_sis_hit and not transit_override:
             refusal = AdminDecision(
                 decision_id=f"REF_SIS_{new_clock}",
                 decision_kind="REFUSAL",
@@ -733,9 +909,13 @@ class SchengenOracle(
                 last_border_outcome="REFUSED_SIS_ART24",
             )
             return replace(tmp_state, admin_proc=new_admin, spatial=new_spatial)
-
-        if (not etias_ok) or has_yellow_mid or (not substantive_ok):
-            outcome = "LOCKED_ETIAS_AND_MID_YELLOW" if (not etias_ok and has_yellow_mid) else "REFUSED_BORDER_CHECK"
+        elif (not etias_ok) or (not substantive_ok) or (not physical_docs_ok):
+            if (not etias_ok) and has_yellow_mid:
+                outcome = "LOCKED_ETIAS_AND_MID_YELLOW"
+            elif etias_ok and substantive_ok and not physical_docs_ok:
+                outcome = "REFUSED_NO_PHYSICAL_DOCUMENT"
+            else:
+                outcome = "REFUSED_BORDER_CHECK"
             refusal = AdminDecision(
                 decision_id=f"REF_BORDER_{new_clock}",
                 decision_kind="REFUSAL",
@@ -749,6 +929,23 @@ class SchengenOracle(
             )
             new_spatial = replace(state.spatial, last_border_outcome=outcome)
             return replace(tmp_state, admin_proc=new_admin, spatial=new_spatial)
+        elif has_yellow_mid:
+            # Reg 2019/817 Arts. 1(2) & 29: unverified MID YELLOW link alone is NOT a ground
+            # for formal SBC Art. 14 refusal; refer to manual second-line verification.
+            new_spatial = replace(
+                state.spatial,
+                physical_country=act.country,
+                zone_type=ZoneType.EXTERNAL_BORDER_CHECKPOINT,
+                legal_fiction_non_entry=True,
+                last_border_outcome="HELD_PENDING_MID_VERIFICATION",
+            )
+            return replace(tmp_state, spatial=new_spatial)
+        else:
+            outcome = (
+                "ADMITTED_TRANSIT_SBC_ART6_5_A"
+                if (has_sis_hit and transit_override)
+                else "ADMITTED"
+            )
 
         ev = BorderEvent(
             event_id=f"EV_ENTER_{len(state.spatial.crossing_history)}",
@@ -761,19 +958,29 @@ class SchengenOracle(
             state.spatial,
             physical_country=act.country,
             zone_type=ZoneType.INSIDE_TERRITORY,
+            legal_fiction_non_entry=False,
             crossing_history=state.spatial.crossing_history + (ev,),
-            last_border_outcome="ADMITTED",
+            last_border_outcome=outcome,
         )
         new_db = state.databases
-        if ent is not None and not ent.ees_exempt:
+        if (not is_eu_citizen) and ent is not None and not ent.ees_exempt:
+            prior_ees = state.databases.ees_file
+            if prior_ees.present and not prior_ees.erased:
+                intervals = _ees_stay_intervals(prior_ees) + ((ts.t_execution, None),)
+                prev_flag = prior_ees.overstayer_flag
+            else:
+                intervals = ((ts.t_execution, None),)
+                prev_flag = False
+            rolling_days = compute_rolling_180_days(intervals, ts.t_execution)
             new_ees = EESFile(
                 present=True,
                 erased=False,
                 entry_day=ts.t_execution,
                 exit_day=None,
-                overstayer_flag=False,
-                calc_days=1,
+                overstayer_flag=prev_flag or (rolling_days > 90),
+                calc_days=rolling_days,
                 last_updated=ts.t_db_entry,
+                stay_intervals=intervals,
             )
             new_db = replace(new_db, ees_file=new_ees)
 
@@ -793,18 +1000,26 @@ class SchengenOracle(
             state.spatial,
             physical_country=CountryCode.THIRD_COUNTRY,
             zone_type=ZoneType.OUTSIDE_SCHENGEN,
+            legal_fiction_non_entry=False,
             crossing_history=state.spatial.crossing_history + (ev,),
             last_border_outcome="EXITED",
         )
         ees = state.databases.ees_file
         if ees.present and not ees.erased and ees.entry_day is not None:
-            days = ts.t_execution - ees.entry_day + 1
+            intervals = list(_ees_stay_intervals(ees))
+            if intervals and intervals[-1][1] is None:
+                intervals[-1] = (intervals[-1][0], ts.t_execution)
+            else:
+                intervals.append((ees.entry_day, ts.t_execution))
+            intervals_tup = tuple(intervals)
+            rolling_days = compute_rolling_180_days(intervals_tup, ts.t_execution)
             ees = replace(
                 ees,
                 exit_day=ts.t_execution,
-                calc_days=days,
-                overstayer_flag=ees.overstayer_flag or (days > 90),
+                calc_days=rolling_days,
+                overstayer_flag=ees.overstayer_flag or (rolling_days > 90),
                 last_updated=ts.t_db_entry,
+                stay_intervals=intervals_tup,
             )
         new_db = replace(state.databases, ees_file=ees)
         return replace(state, clock=new_clock, spatial=new_spatial, databases=new_db)
@@ -847,7 +1062,7 @@ class SchengenOracle(
             territorial_scope=(act.country,),
             valid_from=ts.t_legal_effect,
             valid_until=act.valid_until or (ts.t_legal_effect + 365),
-            sbc_art39_notified=True,
+            sbc_art39_notified=(act.doc_type == DocType.RESIDENCE_PERMIT_1030),
             legal_status=DocLegalStatus.VALID,
             physical_possession=True,
             bio_profile=state.identity.active_bio_profile,
@@ -901,7 +1116,7 @@ class SchengenOracle(
                 sync_queue=sync_msgs,
             )
         elif act.doc_type == DocType.ETIAS_AUTH:
-            pp = _active_valid_passport(state)
+            pp = _active_valid_passport(state, at_clock=new_clock)
             etias_rec = ETIASRecord(
                 doc_id=act.doc_id,
                 linked_passport_id=act.target_id or (pp.doc_id if pp else ""),
@@ -940,7 +1155,13 @@ class SchengenOracle(
                 bases = tuple(b for b in cur.stay_basis if b != StayBasis.NATIONAL_RESIDENCE) or (StayBasis.NONE,)
                 new_ent = _upsert_entitlement(
                     new_ent,
-                    replace(cur, stay_basis=bases, ees_exempt=False, etias_exempt=False),
+                    replace(
+                        cur,
+                        stay_basis=bases,
+                        intra_schengen_move=False,
+                        ees_exempt=False,
+                        etias_exempt=False,
+                    ),
                 )
 
         sync_msg = PendingSyncMessage(
@@ -983,7 +1204,11 @@ class SchengenOracle(
         )
         sirene = list(state.admin_proc.sirene_consultations)
         for d in state.documents.documents:
-            if d.doc_type == DocType.RESIDENCE_PERMIT_1030 and d.legal_status == DocLegalStatus.VALID and d.issuing_state != act.country:
+            if (
+                d.doc_type == DocType.RESIDENCE_PERMIT_1030
+                and _is_doc_currently_valid(d, new_clock)
+                and d.issuing_state != act.country
+            ):
                 sirene.append(
                     SireneConsultation(
                         consult_id=f"SIRENE_{act.target_id}_{d.issuing_state.value}",
@@ -1074,8 +1299,9 @@ class SchengenOracle(
     ) -> SchengenState:
         new_db = state.databases
         if act.target_id == "MID":
+            # Reg 2019/817 Art. 33: verified same-person transliteration/biographical update resolves to WHITE
             new_links = tuple(
-                replace(m, color=MIDLinkColor.GREEN, verified=True) for m in new_db.mid_links
+                replace(m, color=MIDLinkColor.WHITE, verified=True) for m in new_db.mid_links
             )
             new_db = replace(new_db, mid_links=new_links)
         elif act.target_id == "EES":
@@ -1119,7 +1345,7 @@ class SchengenOracle(
                     ]
                 elif msg.payload_kind == "MID_CHECK":
                     active_bio = state.identity.active_bio_profile
-                    pp = _active_valid_passport(state)
+                    pp = _active_valid_passport(state, at_clock=new_clock)
                     pp_id = pp.doc_id if pp else "PP_NEW"
                     for cir in db.cir_identities:
                         if cir.bio_profile != active_bio:
@@ -1137,11 +1363,11 @@ class SchengenOracle(
             else:
                 remaining.append(msg)
 
-        # Automated EES 90/180 calculator runs on non-erased open EES entries
+        # Automated EES 90/180 rolling calculator runs on non-erased open EES entries
         if ees.present and (not ees.erased) and ees.entry_day is not None and ees.exit_day is None:
-            calc_days = new_clock - ees.entry_day + 1
-            overstay = ees.overstayer_flag or (calc_days > 90)
-            ees = replace(ees, calc_days=calc_days, overstayer_flag=overstay, last_updated=new_clock)
+            rolling_days = compute_rolling_180_days(_ees_stay_intervals(ees), new_clock)
+            overstay = ees.overstayer_flag or (rolling_days > 90)
+            ees = replace(ees, calc_days=rolling_days, overstayer_flag=overstay, last_updated=new_clock)
 
         new_db = replace(
             db,
@@ -1158,7 +1384,7 @@ class SchengenOracle(
     ) -> SchengenState:
         assert act.doc_id is not None
         new_bio = act.new_bio_profile or state.identity.active_bio_profile
-        old_pp = _active_valid_passport(state)
+        old_pp = _active_valid_passport(state, at_clock=new_clock)
         old_pp_id = old_pp.doc_id if old_pp else ""
 
         new_docs: List[DocumentRecord] = []
@@ -1231,10 +1457,45 @@ class SchengenOracle(
             stay_basis=(StayBasis.NONE,),
         )
         if act.new_category in (LegalCategory.TCN_RESIDENT, LegalCategory.EU_LTR):
-            bases = tuple(sorted(set(cur_ent.stay_basis) - {StayBasis.NONE} | {StayBasis.NATIONAL_RESIDENCE}, key=lambda b: b.value))
-            updated_ent = replace(cur_ent, entry_right=EntryRight.PERMITTED, stay_basis=bases, ees_exempt=True, etias_exempt=True)
+            bases = tuple(
+                sorted(
+                    set(cur_ent.stay_basis) - {StayBasis.NONE} | {StayBasis.NATIONAL_RESIDENCE},
+                    key=lambda b: b.value,
+                )
+            )
+            updated_ent = replace(
+                cur_ent,
+                entry_right=EntryRight.PERMITTED,
+                stay_basis=bases,
+                intra_schengen_move=True,
+                ees_exempt=True,
+                etias_exempt=True,
+            )
         else:
-            updated_ent = replace(cur_ent, ees_exempt=False)
+            has_permit = _has_valid_residence_permit(state, act.country, at_clock=new_clock)
+            is_eu = state.identity.eu_citizen
+            if has_permit or is_eu:
+                bases = cur_ent.stay_basis
+                etias_ex = cur_ent.etias_exempt
+                intra_move = cur_ent.intra_schengen_move
+            else:
+                cleaned = set(cur_ent.stay_basis) - {StayBasis.NATIONAL_RESIDENCE, StayBasis.NONE}
+                if not cleaned:
+                    cleaned = (
+                        {StayBasis.SHORT_STAY_90_180}
+                        if act.new_category == LegalCategory.TCN_SHORT_STAY
+                        else {StayBasis.NONE}
+                    )
+                bases = tuple(sorted(cleaned, key=lambda b: b.value))
+                etias_ex = False
+                intra_move = False
+            updated_ent = replace(
+                cur_ent,
+                stay_basis=bases,
+                intra_schengen_move=intra_move,
+                ees_exempt=False,
+                etias_exempt=etias_ex,
+            )
 
         return replace(
             state,

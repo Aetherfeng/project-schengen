@@ -82,6 +82,48 @@ class EventTimestamps:
         """Database visibility cannot precede database entry."""
         return self.t_db_visible >= self.t_db_entry
 
+    def validate_non_negative(self) -> bool:
+        """All six legal timestamps must be non-negative ticks (>= 0)."""
+        return (
+            self.t_legal_effect >= 0
+            and self.t_decision >= 0
+            and self.t_service >= 0
+            and self.t_db_entry >= 0
+            and self.t_db_visible >= 0
+            and self.t_execution >= 0
+        )
+
+    def validate_causal_ordering(self) -> bool:
+        """
+        Enforce domain-agnostic causal ordering for lawful acts:
+          - t_db_visible >= t_db_entry
+          - t_service >= t_decision
+          - t_db_entry >= t_decision
+        """
+        return (
+            self.t_db_visible >= self.t_db_entry
+            and self.t_service >= self.t_decision
+            and self.t_db_entry >= self.t_decision
+        )
+
+    def validate_lawful_timestamps(self, current_clock: int) -> Tuple[bool, str]:
+        """Validate non-negativity, causal ordering, and monotonic simulation clock."""
+        if not self.validate_non_negative():
+            return False, "Negative timestamp(s) rejected under LAWFUL_STATUTORY_ACT"
+        if not self.validate_monotone_db_pipeline():
+            return False, "Non-monotone DB pipeline: t_db_visible < t_db_entry"
+        if not self.validate_causal_ordering():
+            return (
+                False,
+                "Causal timestamp ordering violated: requires t_service >= t_decision and t_db_entry >= t_decision",
+            )
+        if self.t_execution < current_clock:
+            return (
+                False,
+                f"Non-monotonic clock: t_execution ({self.t_execution}) < current_clock ({current_clock})",
+            )
+        return True, "OK"
+
     def detect_temporal_windows(self) -> Dict[str, bool]:
         """Classify key temporal anomaly windows defined in Stage 4 design."""
         return {
@@ -338,6 +380,10 @@ class ProbeManifestEntry:
     differential_oracle_verification: Dict[str, Any]
     cluster_signature: str
     research_questions_for_legal_team: List[str]
+    primary_sat: int = 0
+    control_sat: int = 0
+    optimize_passes: int = 0
+    total_solver_calls: int = 0
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -398,13 +444,17 @@ class SearchManifestBuilder:
         total_unsat = sum(e.unsat_count for e in self.entries)
         total_unknown = sum(e.unknown_count for e in self.entries)
         total_searched = sum(e.searched_combinations for e in self.entries)
+        total_primary_sat = sum(e.primary_sat for e in self.entries)
+        total_control_sat = sum(e.control_sat for e in self.entries)
+        total_optimize_passes = sum(e.optimize_passes for e in self.entries)
+        total_solver_calls = sum(e.total_solver_calls for e in self.entries)
         all_oracle_agreed = all(
             e.differential_oracle_verification.get("agreed", False)
             for e in self.entries
         )
 
         return {
-            "manifest_schema_version": "1.0.0-wave1-exploratory",
+            "manifest_schema_version": "1.1.0-wave1-exploratory",
             "run_id": self.run_id,
             "created_at_utc": self.created_at_utc,
             "governance_track": self.track,
@@ -424,7 +474,11 @@ class SearchManifestBuilder:
             },
             "aggregate_counts": {
                 "probe_count": len(self.entries),
-                "total_searched_queries": total_searched,
+                "total_distinct_queries": total_searched,
+                "total_solver_calls": total_solver_calls,
+                "primary_sat": total_primary_sat,
+                "control_sat": total_control_sat,
+                "optimize_passes": total_optimize_passes,
                 "total_sat": total_sat,
                 "total_unsat": total_unsat,
                 "total_unknown": total_unknown,
