@@ -1,0 +1,120 @@
+# Wave 1 Exploratory Formal Probes — Research Questions for Legal Team (Agents 01 & 02)
+
+> **GOVERNANCE BANNER**: `EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING`
+> **RULE APPROVAL STATUS**: `HYPOTHETICAL_PENDING_REVIEW`
+> **PROVENANCE FILTER**: All traces restricted to `ActProvenance.LAWFUL_STATUTORY_ACT`.
+> Every witness below is a **FORMAL RESEARCH QUESTION** generated from hypothetical provisional rules, **NEVER** a confirmed legal finding.
+
+---
+
+## 1. `PROBE_1_EES_ART35_6_DAY91_OVERSTAY` — Short-Stay EES Entry -> In-Country Residence Permit -> Delayed Art. 35(6) Erasure -> Day-91 Overstayer Flag
+
+- **Epistemic Status**: `HYPOTHETICAL_PENDING_REVIEW` | `EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING`
+- **Engines**: `B_TEMPORAL, D_DB_INCONSISTENCY, E_RIGHTS_LOSS`
+- **Target Property Tested**: `ees_reports_overstayer(S) AND NOT actual_overstayer(S)`
+- **Z3 Primary Result**: `SAT` (SAT=2, UNSAT_controls=2, UNKNOWN=0)
+- **Oracle Differential Replay Agreed**: `True` (`replay_ok=True`)
+- **Hypothetical Rules Invoked**: `HYP_SBC_ART6_ENTER, HYP_NAT_RESIDENCE_ISSUE, HYP_EES_ART35_6_ERASURE, HYP_STATUS_CHANGE, HYP_EES_ART12_CALC, HYP_IO_SYNC`
+
+### Minimized Witness Assignment
+```json
+{'t_enter': 0, 't_apply': 22, 't_permit_effect': 89, 't_permit_decision': 89, 't_permit_service': 89, 't_erase_db_entry': 89, 't_erase_db_visible': 91, 't_eval': 90, 'inclusive_ees_days_at_eval': 91}
+```
+
+### Step-by-Step Exploratory Trace
+1. **Step 0** `Enter` (country=`MS_A`, actor=`BORDER_MS_A`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`0`, t_service=`0`, t_db_visible=`0`, t_exec=`0`): Lawful short-stay entry recorded in crossing_history and EES.
+1. **Step 1** `Apply` (country=`MS_A`, actor=`APPLICANT`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`22`, t_service=`22`, t_db_visible=`22`, t_exec=`22`): Timely in-country residence permit application.
+1. **Step 2** `Issue` (country=`MS_A`, actor=`IMMIGRATION_MS_A`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`89`, t_service=`89`, t_db_visible=`91`, t_exec=`89`): Permit issued; EES Art. 35(6) erasure queued with delayed t_db_visible.
+1. **Step 3** `ChangeResidenceStatus` (country=`MS_A`, actor=`STATUTORY_STATUS`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`89`, t_service=`89`, t_db_visible=`89`, t_exec=`89`): Status shifts from TCN_SHORT_STAY to TCN_RESIDENT (EES-exempt).
+1. **Step 4** `Synchronize` (country=`MS_A`, actor=`EU_LISA_EES`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`90`, t_service=`90`, t_db_visible=`90`, t_exec=`90`): Day-91 automated EES calculator runs before Art. 35(6) erasure becomes visible.
+
+### Formal Research Questions for Agents 01 & 02
+- [ ] Does EES Reg Art. 35(6) impose a strict statutory deadline (e.g. immediate / 24h) on erasing the EES individual file upon residence permit grant, or can lawful administrative/technical batching span across Day 90?
+- [ ] When an automated EES Art. 12 overstayer flag is generated solely because Art. 35(6) erasure lagged past Day 90 while lawful domestic residence was already in effect, what legal remedies or carrier/border safeguards prevent wrongful Art. 14 refusal or SIS return-alert escalation?
+- [ ] Does an in-country RENEWAL_RECEIPT (not notified under SBC Art. 39) also trigger EES Art. 35(6) erasure, or is EES erasure restricted to issued residence permits / D-visas?
+
+---
+
+## 2. `PROBE_2_SIS_SUSPENSION_SYNC_LAG_REFUSAL` — MS-A Residence Permit + MS-B SIS Art. 24 Alert -> Judicial Suspension at t_service -> Delayed t_db_visible Deletion -> MS-C Refusal
+
+- **Epistemic Status**: `HYPOTHETICAL_PENDING_REVIEW` | `EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING`
+- **Engines**: `B_TEMPORAL, C_CROSS_BORDER, D_DB_INCONSISTENCY, E_RIGHTS_LOSS`
+- **Target Property Tested**: `judicial_suspension_active(S) AND valid_MS_A_permit(S) AND border_refusal_at_MS_C(S)`
+- **Z3 Primary Result**: `SAT` (SAT=2, UNSAT_controls=2, UNKNOWN=0)
+- **Oracle Differential Replay Agreed**: `True` (`replay_ok=True`)
+- **Hypothetical Rules Invoked**: `HYP_SIS_ART24_ALERT, HYP_PROC_APPEAL_SUSPEND, HYP_SIS_ART40_WITHDRAW, HYP_IO_SYNC, HYP_SBC_ART6_ENTER`
+
+### Minimized Witness Assignment
+```json
+{'t_alert_effect': 1, 't_alert_visible': 1, 't_appeal': 2, 't_suspend_decision': 3, 't_suspend_service': 3, 't_withdraw_db_entry': 3, 't_withdraw_db_visible': 4, 't_approach_ms_c': 3}
+```
+
+### Step-by-Step Exploratory Trace
+1. **Step 0** `Alert` (country=`MS_B`, actor=`N_SIS_MS_B`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`1`, t_service=`1`, t_db_visible=`1`, t_exec=`1`): MS-B enters SIS Art. 24 refusal alert; triggers SIRENE consultation with MS-A.
+1. **Step 1** `Appeal` (country=`MS_B`, actor=`TRAVELER`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`2`, t_service=`2`, t_db_visible=`2`, t_exec=`2`): Traveler appeals MS-B decision underlying SIS Art. 24 alert.
+1. **Step 2** `Suspend` (country=`MS_B`, actor=`COURT_MS_B`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`3`, t_service=`3`, t_db_visible=`3`, t_exec=`3`): Court grants judicial suspension effective upon service at t_service.
+1. **Step 3** `WithdrawAlert` (country=`MS_B`, actor=`N_SIS_MS_B`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`3`, t_service=`3`, t_db_visible=`4`, t_exec=`3`): MS-B initiates Art. 40 withdrawal; central SIS visibility lags until t_withdraw_db_visible.
+1. **Step 4** `Synchronize` (country=`MS_C`, actor=`EU_LISA_SIS`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`3`, t_service=`3`, t_db_visible=`3`, t_exec=`3`): Sync tick at approach time before SIS withdrawal becomes centrally visible.
+1. **Step 5** `Enter` (country=`MS_C`, actor=`BORDER_MS_C`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`3`, t_service=`3`, t_db_visible=`3`, t_exec=`3`): MS-C external border check sees stale active SIS alert and refuses entry.
+
+### Formal Research Questions for Agents 01 & 02
+- [ ] Under Reg 2018/1861 Art. 40 and SBC Art. 6(5)(a), if a traveler holds a valid MS-A residence permit and presents a served judicial suspension order from MS-B while central SIS still shows the Art. 24 alert due to sync lag, must MS-C refuse entry, admit for transit to MS-A under Art. 6(5)(a), or contact SIRENE MS-B before refusing?
+- [ ] Under Reg 2018/1861 Art. 27, can MS-B even maintain an active SIS Art. 24 alert in central SIS while a SIRENE consultation with permit-issuing MS-A is still PENDING, or must entry of the alert await consultation?
+- [ ] Does judicial suspension at t_service retroactively or immediately disable the legal basis for border refusal at MS-C even prior to t_db_visible?
+
+---
+
+## 3. `PROBE_3_PASSPORT_TRANSLIT_ETIAS_MID_LOCKOUT` — Passport Replacement + Transliteration Change -> ETIAS Invalidation + MID YELLOW Link -> Border Lockout Despite Lawful Entitlement
+
+- **Epistemic Status**: `HYPOTHETICAL_PENDING_REVIEW` | `EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING`
+- **Engines**: `D_DB_INCONSISTENCY, E_RIGHTS_LOSS, F_CIRCUMVENTION`
+- **Target Property Tested**: `substantive_entitlement(S) AND border_lockout(S)`
+- **Z3 Primary Result**: `SAT` (SAT=2, UNSAT_controls=2, UNKNOWN=0)
+- **Oracle Differential Replay Agreed**: `True` (`replay_ok=True`)
+- **Hypothetical Rules Invoked**: `HYP_ETIAS_PASSPORT_BIND, HYP_MID_BIO_MATCH, HYP_IO_SYNC, HYP_SBC_ART6_ENTER`
+
+### Minimized Witness Assignment
+```json
+{'t_change_pp': 1, 't_sync': 2, 't_border': 3, 'bio_changed': True, 'new_etias_issued': False, 'mid_verified': False, 'substantive_entitlement': True}
+```
+
+### Step-by-Step Exploratory Trace
+1. **Step 0** `ChangePassport` (country=`MS_A`, actor=`TRAVELER`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`1`, t_service=`1`, t_db_visible=`1`, t_exec=`1`): Lawful passport renewal with transliteration change BIO_V1 -> BIO_V2 invalidates PP_OLD-bound ETIAS.
+1. **Step 1** `Synchronize` (country=`MS_A`, actor=`EU_LISA_MID`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`2`, t_service=`2`, t_db_visible=`2`, t_exec=`2`): CIR/MID matching detects BIO_V2 vs CIR BIO_V1 divergence and emits YELLOW link.
+1. **Step 2** `Enter` (country=`MS_A`, actor=`BORDER_MS_A`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`3`, t_service=`3`, t_db_visible=`3`, t_exec=`3`): Automated border gate blocks traveler due to invalidated ETIAS + unverified YELLOW MID link.
+
+### Formal Research Questions for Agents 01 & 02
+- [ ] Under Reg 2018/1240 (ETIAS) Art. 36, does passport replacement with a transliteration change require an entirely new ETIAS application, and can an automated MID YELLOW link under Reg 2019/817 Arts. 28-32 stall even a newly applied ETIAS or residence-permit holder at carrier boarding / border entry?
+- [ ] Under Reg 2019/817 Art. 32, which authority bears statutory competence to manually verify and resolve a MID YELLOW link created by lawful passport transliteration change before physical arrival at the external border?
+- [ ] Does an unverified MID YELLOW link alone constitute a lawful ground for entry refusal under SBC Art. 14, or only referral to second-line verification?
+
+---
+
+## 4. `PROBE_4_LEAN_P5_NON_COMMUTATIVITY` — Lean P5 Non-Commutativity: T_A(T_B(S)) != T_B(T_A(S)) Under Lawful Transitions
+
+- **Epistemic Status**: `HYPOTHETICAL_PENDING_REVIEW` | `EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING`
+- **Engines**: `P5_NON_COMMUTATIVITY, B_TEMPORAL, D_DB_INCONSISTENCY`
+- **Target Property Tested**: `T_A(T_B(S)) == T_B(T_A(S)) (P5 commutativity fails)`
+- **Z3 Primary Result**: `SAT` (SAT=2, UNSAT_controls=2, UNKNOWN=0)
+- **Oracle Differential Replay Agreed**: `True` (`replay_ok=True`)
+- **Hypothetical Rules Invoked**: `HYP_DOC_REVOKE, HYP_IO_SYNC`
+
+### Minimized Witness Assignment
+```json
+{'op_a_code': 0, 'op_a_name': 'Revoke', 'op_b_code': 1, 'op_b_name': 'Synchronize', 'init_res_valid': True, 'init_ees_present': True, 'init_ees_exempt': True, 'init_sync_vis_valid_pending': True, 'init_vis_status': 'REVOKED_EX_NUNC'}
+```
+
+### Step-by-Step Exploratory Trace
+1. **Step 0** `Revoke` (country=`MS_A`, actor=`IMMIGRATION_MS_A`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`10`, t_service=`10`, t_db_visible=`10`, t_exec=`10`): Revokes RES_1 and enqueues VIS revocation visible at t=10.
+1. **Step 1** `Synchronize` (country=`MS_A`, actor=`EU_LISA_VIS`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`10`, t_service=`10`, t_db_visible=`10`, t_exec=`10`): Flushes pending sync_queue messages with visible_at <= 10.
+
+**Permuted Order (`B` then `A`)**:
+- **Step 0** `Synchronize`: Flushes pending sync_queue messages with visible_at <= 10.
+- **Step 1** `Revoke`: Revokes RES_1 and enqueues VIS revocation visible at t=10.
+- **Divergence Observed in Oracle**: AB VIS=`['REVOKED_EX_NUNC']` queue_len=`0` vs BA VIS=`['VALID']` queue_len=`1`
+
+### Formal Research Questions for Agents 01 & 02
+- [ ] When an administrative revocation (Revoke) and an eu-LISA central synchronization batch (Synchronize) occur at the same legal instant, does EU law (VIS/SIS/EES Regulations) specify deterministic ordering or idempotent timestamp precedence to prevent stale VALID status persisting in VIS?
+- [ ] In Lean 4 P5 partial-order reduction (POR), which pairs of legal transitions can be proved genuinely independent (commuting) vs. requiring explicit serialization barriers?
+
+---

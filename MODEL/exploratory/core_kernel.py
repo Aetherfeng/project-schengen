@@ -1,0 +1,441 @@
+"""
+Domain-Agnostic Legal State Space Kernel (`LegalStateSpaceCore`).
+
+Track 1 (EXPLORATORY_MODEL) implementation of the generic formal legal state-machine
+kernel specified in `MODEL/state_machine/state_variable_design.md` and
+`docs/stage4_architecture.md`.
+
+Zero domain-specific (Schengen) constants appear in this module.
+All exploratory rules and manifests emitted by this kernel explicitly enforce the
+Track-1 epistemic tag:
+    status = "HYPOTHETICAL_PENDING_REVIEW"
+    disclaimer = "EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING"
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import platform
+from abc import ABC, abstractmethod
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
+from enum import Enum
+from typing import Any, Dict, Generic, List, Optional, Sequence, Tuple, TypeVar
+
+EXPLORATORY_DISCLAIMER = "EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING"
+EXPLORATORY_RULE_STATUS = "HYPOTHETICAL_PENDING_REVIEW"
+
+StateT = TypeVar("StateT")
+ActionT = TypeVar("ActionT")
+EntitlementT = TypeVar("EntitlementT")
+FactT = TypeVar("FactT")
+
+
+class ActProvenance(str, Enum):
+    """Mandatory lawfulness provenance tag for every state-transition step."""
+
+    LAWFUL_STATUTORY_ACT = "LAWFUL_STATUTORY_ACT"
+    UNLAWFUL_ADMIN_ACT = "UNLAWFUL_ADMIN_ACT"
+    DATA_ERROR_OR_OMISSION = "DATA_ERROR_OR_OMISSION"
+    INTERPRETIVE_DISPUTE_BRANCH = "INTERPRETIVE_DISPUTE_BRANCH"
+
+
+class ClassificationTrack(str, Enum):
+    """Four-track classification preventing conflation of lawful conflicts with faults."""
+
+    TRACK1_LAWFUL_SYSTEMIC_ANOMALY = "TRACK1_LAWFUL_SYSTEMIC_ANOMALY"
+    TRACK2_UNLAWFUL_ADMIN_ACT = "TRACK2_UNLAWFUL_ADMIN_ACT"
+    TRACK3_DATA_ERROR_OR_OMISSION = "TRACK3_DATA_ERROR_OR_OMISSION"
+    TRACK4_INTERPRETIVE_DISPUTE = "TRACK4_INTERPRETIVE_DISPUTE"
+
+
+class AnomalyEngine(str, Enum):
+    """Six independent anomaly search engines (Engines A-F) + P5 commutativity."""
+
+    A_CONFLICT = "A_CONFLICT"
+    B_TEMPORAL = "B_TEMPORAL"
+    C_CROSS_BORDER = "C_CROSS_BORDER"
+    D_DB_INCONSISTENCY = "D_DB_INCONSISTENCY"
+    E_RIGHTS_LOSS = "E_RIGHTS_LOSS"
+    F_CIRCUMVENTION = "F_CIRCUMVENTION"
+    P5_NON_COMMUTATIVITY = "P5_NON_COMMUTATIVITY"
+
+
+@dataclass(frozen=True)
+class EventTimestamps:
+    """
+    Six distinct legal timestamps (mandatory temporal separation).
+
+    Discrete integer ticks (e.g. days or hours since epoch t=0).
+    Never collapse legal time into a single scalar timestamp.
+    """
+
+    t_legal_effect: int
+    t_decision: int
+    t_service: int
+    t_db_entry: int
+    t_db_visible: int
+    t_execution: int
+
+    def validate_monotone_db_pipeline(self) -> bool:
+        """Database visibility cannot precede database entry."""
+        return self.t_db_visible >= self.t_db_entry
+
+    def detect_temporal_windows(self) -> Dict[str, bool]:
+        """Classify key temporal anomaly windows defined in Stage 4 design."""
+        return {
+            "retroactive_annulment_gap": self.t_legal_effect < self.t_decision,
+            "unserved_decision_db_write": (
+                self.t_decision <= self.t_db_entry < self.t_service
+            ),
+            "db_sync_lag_after_legal_effect": self.t_legal_effect < self.t_db_visible,
+            "db_sync_lag_after_service": self.t_service < self.t_db_visible,
+            "premature_db_visibility": self.t_db_visible < self.t_legal_effect,
+            "execution_after_decision": self.t_execution > self.t_decision,
+        }
+
+    def to_dict(self) -> Dict[str, int]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class RuleCard:
+    """
+    Declarative rule metadata card.
+
+    In Track 1 (MODEL/exploratory/), `status` MUST remain `"HYPOTHETICAL_PENDING_REVIEW"`.
+    """
+
+    rule_id: str
+    instrument: str
+    article_pinpoint: str
+    summary: str
+    status: str = EXPLORATORY_RULE_STATUS
+    precedence_tier: str = "UNVERIFIED_EXPLORATORY"
+    temporal_anchor: str = "t_legal_effect"
+    disclaimer: str = EXPLORATORY_DISCLAIMER
+
+    def __post_init__(self) -> None:
+        if self.status != EXPLORATORY_RULE_STATUS:
+            raise ValueError(
+                f"Track-1 exploratory RuleCard {self.rule_id!r} must carry "
+                f"status={EXPLORATORY_RULE_STATUS!r}, got {self.status!r}"
+            )
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class TransitionStep(Generic[ActionT]):
+    """Single timestamped, provenance-tagged state-machine transition."""
+
+    step_index: int
+    action: ActionT
+    actor: str
+    provenance: ActProvenance
+    timestamps: EventTimestamps
+    invoked_rules: Tuple[str, ...] = ()
+    note: str = ""
+    rule_status: str = EXPLORATORY_RULE_STATUS
+
+    def __post_init__(self) -> None:
+        if self.rule_status != EXPLORATORY_RULE_STATUS:
+            raise ValueError(
+                "Track-1 TransitionStep must be tagged HYPOTHETICAL_PENDING_REVIEW"
+            )
+
+    def to_dict(self) -> Dict[str, Any]:
+        action_repr = (
+            self.action.to_dict()
+            if hasattr(self.action, "to_dict")
+            else str(self.action)
+        )
+        return {
+            "step_index": self.step_index,
+            "action": action_repr,
+            "actor": self.actor,
+            "provenance": self.provenance.value,
+            "timestamps": self.timestamps.to_dict(),
+            "invoked_rules": list(self.invoked_rules),
+            "note": self.note,
+            "rule_status": self.rule_status,
+        }
+
+
+@dataclass(frozen=True)
+class TransitionResult(Generic[StateT]):
+    """Explicit result of applying a transition (never silent failure)."""
+
+    ok: bool
+    next_state: Optional[StateT]
+    violation_reason: Optional[str] = None
+
+
+class LegalTransitionSystem(ABC, Generic[StateT, ActionT, EntitlementT, FactT]):
+    """
+    Abstract interface matching the Lean 4 `LegalTransitionSystem` typeclass:
+        precondition   : State -> Action -> Prop
+        step           : State -> Action -> Option State
+        entitlements   : State -> Entitlement -> Prop
+        historicalFact : State -> Fact -> Prop
+        isDbCorrection : Action -> Prop
+        isSyncAction   : Action -> Prop
+        independent    : Action -> Action -> State -> Prop
+    """
+
+    @abstractmethod
+    def precondition(self, state: StateT, step: TransitionStep[ActionT]) -> Tuple[bool, str]:
+        """Return (is_satisfied, diagnostic_reason)."""
+
+    @abstractmethod
+    def step(self, state: StateT, step: TransitionStep[ActionT]) -> TransitionResult[StateT]:
+        """Execute one deterministic state transition."""
+
+    @abstractmethod
+    def entitlements(self, state: StateT) -> Sequence[EntitlementT]:
+        """Extract substantive legal entitlements from state."""
+
+    @abstractmethod
+    def historical_facts(self, state: StateT) -> Sequence[FactT]:
+        """Extract immutable ground-truth historical facts from state."""
+
+    @abstractmethod
+    def is_db_correction(self, action: ActionT) -> bool:
+        """True iff action is a DB correction/deletion operator (Lean P3 scope)."""
+
+    @abstractmethod
+    def is_sync_action(self, action: ActionT) -> bool:
+        """True iff action is an IT synchronization operator (Lean P4 scope)."""
+
+    def check_p1_precondition_soundness(
+        self, state: StateT, step: TransitionStep[ActionT], res: TransitionResult[StateT]
+    ) -> bool:
+        """P1: If step succeeds, precondition must have held."""
+        pre_ok, _ = self.precondition(state, step)
+        return (not res.ok) or pre_ok
+
+    def check_p3_history_immutability(
+        self,
+        before: StateT,
+        step: TransitionStep[ActionT],
+        after: StateT,
+    ) -> bool:
+        """P3: DB correction/deletion never alters immutable historical facts."""
+        if not self.is_db_correction(step.action):
+            return True
+        return tuple(self.historical_facts(before)) == tuple(self.historical_facts(after))
+
+    def check_p4_sync_non_creation(
+        self,
+        before: StateT,
+        step: TransitionStep[ActionT],
+        after: StateT,
+    ) -> bool:
+        """P4: Database synchronization never creates new substantive entitlements."""
+        if not self.is_sync_action(step.action):
+            return True
+        return set(self.entitlements(after)).issubset(set(self.entitlements(before)))
+
+    def replay_trace(
+        self,
+        initial_state: StateT,
+        steps: Sequence[TransitionStep[ActionT]],
+    ) -> Tuple[bool, List[StateT], Dict[str, Any]]:
+        """
+        Deterministically replay a trace while checking P1, P3, and P4 at every step.
+        """
+        states: List[StateT] = [initial_state]
+        cur = initial_state
+        p1_all = True
+        p3_all = True
+        p4_all = True
+        step_reports: List[Dict[str, Any]] = []
+
+        for st in steps:
+            pre_ok, pre_msg = self.precondition(cur, st)
+            res = self.step(cur, st)
+            p1_ok = self.check_p1_precondition_soundness(cur, st, res)
+            p1_all = p1_all and p1_ok
+
+            if not res.ok or res.next_state is None:
+                step_reports.append(
+                    {
+                        "step_index": st.step_index,
+                        "ok": False,
+                        "precondition_ok": pre_ok,
+                        "precondition_msg": pre_msg,
+                        "violation_reason": res.violation_reason,
+                    }
+                )
+                return (
+                    False,
+                    states,
+                    {
+                        "p1_precondition_soundness": p1_all,
+                        "p3_history_immutability": p3_all,
+                        "p4_sync_non_creation": p4_all,
+                        "steps": step_reports,
+                    },
+                )
+
+            nxt = res.next_state
+            p3_ok = self.check_p3_history_immutability(cur, st, nxt)
+            p4_ok = self.check_p4_sync_non_creation(cur, st, nxt)
+            p3_all = p3_all and p3_ok
+            p4_all = p4_all and p4_ok
+
+            step_reports.append(
+                {
+                    "step_index": st.step_index,
+                    "ok": True,
+                    "precondition_ok": pre_ok,
+                    "p1_ok": p1_ok,
+                    "p3_ok": p3_ok,
+                    "p4_ok": p4_ok,
+                }
+            )
+            states.append(nxt)
+            cur = nxt
+
+        return (
+            True,
+            states,
+            {
+                "p1_precondition_soundness": p1_all,
+                "p3_history_immutability": p3_all,
+                "p4_sync_non_creation": p4_all,
+                "steps": step_reports,
+            },
+        )
+
+
+@dataclass
+class ProbeManifestEntry:
+    """Machine-readable audit record for a single bounded Z3 exploratory probe."""
+
+    probe_id: str
+    title: str
+    engines: List[str]
+    classification_track: str
+    rule_status: str
+    epistemic_label: str
+    invoked_hypothetical_rules: List[Dict[str, Any]]
+    raw_variable_domains: Dict[str, Any]
+    exact_encoded_constraints: List[str]
+    pruning_symmetry_blocking_clauses: List[str]
+    timeout_cap_ms: int
+    searched_combinations: int
+    sat_count: int
+    unsat_count: int
+    unknown_count: int
+    unexplored_space_disclosure: str
+    solver_runtime_ms: float
+    primary_query_result: str
+    control_queries: List[Dict[str, Any]]
+    minimized_witness: Optional[Dict[str, Any]]
+    differential_oracle_verification: Dict[str, Any]
+    cluster_signature: str
+    research_questions_for_legal_team: List[str]
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+class SearchManifestBuilder:
+    """
+    Constructs a transparent, governance-compliant `search_manifest.json`
+    disclosing exact domains, constraints, pruning, SAT/UNSAT/UNKNOWN counts,
+    timeouts, unexplored space, and differential oracle results.
+    """
+
+    def __init__(
+        self,
+        run_id: str,
+        track: str = "TRACK_1_EXPLORATORY_MODEL",
+        solver_name: str = "Z3",
+        solver_version: str = "unknown",
+    ) -> None:
+        self.run_id = run_id
+        self.track = track
+        self.solver_name = solver_name
+        self.solver_version = solver_version
+        self.created_at_utc = datetime.now(timezone.utc).isoformat()
+        self.entries: List[ProbeManifestEntry] = []
+
+    @staticmethod
+    def compute_cluster_signature(
+        engines: Sequence[str],
+        rule_ids: Sequence[str],
+        action_skeleton: Sequence[str],
+        violated_property: str,
+    ) -> str:
+        payload = json.dumps(
+            {
+                "engines": sorted(engines),
+                "rules": sorted(rule_ids),
+                "actions": list(action_skeleton),
+                "property": violated_property,
+            },
+            sort_keys=True,
+        ).encode("utf-8")
+        return hashlib.sha256(payload).hexdigest()[:16]
+
+    def add_entry(self, entry: ProbeManifestEntry) -> None:
+        if entry.rule_status != EXPLORATORY_RULE_STATUS:
+            raise ValueError(
+                f"Manifest entry {entry.probe_id} violated Track-1 rule_status invariant"
+            )
+        if EXPLORATORY_DISCLAIMER not in entry.epistemic_label:
+            raise ValueError(
+                f"Manifest entry {entry.probe_id} missing mandatory exploratory disclaimer"
+            )
+        self.entries.append(entry)
+
+    def build(self) -> Dict[str, Any]:
+        total_sat = sum(e.sat_count for e in self.entries)
+        total_unsat = sum(e.unsat_count for e in self.entries)
+        total_unknown = sum(e.unknown_count for e in self.entries)
+        total_searched = sum(e.searched_combinations for e in self.entries)
+        all_oracle_agreed = all(
+            e.differential_oracle_verification.get("agreed", False)
+            for e in self.entries
+        )
+
+        return {
+            "manifest_schema_version": "1.0.0-wave1-exploratory",
+            "run_id": self.run_id,
+            "created_at_utc": self.created_at_utc,
+            "governance_track": self.track,
+            "rule_approval_status": EXPLORATORY_RULE_STATUS,
+            "epistemic_disclaimer": EXPLORATORY_DISCLAIMER,
+            "epistemic_warnings": [
+                "FINITE CANDIDATE DOMAIN != EXHAUSTIVE SEARCH OF THE SCHENGEN LEGAL SYSTEM.",
+                "Z3 SAT WITNESS != CONFIRMED LEGAL FINDING (EXPLORATORY RESEARCH QUESTION ONLY).",
+                "PYTHON ORACLE REPLAY CHECKS IMPLEMENTATION CONSISTENCY ONLY, NOT INDEPENDENT LEGAL TRUTH.",
+                "SAT WITNESS COUNT IS NOT A QUALITY METRIC.",
+            ],
+            "environment": {
+                "python_version": platform.python_version(),
+                "platform": platform.platform(),
+                "solver_name": self.solver_name,
+                "solver_version": self.solver_version,
+            },
+            "aggregate_counts": {
+                "probe_count": len(self.entries),
+                "total_searched_queries": total_searched,
+                "total_sat": total_sat,
+                "total_unsat": total_unsat,
+                "total_unknown": total_unknown,
+                "all_differential_oracle_checks_passed": all_oracle_agreed,
+            },
+            "probes": [e.to_dict() for e in self.entries],
+        }
+
+    def write_json(self, output_path: str) -> Dict[str, Any]:
+        manifest = self.build()
+        with open(output_path, "w", encoding="utf-8") as fh:
+            json.dump(manifest, fh, indent=2, sort_keys=False)
+            fh.write("\n")
+        return manifest
