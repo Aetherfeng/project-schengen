@@ -24,7 +24,7 @@
 | **`M`** | Ring 3 | **International & Temporary Protection (incl. 2024 Pact)** (`Regs 2024/1347`, `2024/1348`, `2024/1351`, `2024/1356`, `Dir 2024/1346`, `Dir 2001/55/EC` Temporary Protection) | `LEGAL/EU/wave1_core_rule_cards.json` | `WAVE1_PARTIAL_TEMPPROT_PENDING` |
 | **`N`** | Ring 3 | **Return Procedures** (`Dir 2008/115/EC`) | `LEGAL/EU/wave1_core_rule_cards.json` | `WAVE1_CORE_AUDITED` |
 | **`O`** | Ring 3 | **EU Residence & Migration Directives** (`Dirs 2024/1233`, `2021/1883`, `2016/801`, `2014/66`, `2014/36`, `Reg 1030/2002`) | `LEGAL/EU/legal_universe_inventory.csv` | `INVENTORY_ONLY` |
-| **`P`** | Ring 2 | **Domestic Law of Relevant Jurisdictions** (8 divergence axes across `JURISDICTION_REGISTER.csv`) | `LEGAL/NATIONAL/` | `IN_PROGRESS_FULL_50x8_ROLLOUT` |
+| **`P`** | Ring 2 | **Domestic Law of Relevant Jurisdictions** (8 divergence axes across all 50 rows of `JURISDICTION_REGISTER.csv`) | `LEGAL/NATIONAL/COVERAGE_50x8_SUMMARY.md` | `FIRST_PASS_50_OF_50_COMPLETE_PARTIAL_L5` |
 | **`Q`** | Ring 1/3 | **Carrier Liability & Pre-Border Gatekeeping** (`Dir 2001/51/EC`, `CISA Art. 26`, `Dir 2004/82/EC` API, `Dir 2016/681` PNR, *Touring Tours* C-412/17) | `LEGAL/EU/wave2_expanded_rule_cards.json` | `WAVE2_CORE_AUDITED` |
 | **`R`** | Ring 1/3 | **Fundamental Rights & Data Protection Floors** (`EU Charter Arts. 7, 8, 18, 19, 47`, `GDPR Reg 2016/679`, `LED Dir 2016/680`, *Ligue des droits humains* C-817/19) | `LEGAL/EU/wave2_expanded_rule_cards.json` | `WAVE2_CORE_AUDITED` |
 
