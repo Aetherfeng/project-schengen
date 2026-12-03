@@ -20,18 +20,21 @@ A person does **not** hold a single global boolean `is_legal : Bool`. At any glo
 
 ---
 
-## 2. Six Distinct Legal Timestamps (Mandatory Temporal Separation)
+## 2. Nine Distinct Legal Timestamps (Mandatory Temporal Separation — Expanded per `DSP-003` / `DEC-012`)
 
-Never collapse legal time into a single `timestamp` field. Every administrative act, status transition, or database mutation carries a structured 6-tuple `EventTimestamps`:
+Never collapse legal time into a single `timestamp` field. Every administrative act, status transition, pre-boarding gate, or database mutation carries a structured **9-tuple `EventTimestamps`** (expanded from 6 to 9 timestamps after Stage 1 Blind Review `DSP-003`):
 
 | Field | Symbol | Legal Meaning | Example |
 |---|---|---|---|
+| **Application Time** | `t_application` | Instant an application or procedural claim is formally lodged | Controls minor age-out under Dir 2003/86/EC (*A & S* C-550/16), Dublin/AMMR cutoffs, and pending-application stay shields |
+| **Pre-Boarding Check Time** | `t_pre_boarding_check` | Instant a private carrier verifies travel documents / ETIAS / API / PNR outside Schengen under Dir 2001/51/EC & CISA Art. 26 | Airline denies boarding to *Ryanair* C-754/18 IE/CY cardholder before reaching Schengen external border |
 | **Legal Effect Time** | `t_legal_effect` | Instant the legal right, obligation, or revocation takes substantive legal effect (may be retroactive for *ex tunc* annulment or deferred for delayed entry into force) | Visa annulment (*ex tunc* to issue date); residence permit validity start |
 | **Decision Time** | `t_decision` | Instant the competent authority formally adopts/signs the administrative or judicial act | Prefecture signs permit revocation order |
 | **Service / Notification Time** | `t_service` | Instant the decision is legally served/notified to the individual under national administrative law | Registered mail / digital portal receipt date |
 | **Database Entry Time** | `t_db_entry` | Instant an officer or national system writes/updates the record in a national or central EU IT system | N.SIS operator enters Art. 24 alert or triggers EES Art. 35(6) erasure |
 | **Database Visibility Time** | `t_db_visible` | Instant the updated record becomes queryable by another Member State's border/visa/police authorities via ESP/CIR/central DB | MS-B border guard sees MS-A's revocation or alert deletion |
-| **Physical Execution Time** | `t_execution` | Instant a physical/operational border or enforcement action occurs | Actual external border crossing, boarding denial, physical departure starting Dir 2008/115 Art. 11 entry-ban clock (*Ouhrami* C-225/16) |
+| **Physical Execution Time** | `t_execution` | Instant a physical/operational border or enforcement action occurs | Actual external border crossing, physical departure starting Dir 2008/115 Art. 11 entry-ban clock (*Ouhrami* C-225/16) |
+| **System Cutover Time** | `t_cutover` | Statutory transition instant between legacy and upgraded legal/IT regimes | EES progressive-start cutover (`2025-10-12` → `2026-04-10`, Reg 2025/1534); 2024 Asylum Pact application dates (`2026-06-12` / `2026-07-01`) |
 
 ### Key Temporal Anomaly Windows Exposed by This 6-Tuple
 - **Retroactive Annulment Gap**: `t_legal_effect < t_decision` (e.g., Visa Code Art. 34 annulment voiding already-completed EES stays).
@@ -140,7 +143,9 @@ DatabaseState {
   etias_record           : Option<ETIASRecord>        -- linked_passport_id, status, hit_flags, timestamps
   cir_identities         : Set<CIRIdentity>           -- Reg 2019/817-818 unified identity records
   mid_links              : Set<MIDLink>               -- (id_a, id_b, color: WHITE|YELLOW|GREEN|RED, verified, source_systems)
-  eurodac_present        : Bool                       -- asylum/irregular entry biometric presence
+  eurodac_record         : Option<EurodacRecord>      -- Reg 2024/1358 biometric/asylum/screening presence (linked to CIR/MID)
+  ecris_tcn_record       : Option<EcrisTcnRecord>     -- Reg 2019/816 criminal-record pointer (linked to CIR/MID)
+  api_pnr_submissions    : Set<CarrierDataRecord>     -- Dir 2004/82/EC API & Dir 2016/681 PNR pre-border records
   sync_queue             : Set<PendingSyncMessage>    -- in-flight updates (source_sys, target_sys, visible_at)
 }
 ```
@@ -185,6 +190,7 @@ ActProvenance ∈ {
 | 16 | `Synchronize` | eu-LISA / National Interfaces (ESP/CIR/MID) | Reg 2019/817; Reg 2019/818; EES Art. 8 | Non-empty `sync_queue` whose delivery time `<= current_clock` (or scheduled batch sync) | Advances `t_db_visible` across `EES`/`VIS`/`SIS`/`ETIAS`/`CIR`/`MID`; executes `MID` matching (may emit `YELLOW`/`RED` link); **MUST NOT create substantive entitlements** (Lean P4!) | `DB_SYNC` |
 | 17 | `ChangePassport` | Traveler + Issuing Third Country / MS | ETIAS Art. 36; Visa Code Handbook; Reg 2018/1862 Art. 38 | Traveler acquires new travel document (expiry, full pages, loss/theft, dual nationality, or name change) | Adds new `PASSPORT`; old passport `EXPIRED` or `LOST_STOLEN_INVALIDATED`; auto-invalidates passport-bound `ETIAS`; tests visa-in-old-passport & `MID` link continuity | `DOC_IDENTITY` |
 | 18 | `ChangeResidenceStatus` | Traveler + MS Authority / Statutory Event | Dir 2003/109 Art. 9(4); Dir 2004/38; Dir 2021/1883; Reg 2024/1347 | Statutory status transition (e.g., short-stay → resident; LTR MS-1 → LTR MS-2; marriage to EU citizen; sponsor permit loss; 12-month EU absence; naturalisation) | Mutates `identity_categories`, `stay_basis`, `ees_exempt`; triggers mandatory downstream duties (e.g., EES Art. 35(6) erasure, MS-1 LTR extinguishment, SIS Art. 40 deletion) | `STATUS_TRANS` |
+| 19 | `PreBoardCheck` | Private Carrier (Airline / Ferry / Coach) | Dir 2001/51/EC; CISA Art. 26; Dir 2004/82/EC (API); Dir 2016/681 (PNR); *Touring Tours* C-412/17 | Traveler attempts boarding to Schengen external border (`t_pre_boarding_check`); carrier queries ETIAS/VIS carrier gateway + SBC Art. 39 doc rules (prohibited as systematic check on internal coach routes) | Either clears boarding (writes API/PNR record) OR issues *de facto* boarding denial **without** creating an EES refusal record or Charter Art. 47 judicial appeal notice (`DSP-001`) | `CARRIER_GATE` |
 
 ---
 
