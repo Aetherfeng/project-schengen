@@ -2,7 +2,7 @@
   "governance_disclaimer": "EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING",
   "rule_status": "HYPOTHETICAL_PENDING_REVIEW",
   "charter_compliance": "PROJECT_CHARTER.md v2.1.0 §7 (DEC-028)",
-  "engine": "dynamic_bmc_v2_50_jurisdictions",
+  "engine": "dynamic_bmc_v3_50_jurisdictions",
   "z3_version": "4.15.4",
   "jurisdiction_count": 50,
   "physical_european_jurisdictions": 49,
@@ -143,7 +143,7 @@
   "variable_domains": {
     "act": "Int in [0..11] (['WAIT_STAY', 'ENTER_JURISDICTION', 'EXIT_JURISDICTION', 'APPLY_RENEWAL_OR_PERMIT', 'GRANT_RESIDENCE_PERMIT', 'REVOKE_PERMIT_AND_SIS_ALERT', 'APPEAL_AND_JUDICIAL_SUSPENSION', 'SYNC_EU_DATABASES', 'RENEW_PASSPORT_TRANSLIT_DRIFT', 'CARRIER_PRE_BOARD_CHECK', 'GRANT_CISA20_2_BILATERAL_EXT', 'SCREENING_OR_ASYLUM_2024_PACT'])",
     "act_j": "Int in [0..49] (0..48 = AT..ES-LLIVIA physical European jurisdictions; 49 = EXTERNAL_THIRD_COUNTRY sentinel)",
-    "dt": "Int in [1..180] for WAIT_STAY; [0..5] for admin/service acts; 0 for border/sync/carrier acts",
+    "dt": "Int in [1..180] for WAIT_STAY (act == 0); 0 for ALL non-WAIT_STAY actions (act != 0)",
     "traveler_class": "Int in [0..6] (['ANNEX_I_VISA_REQ', 'ANNEX_II_VISA_EXEMPT', 'TURKISH_SERVICE_PROVIDER', 'DIR_2004_38_FAMILY_TCN', 'WA_OR_AFMP_BENEFICIARY', 'MICROSTATE_ART2_3_G_NATIONAL', 'ASYLUM_SCREENING_APPLICANT'])",
     "visa_type": "Int in [0..5] (['NONE', 'UNIFORM_C_SINGLE_ENTRY', 'UNIFORM_C_DOUBLE_ENTRY', 'UNIFORM_C_MULTI_ENTRY', 'DIR2004_38_RESIDENCE_CARD', 'GIBRALTAR_ES_ANNEX22_CARD'])",
     "t_cutover": "Int in [0, 10] (Reg (EU) 2025/1534 EES progressive cutover & 2024 Pact anchor)",
@@ -167,70 +167,75 @@
   },
   "pruning_and_blocking_clauses": {
     "minimal_depth_emergence": "Category c emerges strictly at step k (not at any t in 0..k-1)",
-    "causal_irreducibility_filter": "Every accepted anomaly trace (cat > 0) passes deterministic single-step deletion replay is_causally_irreducible(trace) == True across all i in 1..k",
+    "causal_irreducibility_filter": "Every accepted anomaly trace (cat > 0) passes generalized causal minimality is_causally_irreducible(trace) == True (resists single-step deletion, wait-merging, contiguous 2/3-step detour collapse, and S[0]-origin collapse)",
     "anti_padding_hygiene": [
+      "Every non-WAIT_STAY action enforces dt == 0 (act != 0 => dt == 0) and WAIT_STAY enforces dt in [1..180], eliminating dt-splitting on GRANT/REVOKE/APPEAL",
       "No WAIT_STAY at EXTERNAL_THIRD_COUNTRY on step 1 when clock == 0 and no timers/days exist",
+      "No S[0]-origin EXIT_JURISDICTION to EXTERNAL_THIRD_COUNTRY (S[0] can already start directly at EXTERNAL_THIRD_COUNTRY)",
       "No two consecutive WAIT_STAY actions (single WAIT_STAY covers dt in [1..180])",
-      "Passing CARRIER_PRE_BOARD_CHECK must immediately precede ENTER_JURISDICTION to the same destination",
-      "Trajectory may not end on a passing no-op CARRIER_PRE_BOARD_CHECK",
-      "Consecutive ENTER_JURISDICTION steps allowed only when topological gateway/restricted-neighbor transit applies or internal gainful activity follows external entry when REVOKE_PERMIT_AND_SIS_ALERT is present",
+      "Passing CARRIER_PRE_BOARD_CHECK must immediately precede ENTER_JURISDICTION to the same destination, and trajectory may not end on a passing no-op CARRIER_PRE_BOARD_CHECK",
       "Any refusal or carrier block prior to the final step k must be followed immediately by APPEAL_AND_JUDICIAL_SUSPENSION",
-      "No empty non-Schengen detour or EXTERNAL_THIRD_COUNTRY roundtrip (ENTER non-Schengen -> EXIT, or EXTERNAL -> ENTER -> EXIT EXTERNAL)",
-      "For anomaly searches (cat > 0), intermediate WAIT_STAY must cross a statutory threshold (80d+ stay/EES, 90d rolling reset, >30d Malta grace, >90d provisional cap, 60d renewal window, permit/screening expiry, full t_cutover crossing, or overstay/flag trigger)",
-      "For anomaly searches (cat > 0), pre-EES RENEW_PASSPORT_TRANSLIT_DRIFT at t < k is allowed only when ETIAS mismatch friction occurs (disallowed in LEGAL_CONFLICT)"
+      "No empty non-Schengen detour or EXTERNAL_THIRD_COUNTRY roundtrip (ENTER non-Schengen -> EXIT, or EXTERNAL -> ENTER -> EXIT EXTERNAL), and no EXIT immediately following an inert ENTER (cat > 0)",
+      "No A -> B -> A location ping-pong (loc[t] == loc[t-2] when loc[t-1] != loc[t-2]) unless step t-1 changed a non-location legal state",
+      "For anomaly searches (cat > 0), intermediate WAIT_STAY (t < k) must cross an exact statutory transition boundary (>90d Schengen/EES/other-MS stay, 90d rolling reset, 31..90d Single Permit window with REVOKE, >90d provisional cap, 5d EES sync window, 60d renewal window, permit/CISA/Pact expiry, or exact clock == t_cutover immediately before EES/Pact-gated act)",
+      "For anomaly searches (cat > 0), every ENTER_JURISDICTION and EXIT_JURISDICTION must leave a durable legal/topological state change or be immediately required by the next action (no inert intra-Schengen hops, no unnecessary LI/microstate detours, no inert non-Schengen pass-throughs, and no no-op exits)",
+      "For anomaly searches (cat > 0), passing no-op CARRIER_PRE_BOARD_CHECK is forbidden (carrier check only fires on adverse/lawful block), GRANT_CISA20_2_BILATERAL_EXT requires >90d stay and cannot stack with APPLY_RENEWAL_OR_PERMIT, intermediate APPLY_RENEWAL_OR_PERMIT must be consumed by GRANT/stay/provisional conflict, and SYNC_EU_DATABASES cannot immediately precede REVOKE at the same MS",
+      "For anomaly searches (cat > 0), RENEW_PASSPORT_TRANSLIT_DRIFT is disallowed in SYSTEM_DATA_ERROR and LEGAL_CONFLICT, and pre-EES RENEW_PASSPORT at t < k is allowed only in ADMIN_FRICTION when ETIAS mismatch refusal/block occurs without RP/provisional override",
+      "For anomaly searches (cat > 0), intermediate border refusals and carrier blocks (lawful or adverse) at t < k are pruned, and intermediate APPEAL_AND_JUDICIAL_SUSPENSION (t < k) is allowed only when suspending an active SIS alert"
     ],
     "accepted_witness_blocking_clause": "Not(And(e[1].act == m.act[1], ..., e[k].act == m.act[k])) per (depth, category)",
     "cegar_reducible_blocking_clause": "Not(And(s0_class_profile_match, e[t].act, equiv_class(e[t].act_j), e[t].gainful, dt_regime(e[t].dt))) on rejected reducible candidates",
     "max_per_bucket": 10,
-    "max_cegar_attempts_per_bucket": 150,
+    "max_cegar_attempts_per_bucket": "120 for k=1..3; 200 for k=4..6",
     "per_check_timeout_ms": 15000
   },
   "search_bounds_and_open_horizon_disclosure": {
     "max_depth_searched": 6,
     "extensible_to_arbitrary_k": true,
-    "completeness_caveat": "Bounded search over depths k=1..6, max_per_bucket=10, max_cegar_attempts_per_bucket=150, and encoded 78-field state transitions across 49 physical European jurisdictions + 1 external sentinel. EXHAUSTED_UNSAT proves absence only within depth k and the encoded model; BUDGET_CAP_REACHED / CEGAR_ATTEMPT_CAP_REACHED means enumeration stopped at the cap, NOT exhaustion; chains at depth > max_depth or outside modeled statutes remain unexplored."
+    "completeness_caveat": "Bounded search over depths k=1..6, max_per_bucket=10, max_cegar_attempts_per_bucket=(120 for k=1..3; 200 for k=4..6), and encoded 78-field state transitions across 49 physical European jurisdictions + 1 external sentinel. EXHAUSTED_UNSAT proves absence only within depth k and the encoded model; BUDGET_CAP_REACHED / CEGAR_ATTEMPT_CAP_REACHED means enumeration stopped at the cap, NOT exhaustion; chains at depth > max_depth or outside modeled statutes remain unexplored."
   },
   "aggregate_counts": {
-    "total_solver_checks": 2029,
-    "total_sat_witnesses": 102,
-    "total_raw_sat_candidates": 2023,
-    "total_rejected_reducible": 1921,
-    "overall_irreducibility_acceptance_rate_pct": 5.04,
-    "total_unsat_checks": 6,
+    "total_solver_checks": 2344,
+    "total_sat_witnesses": 83,
+    "total_raw_sat_candidates": 2337,
+    "total_rejected_reducible": 2254,
+    "overall_irreducibility_acceptance_rate_pct": 3.55,
+    "total_unsat_checks": 7,
     "total_unknown_checks": 0,
-    "total_runtime_sec": 57.9739
+    "total_runtime_sec": 88.8379
   },
   "python_differential_replay": {
-    "replay_verified_traces": 102,
-    "replay_verified_state_snapshots": 466,
+    "replay_verified_traces": 83,
+    "replay_verified_state_snapshots": 378,
     "replay_mismatches": 0,
     "replay_agreement_pct": 100.0,
-    "anomaly_traces_count": 45,
-    "causally_irreducible_anomalies": 45,
+    "anomaly_traces_count": 27,
+    "causally_irreducible_anomalies": 27,
     "causal_irreducibility_pct": 100.0
   },
   "per_depth_results": {
     "k=1": {
       "depth": 1,
-      "runtime_sec": 0.415,
+      "cegar_attempt_cap": 120,
+      "runtime_sec": 0.9143,
       "categories": {
         "LAWFUL_NORMAL_TRAJECTORY": {
-          "sat_count": 7,
-          "raw_sat_candidates": 7,
+          "sat_count": 6,
+          "raw_sat_candidates": 6,
           "rejected_reducible_count": 0,
           "irreducibility_acceptance_rate_pct": 100.0,
           "unsat_checks": 1,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 120,
           "termination_reason": "EXHAUSTED_UNSAT",
-          "runtime_sec": 0.053,
+          "runtime_sec": 0.0649,
           "sample_trace_ids": [
             "BMC_K1_LAWFUL_01",
             "BMC_K1_LAWFUL_02",
             "BMC_K1_LAWFUL_03",
             "BMC_K1_LAWFUL_04",
             "BMC_K1_LAWFUL_05",
-            "BMC_K1_LAWFUL_06",
-            "BMC_K1_LAWFUL_07"
+            "BMC_K1_LAWFUL_06"
           ]
         },
         "ADMIN_FRICTION_TRAJECTORY": {
@@ -240,8 +245,9 @@
           "irreducibility_acceptance_rate_pct": 100.0,
           "unsat_checks": 1,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 120,
           "termination_reason": "EXHAUSTED_UNSAT",
-          "runtime_sec": 0.0097,
+          "runtime_sec": 0.1849,
           "sample_trace_ids": [
             "BMC_K1_ADMIN__01"
           ]
@@ -253,8 +259,9 @@
           "irreducibility_acceptance_rate_pct": 100.0,
           "unsat_checks": 1,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 120,
           "termination_reason": "EXHAUSTED_UNSAT",
-          "runtime_sec": 0.0009,
+          "runtime_sec": 0.164,
           "sample_trace_ids": []
         },
         "LEGAL_CONFLICT_OR_UNLAWFUL_TRAJECTORY": {
@@ -264,8 +271,9 @@
           "irreducibility_acceptance_rate_pct": 100.0,
           "unsat_checks": 1,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 120,
           "termination_reason": "EXHAUSTED_UNSAT",
-          "runtime_sec": 0.0058,
+          "runtime_sec": 0.1683,
           "sample_trace_ids": [
             "BMC_K1_LEGAL__01"
           ]
@@ -274,7 +282,8 @@
     },
     "k=2": {
       "depth": 2,
-      "runtime_sec": 2.2025,
+      "cegar_attempt_cap": 120,
+      "runtime_sec": 2.9592,
       "categories": {
         "LAWFUL_NORMAL_TRAJECTORY": {
           "sat_count": 10,
@@ -283,8 +292,9 @@
           "irreducibility_acceptance_rate_pct": 100.0,
           "unsat_checks": 0,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 120,
           "termination_reason": "BUDGET_CAP_REACHED",
-          "runtime_sec": 0.1694,
+          "runtime_sec": 0.1284,
           "sample_trace_ids": [
             "BMC_K2_LAWFUL_01",
             "BMC_K2_LAWFUL_02",
@@ -299,24 +309,22 @@
           ]
         },
         "ADMIN_FRICTION_TRAJECTORY": {
-          "sat_count": 9,
-          "raw_sat_candidates": 13,
-          "rejected_reducible_count": 4,
-          "irreducibility_acceptance_rate_pct": 69.23,
+          "sat_count": 6,
+          "raw_sat_candidates": 8,
+          "rejected_reducible_count": 2,
+          "irreducibility_acceptance_rate_pct": 75.0,
           "unsat_checks": 1,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 120,
           "termination_reason": "EXHAUSTED_UNSAT",
-          "runtime_sec": 0.1956,
+          "runtime_sec": 0.6019,
           "sample_trace_ids": [
             "BMC_K2_ADMIN__01",
             "BMC_K2_ADMIN__02",
             "BMC_K2_ADMIN__03",
             "BMC_K2_ADMIN__04",
             "BMC_K2_ADMIN__05",
-            "BMC_K2_ADMIN__06",
-            "BMC_K2_ADMIN__07",
-            "BMC_K2_ADMIN__08",
-            "BMC_K2_ADMIN__09"
+            "BMC_K2_ADMIN__06"
           ]
         },
         "SYSTEM_DATA_ERROR_TRAJECTORY": {
@@ -326,28 +334,31 @@
           "irreducibility_acceptance_rate_pct": 100.0,
           "unsat_checks": 1,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 120,
           "termination_reason": "EXHAUSTED_UNSAT",
-          "runtime_sec": 0.0339,
+          "runtime_sec": 0.3655,
           "sample_trace_ids": [
             "BMC_K2_SYSTEM_01"
           ]
         },
         "LEGAL_CONFLICT_OR_UNLAWFUL_TRAJECTORY": {
           "sat_count": 0,
-          "raw_sat_candidates": 150,
-          "rejected_reducible_count": 150,
+          "raw_sat_candidates": 120,
+          "rejected_reducible_count": 120,
           "irreducibility_acceptance_rate_pct": 0.0,
           "unsat_checks": 0,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 120,
           "termination_reason": "CEGAR_ATTEMPT_CAP_REACHED",
-          "runtime_sec": 1.282,
+          "runtime_sec": 1.3437,
           "sample_trace_ids": []
         }
       }
     },
     "k=3": {
       "depth": 3,
-      "runtime_sec": 8.5061,
+      "cegar_attempt_cap": 120,
+      "runtime_sec": 9.7139,
       "categories": {
         "LAWFUL_NORMAL_TRAJECTORY": {
           "sat_count": 10,
@@ -356,8 +367,9 @@
           "irreducibility_acceptance_rate_pct": 100.0,
           "unsat_checks": 0,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 120,
           "termination_reason": "BUDGET_CAP_REACHED",
-          "runtime_sec": 0.3409,
+          "runtime_sec": 0.1957,
           "sample_trace_ids": [
             "BMC_K3_LAWFUL_01",
             "BMC_K3_LAWFUL_02",
@@ -373,13 +385,14 @@
         },
         "ADMIN_FRICTION_TRAJECTORY": {
           "sat_count": 4,
-          "raw_sat_candidates": 150,
-          "rejected_reducible_count": 146,
-          "irreducibility_acceptance_rate_pct": 2.67,
+          "raw_sat_candidates": 120,
+          "rejected_reducible_count": 116,
+          "irreducibility_acceptance_rate_pct": 3.33,
           "unsat_checks": 0,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 120,
           "termination_reason": "CEGAR_ATTEMPT_CAP_REACHED",
-          "runtime_sec": 2.6069,
+          "runtime_sec": 2.8695,
           "sample_trace_ids": [
             "BMC_K3_ADMIN__01",
             "BMC_K3_ADMIN__02",
@@ -389,13 +402,14 @@
         },
         "SYSTEM_DATA_ERROR_TRAJECTORY": {
           "sat_count": 3,
-          "raw_sat_candidates": 150,
-          "rejected_reducible_count": 147,
-          "irreducibility_acceptance_rate_pct": 2.0,
+          "raw_sat_candidates": 120,
+          "rejected_reducible_count": 117,
+          "irreducibility_acceptance_rate_pct": 2.5,
           "unsat_checks": 0,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 120,
           "termination_reason": "CEGAR_ATTEMPT_CAP_REACHED",
-          "runtime_sec": 2.349,
+          "runtime_sec": 3.1341,
           "sample_trace_ids": [
             "BMC_K3_SYSTEM_01",
             "BMC_K3_SYSTEM_02",
@@ -403,27 +417,25 @@
           ]
         },
         "LEGAL_CONFLICT_OR_UNLAWFUL_TRAJECTORY": {
-          "sat_count": 5,
-          "raw_sat_candidates": 150,
-          "rejected_reducible_count": 145,
-          "irreducibility_acceptance_rate_pct": 3.33,
+          "sat_count": 1,
+          "raw_sat_candidates": 120,
+          "rejected_reducible_count": 119,
+          "irreducibility_acceptance_rate_pct": 0.83,
           "unsat_checks": 0,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 120,
           "termination_reason": "CEGAR_ATTEMPT_CAP_REACHED",
-          "runtime_sec": 2.4083,
+          "runtime_sec": 2.5776,
           "sample_trace_ids": [
-            "BMC_K3_LEGAL__01",
-            "BMC_K3_LEGAL__02",
-            "BMC_K3_LEGAL__03",
-            "BMC_K3_LEGAL__04",
-            "BMC_K3_LEGAL__05"
+            "BMC_K3_LEGAL__01"
           ]
         }
       }
     },
     "k=4": {
       "depth": 4,
-      "runtime_sec": 12.6074,
+      "cegar_attempt_cap": 200,
+      "runtime_sec": 18.9137,
       "categories": {
         "LAWFUL_NORMAL_TRAJECTORY": {
           "sat_count": 10,
@@ -432,8 +444,9 @@
           "irreducibility_acceptance_rate_pct": 100.0,
           "unsat_checks": 0,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 200,
           "termination_reason": "BUDGET_CAP_REACHED",
-          "runtime_sec": 0.4295,
+          "runtime_sec": 0.5155,
           "sample_trace_ids": [
             "BMC_K4_LAWFUL_01",
             "BMC_K4_LAWFUL_02",
@@ -448,56 +461,53 @@
           ]
         },
         "ADMIN_FRICTION_TRAJECTORY": {
-          "sat_count": 0,
-          "raw_sat_candidates": 150,
-          "rejected_reducible_count": 150,
-          "irreducibility_acceptance_rate_pct": 0.0,
+          "sat_count": 3,
+          "raw_sat_candidates": 200,
+          "rejected_reducible_count": 197,
+          "irreducibility_acceptance_rate_pct": 1.5,
           "unsat_checks": 0,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 200,
           "termination_reason": "CEGAR_ATTEMPT_CAP_REACHED",
-          "runtime_sec": 4.0945,
-          "sample_trace_ids": []
-        },
-        "SYSTEM_DATA_ERROR_TRAJECTORY": {
-          "sat_count": 5,
-          "raw_sat_candidates": 150,
-          "rejected_reducible_count": 145,
-          "irreducibility_acceptance_rate_pct": 3.33,
-          "unsat_checks": 0,
-          "unknown_checks": 0,
-          "termination_reason": "CEGAR_ATTEMPT_CAP_REACHED",
-          "runtime_sec": 3.8045,
+          "runtime_sec": 5.8365,
           "sample_trace_ids": [
-            "BMC_K4_SYSTEM_01",
-            "BMC_K4_SYSTEM_02",
-            "BMC_K4_SYSTEM_03",
-            "BMC_K4_SYSTEM_04",
-            "BMC_K4_SYSTEM_05"
+            "BMC_K4_ADMIN__01",
+            "BMC_K4_ADMIN__02",
+            "BMC_K4_ADMIN__03"
           ]
         },
+        "SYSTEM_DATA_ERROR_TRAJECTORY": {
+          "sat_count": 0,
+          "raw_sat_candidates": 190,
+          "rejected_reducible_count": 190,
+          "irreducibility_acceptance_rate_pct": 0.0,
+          "unsat_checks": 1,
+          "unknown_checks": 0,
+          "cegar_attempt_cap": 200,
+          "termination_reason": "EXHAUSTED_UNSAT",
+          "runtime_sec": 6.0516,
+          "sample_trace_ids": []
+        },
         "LEGAL_CONFLICT_OR_UNLAWFUL_TRAJECTORY": {
-          "sat_count": 6,
-          "raw_sat_candidates": 150,
-          "rejected_reducible_count": 144,
-          "irreducibility_acceptance_rate_pct": 4.0,
+          "sat_count": 1,
+          "raw_sat_candidates": 200,
+          "rejected_reducible_count": 199,
+          "irreducibility_acceptance_rate_pct": 0.5,
           "unsat_checks": 0,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 200,
           "termination_reason": "CEGAR_ATTEMPT_CAP_REACHED",
-          "runtime_sec": 3.2377,
+          "runtime_sec": 5.3436,
           "sample_trace_ids": [
-            "BMC_K4_LEGAL__01",
-            "BMC_K4_LEGAL__02",
-            "BMC_K4_LEGAL__03",
-            "BMC_K4_LEGAL__04",
-            "BMC_K4_LEGAL__05",
-            "BMC_K4_LEGAL__06"
+            "BMC_K4_LEGAL__01"
           ]
         }
       }
     },
     "k=5": {
       "depth": 5,
-      "runtime_sec": 15.251,
+      "cegar_attempt_cap": 200,
+      "runtime_sec": 25.653,
       "categories": {
         "LAWFUL_NORMAL_TRAJECTORY": {
           "sat_count": 10,
@@ -506,8 +516,9 @@
           "irreducibility_acceptance_rate_pct": 100.0,
           "unsat_checks": 0,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 200,
           "termination_reason": "BUDGET_CAP_REACHED",
-          "runtime_sec": 0.4183,
+          "runtime_sec": 0.632,
           "sample_trace_ids": [
             "BMC_K5_LAWFUL_01",
             "BMC_K5_LAWFUL_02",
@@ -523,49 +534,51 @@
         },
         "ADMIN_FRICTION_TRAJECTORY": {
           "sat_count": 2,
-          "raw_sat_candidates": 150,
-          "rejected_reducible_count": 148,
-          "irreducibility_acceptance_rate_pct": 1.33,
+          "raw_sat_candidates": 200,
+          "rejected_reducible_count": 198,
+          "irreducibility_acceptance_rate_pct": 1.0,
           "unsat_checks": 0,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 200,
           "termination_reason": "CEGAR_ATTEMPT_CAP_REACHED",
-          "runtime_sec": 4.5913,
+          "runtime_sec": 8.205,
           "sample_trace_ids": [
             "BMC_K5_ADMIN__01",
             "BMC_K5_ADMIN__02"
           ]
         },
         "SYSTEM_DATA_ERROR_TRAJECTORY": {
-          "sat_count": 3,
-          "raw_sat_candidates": 150,
-          "rejected_reducible_count": 147,
-          "irreducibility_acceptance_rate_pct": 2.0,
-          "unsat_checks": 0,
-          "unknown_checks": 0,
-          "termination_reason": "CEGAR_ATTEMPT_CAP_REACHED",
-          "runtime_sec": 4.5073,
-          "sample_trace_ids": [
-            "BMC_K5_SYSTEM_01",
-            "BMC_K5_SYSTEM_02",
-            "BMC_K5_SYSTEM_03"
-          ]
-        },
-        "LEGAL_CONFLICT_OR_UNLAWFUL_TRAJECTORY": {
           "sat_count": 0,
-          "raw_sat_candidates": 150,
-          "rejected_reducible_count": 150,
+          "raw_sat_candidates": 200,
+          "rejected_reducible_count": 200,
           "irreducibility_acceptance_rate_pct": 0.0,
           "unsat_checks": 0,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 200,
           "termination_reason": "CEGAR_ATTEMPT_CAP_REACHED",
-          "runtime_sec": 4.3964,
+          "runtime_sec": 8.42,
           "sample_trace_ids": []
+        },
+        "LEGAL_CONFLICT_OR_UNLAWFUL_TRAJECTORY": {
+          "sat_count": 1,
+          "raw_sat_candidates": 200,
+          "rejected_reducible_count": 199,
+          "irreducibility_acceptance_rate_pct": 0.5,
+          "unsat_checks": 0,
+          "unknown_checks": 0,
+          "cegar_attempt_cap": 200,
+          "termination_reason": "CEGAR_ATTEMPT_CAP_REACHED",
+          "runtime_sec": 7.0389,
+          "sample_trace_ids": [
+            "BMC_K5_LEGAL__01"
+          ]
         }
       }
     },
     "k=6": {
       "depth": 6,
-      "runtime_sec": 18.9918,
+      "cegar_attempt_cap": 200,
+      "runtime_sec": 30.6837,
       "categories": {
         "LAWFUL_NORMAL_TRAJECTORY": {
           "sat_count": 10,
@@ -574,8 +587,9 @@
           "irreducibility_acceptance_rate_pct": 100.0,
           "unsat_checks": 0,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 200,
           "termination_reason": "BUDGET_CAP_REACHED",
-          "runtime_sec": 0.6633,
+          "runtime_sec": 0.734,
           "sample_trace_ids": [
             "BMC_K6_LAWFUL_01",
             "BMC_K6_LAWFUL_02",
@@ -591,42 +605,44 @@
         },
         "ADMIN_FRICTION_TRAJECTORY": {
           "sat_count": 0,
-          "raw_sat_candidates": 150,
-          "rejected_reducible_count": 150,
+          "raw_sat_candidates": 200,
+          "rejected_reducible_count": 200,
           "irreducibility_acceptance_rate_pct": 0.0,
           "unsat_checks": 0,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 200,
           "termination_reason": "CEGAR_ATTEMPT_CAP_REACHED",
-          "runtime_sec": 4.9804,
+          "runtime_sec": 8.5592,
           "sample_trace_ids": []
         },
         "SYSTEM_DATA_ERROR_TRAJECTORY": {
-          "sat_count": 5,
-          "raw_sat_candidates": 150,
-          "rejected_reducible_count": 145,
-          "irreducibility_acceptance_rate_pct": 3.33,
+          "sat_count": 2,
+          "raw_sat_candidates": 200,
+          "rejected_reducible_count": 198,
+          "irreducibility_acceptance_rate_pct": 1.0,
           "unsat_checks": 0,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 200,
           "termination_reason": "CEGAR_ATTEMPT_CAP_REACHED",
-          "runtime_sec": 6.1173,
+          "runtime_sec": 9.8617,
           "sample_trace_ids": [
             "BMC_K6_SYSTEM_01",
-            "BMC_K6_SYSTEM_02",
-            "BMC_K6_SYSTEM_03",
-            "BMC_K6_SYSTEM_04",
-            "BMC_K6_SYSTEM_05"
+            "BMC_K6_SYSTEM_02"
           ]
         },
         "LEGAL_CONFLICT_OR_UNLAWFUL_TRAJECTORY": {
-          "sat_count": 0,
-          "raw_sat_candidates": 150,
-          "rejected_reducible_count": 150,
-          "irreducibility_acceptance_rate_pct": 0.0,
+          "sat_count": 1,
+          "raw_sat_candidates": 200,
+          "rejected_reducible_count": 199,
+          "irreducibility_acceptance_rate_pct": 0.5,
           "unsat_checks": 0,
           "unknown_checks": 0,
+          "cegar_attempt_cap": 200,
           "termination_reason": "CEGAR_ATTEMPT_CAP_REACHED",
-          "runtime_sec": 5.6392,
-          "sample_trace_ids": []
+          "runtime_sec": 9.497,
+          "sample_trace_ids": [
+            "BMC_K6_LEGAL__01"
+          ]
         }
       }
     }

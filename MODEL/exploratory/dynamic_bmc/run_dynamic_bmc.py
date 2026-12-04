@@ -1,5 +1,5 @@
 """
-CLI Runner for Dynamic Multi-Step Stateful 50-Jurisdiction Z3 Bounded Model Checker (v2).
+CLI Runner for Dynamic Multi-Step Stateful 50-Jurisdiction Z3 Bounded Model Checker (v3).
 
 GOVERNANCE NOTICE:
     EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING.
@@ -90,7 +90,7 @@ def _render_report(manifest: Dict[str, Any], traces: List[Dict[str, Any]]) -> st
     bounds = manifest["search_bounds_and_open_horizon_disclosure"]
 
     lines: List[str] = [
-        "# Dynamic Multi-Step Stateful 50-Jurisdiction Z3 Bounded Model Checker Report (v2)",
+        "# Dynamic Multi-Step Stateful 50-Jurisdiction Z3 Bounded Model Checker Report (v3)",
         "",
         f"> **Governance Status**: `{manifest['governance_disclaimer']}` (`{manifest['rule_status']}`)",
         f"> **Charter Standard**: `{manifest['charter_compliance']}`",
@@ -101,13 +101,13 @@ def _render_report(manifest: Dict[str, Any], traces: List[Dict[str, Any]]) -> st
         f"- **Jurisdictions Modeled**: `{manifest['physical_european_jurisdictions']}` physical European territories (`AT..ES-LLIVIA`) + `1` `EXTERNAL_THIRD_COUNTRY` sentinel (`{manifest['jurisdiction_count']}` total slots; `THIRD-BILAT` eliminated as physical location)",
         f"- **State Vector Width**: `{manifest['state_vector_width']}` explicit symbolic fields carried forward across `S[0] -> ... -> S[k]`",
         f"- **Timelines Modeled**: `9` distinct active timestamps (`{', '.join(manifest['variable_domains']['separated_timelines'])}`)",
-        f"- **Action Alphabet**: `12` free symbolic actions (`0..11`) × `50` slots × dynamic `dt ∈ [0..{MAX_DT_WAIT}]`",
+        f"- **Action Alphabet**: `12` free symbolic actions (`0..11`) × `50` slots × `dt ∈ [1..{MAX_DT_WAIT}]` for `WAIT_STAY` (`dt == 0` for all other actions)",
         f"- **Z3 Version**: `{manifest['z3_version']}`",
         f"- **Depths Searched**: `k = 1..{bounds['max_depth_searched']}` (extensible to arbitrary `k > {bounds['max_depth_searched']}`)",
         f"- **Total Solver Checks**: `{agg['total_solver_checks']}` (`Accepted SAT={agg['total_sat_witnesses']}`, `Raw SAT Candidates={agg['total_raw_sat_candidates']}`, `Rejected Reducible={agg['total_rejected_reducible']}`, `UNSAT={agg['total_unsat_checks']}`, `UNKNOWN={agg['total_unknown_checks']}`)",
         f"- **Total Wall-Clock Runtime**: `{agg['total_runtime_sec']}s`",
         f"- **Zero-Z3 Python Differential Replay**: `{rep['replay_verified_traces']}/{agg['total_sat_witnesses']}` traces verified across `{rep['replay_verified_state_snapshots']}` state snapshots (`{rep['replay_mismatches']}` mismatches, **{rep['replay_agreement_pct']}%** exact field-by-field agreement)",
-        f"- **Single-Step Causal Irreducibility (`is_causally_irreducible`)**: `{rep['causally_irreducible_anomalies']}/{rep['anomaly_traces_count']}` anomaly traces verified (**{rep['causal_irreducibility_pct']}%**)",
+        f"- **Generalized Causal Irreducibility (`is_causally_irreducible`)**: `{rep['causally_irreducible_anomalies']}/{rep['anomaly_traces_count']}` anomaly traces verified (**{rep['causal_irreducibility_pct']}%**)",
         "",
         "## 2. Per-Depth (`k = 1..N`) × 4-Category Discovery Matrix",
         "",
@@ -128,7 +128,7 @@ def _render_report(manifest: Dict[str, Any], traces: List[Dict[str, Any]]) -> st
         "",
         "## 3. Genuinely Causally Irreducible Multi-Step Emergent Chains (`k = 3, 4, 5, 6`)",
         "",
-        "Every non-lawful trace listed below satisfies BOTH `emerges_strictly_at_step_k` AND `is_causally_irreducible == True` (deleting ANY single step `i in 1..k` breaks a precondition or loses the target category).",
+        "Every non-lawful trace listed below satisfies BOTH `emerges_strictly_at_step_k` AND generalized causal irreducibility (`is_causally_irreducible == True`: resists single-step deletion, wait-merging, 2/3-step detour collapse, and S[0]-origin collapse).",
         "",
     ])
 
@@ -159,10 +159,10 @@ def _render_report(manifest: Dict[str, Any], traces: List[Dict[str, Any]]) -> st
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run Dynamic Multi-Step Stateful 50-Jurisdiction Z3 BMC v2")
+    parser = argparse.ArgumentParser(description="Run Dynamic Multi-Step Stateful 50-Jurisdiction Z3 BMC v3")
     parser.add_argument("--max-depth", type=int, default=6, help="Maximum trajectory depth k >= 1 (default: 6)")
     parser.add_argument("--max-per-bucket", type=int, default=10, help="Max distinct irreducible witnesses per (k, category)")
-    parser.add_argument("--max-cegar-attempts", type=int, default=150, help="Max CEGAR solver checks per (k, category)")
+    parser.add_argument("--max-cegar-attempts", type=int, default=None, help="Max CEGAR solver checks per (k, category); default 120 (k<=3) / 200 (k>=4)")
     parser.add_argument("--timeout-ms", type=int, default=15000, help="Z3 per-check timeout in milliseconds")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR, help="Output directory inside EXPERIMENTS/dynamic_bmc")
     args = parser.parse_args()
@@ -207,7 +207,7 @@ def main() -> int:
     agg = manifest["aggregate_counts"]
     rep = manifest["python_differential_replay"]
     print(
-        f"Dynamic BMC v2 k=1..{args.max_depth} complete in {agg['total_runtime_sec']}s | "
+        f"Dynamic BMC v3 k=1..{args.max_depth} complete in {agg['total_runtime_sec']}s | "
         f"Accepted SAT={agg['total_sat_witnesses']} (Raw={agg['total_raw_sat_candidates']}, "
         f"RejectedReducible={agg['total_rejected_reducible']}), "
         f"UNSAT={agg['total_unsat_checks']}, UNKNOWN={agg['total_unknown_checks']} | "
