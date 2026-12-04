@@ -1,24 +1,32 @@
 """
-Dynamic Multi-Step Stateful 50-Jurisdiction Z3 Bounded Model Checker (Track 1 Exploratory).
+Dynamic Multi-Step Stateful 50-Jurisdiction Z3 Bounded Model Checker v2 (Track 1 Exploratory).
 
 GOVERNANCE NOTICE:
     EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING.
     Rule Status: HYPOTHETICAL_PENDING_REVIEW.
     Compliant with GOVERNANCE/PROJECT_CHARTER.md v2.1.0 §7 (DEC-028).
 
-CORE DESIGN:
+CORE DESIGN (v2 — Remediating DSP-030..DSP-037 / ATK-22..ATK-29):
     1. True Forward State Inheritance: S[0] -> E[1] -> S[1] -> ... -> E[k] -> S[k].
-       S[0] is strictly clean and lawful (zero pre-seeded anomalies). Every intermediate
-       state S[t] is deterministically computed from S[t-1] and E[t].
-    2. Zero hardcoded country codes in transition rules or queries: all 50 jurisdictions
-       (AT..THIRD-BILAT) are symbolically looked up from `jurisdiction_profiles_50.py`.
-    3. 12 Free Symbolic Actions x 50 Jurisdictions x Dynamic Time Deltas dt[t] in [0..110].
-    4. Separated Multi-Timeline Clocks: clock, t_application, t_decision, t_service,
-       t_issue, t_sync_visible, t_pre_board_check, t_execution.
-    5. Incremental Depth Search k = 1..N with Genuine Minimal-Depth Emergence
-       (`emerges_strictly_at_step_k`) and anti-padding structural hygiene.
-    6. Independent zero-Z3 Python step-by-step replay oracle (`replay_trace_python`)
-       verifying 100% exact field-by-field equality at every step t = 0..k.
+       S[0] is strictly clean and lawful (zero pre-seeded anomalies).
+    2. 49 Physical European Jurisdictions (0..48: AT..ES-LLIVIA) from
+       `jurisdiction_profiles_50.py` PLUS index 49 = `EXTERNAL_THIRD_COUNTRY` sentinel
+       (NEVER `THIRD-BILAT` as a physical location; bilateral treaty scopes are pure
+       rule flags `has_bilateral_cisa20_2_nationality` / `soysal_standstill_bound`).
+    3. Strict Judicial Competence (DSP-030), Territorial & Statutory SIS Nexus (DSP-031),
+       Neighbor/Gateway Physical Topology & Competence Guards (DSP-033).
+    4. All 9 Charter §7 Timelines Active & Read in Guards:
+       clock, t_application, t_decision, t_service, t_issue, t_sync_visible,
+       t_pre_board_check, t_cutover, t_execution.
+    5. Rolling 90/180 Reset (`days_outside_schengen_continuous >= 90`) and CISA Art. 21(1)
+       Other-MS 90-day Cap (`other_schengen_ms_days > 90 -> actual_overstay`).
+    6. EES Art. 2(3)(a) Exemption for valid Art. 39 RP & derived Dir 2004/38 cardholders,
+       non-tautological Dir 2004/38 (*McCarthy*) & *Soysal* (*Demirkan*) preconditions,
+       and strict 4-way classification (`LAWFUL_NORMAL`, `ADMIN_FRICTION`,
+       `SYSTEM_DATA_ERROR`, `LEGAL_CONFLICT`).
+    7. Genuine Causal Irreducibility (`is_causally_irreducible`) verified via single-step
+       deletion replay on 100% of accepted anomaly traces at k = 1..max_depth, plus
+       independent statutory-module Python differential oracle (`replay_trace_python`).
 """
 
 from __future__ import annotations
@@ -48,56 +56,268 @@ from jurisdiction_profiles_50 import (  # noqa: E402
 # ---------------------------------------------------------------------------
 
 TRAVELER_CLASS_NAMES: Tuple[str, ...] = (
-    "ANNEX_I_VISA_REQ",             # 0
-    "ANNEX_II_VISA_EXEMPT",         # 1
-    "TURKISH_SERVICE_PROVIDER",     # 2
-    "DIR_2004_38_FAMILY_TCN",       # 3
-    "WA_OR_AFMP_BENEFICIARY",       # 4
-    "MICROSTATE_ART2_3_G_NATIONAL", # 5
-    "ASYLUM_SCREENING_APPLICANT",   # 6
+    "ANNEX_I_VISA_REQ",              # 0
+    "ANNEX_II_VISA_EXEMPT",          # 1
+    "TURKISH_SERVICE_PROVIDER",      # 2
+    "DIR_2004_38_FAMILY_TCN",        # 3
+    "WA_OR_AFMP_BENEFICIARY",        # 4
+    "MICROSTATE_ART2_3_G_NATIONAL",  # 5
+    "ASYLUM_SCREENING_APPLICANT",    # 6
 )
 
 VISA_TYPE_NAMES: Tuple[str, ...] = (
-    "NONE",                         # 0
-    "UNIFORM_C_SINGLE_ENTRY",       # 1
-    "UNIFORM_C_DOUBLE_ENTRY",       # 2
-    "UNIFORM_C_MULTI_ENTRY",        # 3
-    "DIR2004_38_RESIDENCE_CARD",    # 4
-    "GIBRALTAR_ES_ANNEX22_CARD",    # 5
+    "NONE",                          # 0
+    "UNIFORM_C_SINGLE_ENTRY",        # 1
+    "UNIFORM_C_DOUBLE_ENTRY",        # 2
+    "UNIFORM_C_MULTI_ENTRY",         # 3
+    "DIR2004_38_RESIDENCE_CARD",     # 4
+    "GIBRALTAR_ES_ANNEX22_CARD",     # 5
 )
 
 ACTION_NAMES: Tuple[str, ...] = (
-    "WAIT_STAY",                    # 0
-    "ENTER_JURISDICTION",           # 1
-    "EXIT_JURISDICTION",            # 2
-    "APPLY_RENEWAL_OR_PERMIT",      # 3
-    "GRANT_RESIDENCE_PERMIT",       # 4
-    "REVOKE_PERMIT_AND_SIS_ALERT",  # 5
-    "APPEAL_AND_JUDICIAL_SUSPENSION",  # 6
-    "SYNC_EU_DATABASES",            # 7
-    "RENEW_PASSPORT_TRANSLIT_DRIFT",   # 8
-    "CARRIER_PRE_BOARD_CHECK",      # 9
-    "GRANT_CISA20_2_BILATERAL_EXT", # 10
-    "SCREENING_OR_ASYLUM_2024_PACT",   # 11
+    "WAIT_STAY",                     # 0
+    "ENTER_JURISDICTION",            # 1
+    "EXIT_JURISDICTION",             # 2
+    "APPLY_RENEWAL_OR_PERMIT",       # 3
+    "GRANT_RESIDENCE_PERMIT",        # 4
+    "REVOKE_PERMIT_AND_SIS_ALERT",   # 5
+    "APPEAL_AND_JUDICIAL_SUSPENSION",# 6
+    "SYNC_EU_DATABASES",             # 7
+    "RENEW_PASSPORT_TRANSLIT_DRIFT", # 8
+    "CARRIER_PRE_BOARD_CHECK",       # 9
+    "GRANT_CISA20_2_BILATERAL_EXT",  # 10
+    "SCREENING_OR_ASYLUM_2024_PACT", # 11
 )
 
 ACT_PROVENANCE_NAMES: Tuple[str, ...] = (
-    "LAWFUL_STATUTORY_ACT",         # 0
-    "UNLAWFUL_ADMIN_ACT",           # 1
-    "DATA_ERROR_OR_OMISSION",       # 2
-    "INTERPRETIVE_DISPUTE_BRANCH",  # 3
+    "LAWFUL_STATUTORY_ACT",          # 0
+    "UNLAWFUL_ADMIN_ACT",            # 1
+    "DATA_ERROR_OR_OMISSION",        # 2
+    "INTERPRETIVE_DISPUTE_BRANCH",   # 3
 )
 
 CATEGORY_NAMES: Tuple[str, ...] = (
-    "LAWFUL_NORMAL_TRAJECTORY",            # 0
-    "ADMIN_FRICTION_TRAJECTORY",           # 1
-    "SYSTEM_DATA_ERROR_TRAJECTORY",        # 2
-    "LEGAL_CONFLICT_OR_UNLAWFUL_TRAJECTORY",  # 3
+    "LAWFUL_NORMAL_TRAJECTORY",             # 0
+    "ADMIN_FRICTION_TRAJECTORY",            # 1
+    "SYSTEM_DATA_ERROR_TRAJECTORY",         # 2
+    "LEGAL_CONFLICT_OR_UNLAWFUL_TRAJECTORY",# 3
 )
 
-THIRD_BILAT_IDX = 49
-MAX_DT_WAIT = 110
+EXTERNAL_THIRD_COUNTRY_IDX = 49
+MAX_DT_WAIT = 180
 MAX_DT_ADMIN = 5
+T_CUTOVER_OPTIONS: Tuple[int, ...] = (0, 10)
+
+
+@dataclass(frozen=True)
+class BMCJurisdictionProfile:
+    """Enriched jurisdiction profile for dynamic BMC (49 physical territories + external sentinel)."""
+    idx: int
+    code: str
+    name: str
+    archetype: str
+    archetype_idx: int
+    is_eu_ms: bool
+    is_full_schengen: bool
+    is_ees_active: bool
+    dir_2004_38_applies: bool
+    afmp_or_wa_applies: bool
+    has_open_unchecked_schengen_interface: bool
+    has_manual_ees_exit_remedy: bool
+    art2_3_g_microstate_national_exempt: bool
+    unilateral_schengen_visa_dec565: bool
+    gibraltar_2026_es_annex22_card: bool
+    territorial_exit_check_to_mainland_schengen: bool
+    special_entry_permit_derogation: bool
+    is_surrounded_exclave_requiring_non_home_transit: bool
+    surrounding_transit_idx: int
+    has_open_eu_to_oct_land_border: bool
+    provisional_reentry_mode: int
+    appeal_auto_suspensive_return: bool
+    art6_3_gainful_visa_derogation: bool
+    soysal_standstill_bound: bool
+    has_cisa_art20_2_bilateral_ext: bool
+    single_permit_2024_1233_unemployment_clash: bool
+    # Derived competence & physical border topology flags (no hardcoded codes in rules):
+    is_sis_sovereign_state: bool
+    is_pact_competent_ms: bool
+    has_external_air_sea_border: bool
+    has_restricted_neighbors: bool
+    gateway_idx_1: int
+    gateway_idx_2: int
+    gateway_idx_3: int
+    equiv_class_id: int
+
+
+def build_bmc_jurisdiction_profiles() -> List[BMCJurisdictionProfile]:
+    """
+    Build the 50-entry BMC jurisdiction table:
+      - indices 0..48: AT..ES-LLIVIA from jurisdiction_profiles_50.py
+      - index 49: EXTERNAL_THIRD_COUNTRY sentinel (replacing abstract THIRD-BILAT)
+    """
+    raw = build_jurisdiction_profiles_50()
+    code_to_idx = {p.code: p.idx for p in raw}
+    code_to_idx["EXTERNAL_THIRD_COUNTRY"] = EXTERNAL_THIRD_COUNTRY_IDX
+
+    restricted_gateways: Dict[str, Tuple[str, str, str]] = {
+        "DE-BUSINGEN": ("CH", "CH", "CH"),
+        "IT-CAMPIONE": ("CH", "CH", "CH"),
+        "ES-LLIVIA": ("FR", "FR", "FR"),
+        "GR-ATHOS": ("GR", "GR", "GR"),
+        "LI": ("CH", "AT", "CH"),
+        "SM": ("IT", "IT", "IT"),
+        "VA": ("IT", "IT", "IT"),
+        "AD": ("FR", "ES", "FR"),
+        "MC": ("FR", "FR", "FR"),
+        "NO-SJ": ("NO", "NO", "NO"),
+        "DK-GL": ("DK", "IS", "DK"),
+        "DK-FO": ("DK", "IS", "DK"),
+        "ES-CM": ("ES", "EXTERNAL_THIRD_COUNTRY", "ES"),
+        "NL-OCT": ("NL", "FR-OR", "EXTERNAL_THIRD_COUNTRY"),
+        "NL-BQ": ("NL", "EXTERNAL_THIRD_COUNTRY", "NL"),
+        "FR-OR": ("FR", "NL-OCT", "EXTERNAL_THIRD_COUNTRY"),
+        "FR-OCT": ("FR", "EXTERNAL_THIRD_COUNTRY", "FR"),
+    }
+
+    prelim: List[Dict[str, Any]] = []
+    for p in raw:
+        if p.idx == EXTERNAL_THIRD_COUNTRY_IDX:
+            prelim.append({
+                "idx": EXTERNAL_THIRD_COUNTRY_IDX,
+                "code": "EXTERNAL_THIRD_COUNTRY",
+                "name": "External Third Country (Non-European Origin/Destination Sentinel)",
+                "archetype": "EXTERNAL_THIRD_COUNTRY",
+                "archetype_idx": 10,
+                "is_eu_ms": False,
+                "is_full_schengen": False,
+                "is_ees_active": False,
+                "dir_2004_38_applies": False,
+                "afmp_or_wa_applies": False,
+                "has_open_unchecked_schengen_interface": False,
+                "has_manual_ees_exit_remedy": False,
+                "art2_3_g_microstate_national_exempt": False,
+                "unilateral_schengen_visa_dec565": False,
+                "gibraltar_2026_es_annex22_card": False,
+                "territorial_exit_check_to_mainland_schengen": False,
+                "special_entry_permit_derogation": False,
+                "is_surrounded_exclave_requiring_non_home_transit": False,
+                "surrounding_transit_idx": -1,
+                "has_open_eu_to_oct_land_border": False,
+                "provisional_reentry_mode": 0,
+                "appeal_auto_suspensive_return": False,
+                "art6_3_gainful_visa_derogation": False,
+                "soysal_standstill_bound": False,
+                "has_cisa_art20_2_bilateral_ext": False,
+                "single_permit_2024_1233_unemployment_clash": False,
+                "is_sis_sovereign_state": False,
+                "is_pact_competent_ms": False,
+                "has_external_air_sea_border": False,
+                "has_restricted_neighbors": False,
+                "gateway_idx_1": -1,
+                "gateway_idx_2": -1,
+                "gateway_idx_3": -1,
+            })
+            continue
+
+        is_sis_sov = p.is_full_schengen and (p.archetype_idx in (0, 1))
+        is_pact_ms = (
+            p.is_eu_ms
+            and p.is_full_schengen
+            and not p.is_surrounded_exclave_requiring_non_home_transit
+            and not p.special_entry_permit_derogation
+        )
+        has_ext_air_sea = is_sis_sov and (p.code != "LI")
+        gws = restricted_gateways.get(p.code)
+        gw1 = code_to_idx[gws[0]] if gws else -1
+        gw2 = code_to_idx[gws[1]] if gws else -1
+        gw3 = code_to_idx[gws[2]] if gws else -1
+
+        prelim.append({
+            "idx": p.idx,
+            "code": p.code,
+            "name": p.name,
+            "archetype": p.archetype,
+            "archetype_idx": p.archetype_idx,
+            "is_eu_ms": p.is_eu_ms,
+            "is_full_schengen": p.is_full_schengen,
+            "is_ees_active": p.is_ees_active,
+            "dir_2004_38_applies": p.dir_2004_38_applies,
+            "afmp_or_wa_applies": p.afmp_or_wa_applies,
+            "has_open_unchecked_schengen_interface": p.has_open_unchecked_schengen_interface,
+            "has_manual_ees_exit_remedy": p.has_manual_ees_exit_remedy,
+            "art2_3_g_microstate_national_exempt": p.art2_3_g_microstate_national_exempt,
+            "unilateral_schengen_visa_dec565": p.unilateral_schengen_visa_dec565,
+            "gibraltar_2026_es_annex22_card": p.gibraltar_2026_es_annex22_card,
+            "territorial_exit_check_to_mainland_schengen": p.territorial_exit_check_to_mainland_schengen,
+            "special_entry_permit_derogation": p.special_entry_permit_derogation,
+            "is_surrounded_exclave_requiring_non_home_transit": p.is_surrounded_exclave_requiring_non_home_transit,
+            "surrounding_transit_idx": p.surrounding_transit_idx,
+            "has_open_eu_to_oct_land_border": p.has_open_eu_to_oct_land_border,
+            "provisional_reentry_mode": p.provisional_reentry_mode,
+            "appeal_auto_suspensive_return": p.appeal_auto_suspensive_return,
+            "art6_3_gainful_visa_derogation": p.art6_3_gainful_visa_derogation,
+            "soysal_standstill_bound": p.soysal_standstill_bound,
+            "has_cisa_art20_2_bilateral_ext": p.has_cisa_art20_2_bilateral_ext,
+            "single_permit_2024_1233_unemployment_clash": p.single_permit_2024_1233_unemployment_clash,
+            "is_sis_sovereign_state": is_sis_sov,
+            "is_pact_competent_ms": is_pact_ms,
+            "has_external_air_sea_border": has_ext_air_sea,
+            "has_restricted_neighbors": bool(gws),
+            "gateway_idx_1": gw1,
+            "gateway_idx_2": gw2,
+            "gateway_idx_3": gw3,
+        })
+
+    # Compute deterministic behavioral equivalence classes for sound CEGAR blocking
+    # Include idx if referenced as a gateway target so gateway targets keep unique IDs.
+    gateway_targets = {
+        d[k] for d in prelim for k in ("gateway_idx_1", "gateway_idx_2", "gateway_idx_3") if d[k] >= 0
+    }
+    sig_to_id: Dict[Tuple[Any, ...], int] = {}
+    profiles: List[BMCJurisdictionProfile] = []
+    for d in prelim:
+        sig = (
+            d["idx"] if d["idx"] in gateway_targets else -1,
+            d["archetype_idx"],
+            d["is_eu_ms"],
+            d["is_full_schengen"],
+            d["is_ees_active"],
+            d["dir_2004_38_applies"],
+            d["afmp_or_wa_applies"],
+            d["has_open_unchecked_schengen_interface"],
+            d["has_manual_ees_exit_remedy"],
+            d["art2_3_g_microstate_national_exempt"],
+            d["unilateral_schengen_visa_dec565"],
+            d["gibraltar_2026_es_annex22_card"],
+            d["territorial_exit_check_to_mainland_schengen"],
+            d["special_entry_permit_derogation"],
+            d["is_surrounded_exclave_requiring_non_home_transit"],
+            d["surrounding_transit_idx"],
+            d["has_open_eu_to_oct_land_border"],
+            d["provisional_reentry_mode"],
+            d["appeal_auto_suspensive_return"],
+            d["art6_3_gainful_visa_derogation"],
+            d["soysal_standstill_bound"],
+            d["has_cisa_art20_2_bilateral_ext"],
+            d["single_permit_2024_1233_unemployment_clash"],
+            d["is_sis_sovereign_state"],
+            d["is_pact_competent_ms"],
+            d["has_external_air_sea_border"],
+            d["has_restricted_neighbors"],
+            d["gateway_idx_1"],
+            d["gateway_idx_2"],
+            d["gateway_idx_3"],
+        )
+        if sig not in sig_to_id:
+            sig_to_id[sig] = len(sig_to_id)
+        d["equiv_class_id"] = sig_to_id[sig]
+        profiles.append(BMCJurisdictionProfile(**d))
+    return profiles
+
+
+# ---------------------------------------------------------------------------
+# State Vector & Event Schema (78 Explicit Fields, 9 Distinct Timelines)
+# ---------------------------------------------------------------------------
 
 INT_STATE_FIELDS: Tuple[str, ...] = (
     "traveler_class",
@@ -109,10 +329,13 @@ INT_STATE_FIELDS: Tuple[str, ...] = (
     "t_issue",
     "t_sync_visible",
     "t_pre_board_check",
+    "t_cutover",
     "t_execution",
     "location",
     "prev_location",
     "actual_schengen_days",
+    "other_schengen_ms_days",
+    "days_outside_schengen_continuous",
     "entered_schengen_ms",
     "cisa_bilat_days_in_ms",
     "visa_type",
@@ -131,15 +354,23 @@ INT_STATE_FIELDS: Tuple[str, ...] = (
     "ees_passport_version",
     "sis_alert_ms",
     "appeal_ms",
+    "last_adverse_ms",
     "non_entry_ms",
     "non_entry_expiry",
     "entry_ban_start_day",
 )
 
 BOOL_STATE_FIELDS: Tuple[str, ...] = (
+    "has_bilateral_cisa20_2_nationality",
+    "mobile_eu_sponsor",
+    "accompanying_eu_sponsor",
+    "providing_cross_border_service",
     "gainful_activity_active",
+    "unlawful_activity",
+    "actual_overstay",
     "etias_valid",
     "rp_active",
+    "rp_revoked",
     "rp_is_uniform_art39",
     "rp_is_local_non_schengen",
     "provisional_active",
@@ -150,6 +381,7 @@ BOOL_STATE_FIELDS: Tuple[str, ...] = (
     "ees_overstay_flag",
     "sis_alert_active",
     "sis_suspended_not_deleted",
+    "judicial_suspension_served",
     "sis_prior_consultation_needed",
     "sis_prior_consultation_done",
     "mid_yellow_link",
@@ -161,7 +393,9 @@ BOOL_STATE_FIELDS: Tuple[str, ...] = (
     "entry_ban_active",
     "entry_ban_clock_started",
     "border_refused",
+    "border_refused_lawful",
     "carrier_blocked",
+    "carrier_blocked_lawful",
     "stranded_no_reentry",
     "removal_exposed",
     "admin_friction_triggered",
@@ -183,10 +417,13 @@ class StateSnapshot:
     t_issue: int
     t_sync_visible: int
     t_pre_board_check: int
+    t_cutover: int
     t_execution: int
     location: int
     prev_location: int
     actual_schengen_days: int
+    other_schengen_ms_days: int
+    days_outside_schengen_continuous: int
     entered_schengen_ms: int
     cisa_bilat_days_in_ms: int
     visa_type: int
@@ -205,12 +442,20 @@ class StateSnapshot:
     ees_passport_version: int
     sis_alert_ms: int
     appeal_ms: int
+    last_adverse_ms: int
     non_entry_ms: int
     non_entry_expiry: int
     entry_ban_start_day: int
+    has_bilateral_cisa20_2_nationality: bool
+    mobile_eu_sponsor: bool
+    accompanying_eu_sponsor: bool
+    providing_cross_border_service: bool
     gainful_activity_active: bool
+    unlawful_activity: bool
+    actual_overstay: bool
     etias_valid: bool
     rp_active: bool
+    rp_revoked: bool
     rp_is_uniform_art39: bool
     rp_is_local_non_schengen: bool
     provisional_active: bool
@@ -221,6 +466,7 @@ class StateSnapshot:
     ees_overstay_flag: bool
     sis_alert_active: bool
     sis_suspended_not_deleted: bool
+    judicial_suspension_served: bool
     sis_prior_consultation_needed: bool
     sis_prior_consultation_done: bool
     mid_yellow_link: bool
@@ -232,14 +478,16 @@ class StateSnapshot:
     entry_ban_active: bool
     entry_ban_clock_started: bool
     border_refused: bool
+    border_refused_lawful: bool
     carrier_blocked: bool
+    carrier_blocked_lawful: bool
     stranded_no_reentry: bool
     removal_exposed: bool
     admin_friction_triggered: bool
     system_data_error_triggered: bool
     legal_conflict_triggered: bool
 
-    def to_dict(self, profiles: List[JurisdictionProfile]) -> Dict[str, Any]:
+    def to_dict(self, profiles: List[BMCJurisdictionProfile]) -> Dict[str, Any]:
         d = asdict(self)
         d["traveler_class_name"] = TRAVELER_CLASS_NAMES[self.traveler_class]
         d["visa_type_name"] = VISA_TYPE_NAMES[self.visa_type]
@@ -250,6 +498,7 @@ class StateSnapshot:
         d["cisa_ext_ms_code"] = profiles[self.cisa_ext_ms].code if self.cisa_ext_ms >= 0 else None
         d["sis_alert_ms_code"] = profiles[self.sis_alert_ms].code if self.sis_alert_ms >= 0 else None
         d["appeal_ms_code"] = profiles[self.appeal_ms].code if self.appeal_ms >= 0 else None
+        d["last_adverse_ms_code"] = profiles[self.last_adverse_ms].code if self.last_adverse_ms >= 0 else None
         d["non_entry_ms_code"] = profiles[self.non_entry_ms].code if self.non_entry_ms >= 0 else None
         d["entered_schengen_ms_code"] = profiles[self.entered_schengen_ms].code if self.entered_schengen_ms >= 0 else None
         return d
@@ -264,7 +513,7 @@ class EventStep:
     gainful_activity: bool
     act_provenance: int
 
-    def to_dict(self, profiles: List[JurisdictionProfile]) -> Dict[str, Any]:
+    def to_dict(self, profiles: List[BMCJurisdictionProfile]) -> Dict[str, Any]:
         return {
             "step_idx": self.step_idx,
             "act": self.act,
@@ -278,13 +527,13 @@ class EventStep:
 
 
 # ---------------------------------------------------------------------------
-# Pure-Python Independent Transition Oracle (ZERO Z3 dependency)
+# Pure-Python Statutory Transition & Verification Oracle (ZERO Z3 dependency)
 # ---------------------------------------------------------------------------
 
-def initial_state_valid_python(s: StateSnapshot, profiles: List[JurisdictionProfile]) -> bool:
+def initial_state_valid_python(s: StateSnapshot, profiles: List[BMCJurisdictionProfile]) -> bool:
     if not (0 <= s.traveler_class < len(TRAVELER_CLASS_NAMES)):
         return False
-    if s.clock != 0 or s.t_execution != 0:
+    if s.clock != 0 or s.t_execution != 0 or s.t_cutover not in T_CUTOVER_OPTIONS:
         return False
     if any(
         v != -1
@@ -294,15 +543,17 @@ def initial_state_valid_python(s: StateSnapshot, profiles: List[JurisdictionProf
             s.entered_schengen_ms, s.rp_ms, s.rp_expiry, s.provisional_ms,
             s.provisional_issued_day, s.cisa_ext_ms, s.cisa_ext_expiry,
             s.ees_pending_sync_deadline, s.sis_alert_ms, s.appeal_ms,
-            s.non_entry_ms, s.non_entry_expiry, s.entry_ban_start_day,
+            s.last_adverse_ms, s.non_entry_ms, s.non_entry_expiry,
+            s.entry_ban_start_day,
         )
     ):
         return False
     if any(
         v != 0
         for v in (
-            s.actual_schengen_days, s.cisa_bilat_days_in_ms, s.provisional_mode,
-            s.ees_recorded_days, s.ees_passport_version,
+            s.actual_schengen_days, s.other_schengen_ms_days,
+            s.days_outside_schengen_continuous, s.cisa_bilat_days_in_ms,
+            s.provisional_mode, s.ees_recorded_days, s.ees_passport_version,
         )
     ):
         return False
@@ -311,53 +562,62 @@ def initial_state_valid_python(s: StateSnapshot, profiles: List[JurisdictionProf
     if any(
         v
         for v in (
-            s.gainful_activity_active, s.rp_active, s.rp_is_uniform_art39,
+            s.gainful_activity_active, s.unlawful_activity, s.actual_overstay,
+            s.rp_active, s.rp_revoked, s.rp_is_uniform_art39,
             s.rp_is_local_non_schengen, s.provisional_active, s.cisa_ext_active,
             s.has_ees_record, s.ees_clock_running, s.ees_exempt_in_db,
             s.ees_overstay_flag, s.sis_alert_active, s.sis_suspended_not_deleted,
-            s.sis_prior_consultation_needed, s.sis_prior_consultation_done,
-            s.mid_yellow_link, s.eurodac_enrolled, s.appeal_pending,
-            s.appeal_suspensive, s.non_entry_fiction_active, s.asylum_shield_active,
-            s.entry_ban_active, s.entry_ban_clock_started, s.border_refused,
-            s.carrier_blocked, s.stranded_no_reentry, s.removal_exposed,
+            s.judicial_suspension_served, s.sis_prior_consultation_needed,
+            s.sis_prior_consultation_done, s.mid_yellow_link, s.eurodac_enrolled,
+            s.appeal_pending, s.appeal_suspensive, s.non_entry_fiction_active,
+            s.asylum_shield_active, s.entry_ban_active, s.entry_ban_clock_started,
+            s.border_refused, s.border_refused_lawful, s.carrier_blocked,
+            s.carrier_blocked_lawful, s.stranded_no_reentry, s.removal_exposed,
             s.admin_friction_triggered, s.system_data_error_triggered,
             s.legal_conflict_triggered,
         )
     ):
         return False
 
-    # Valid starting location & documents
+    # Class-specific S[0] flags (strictly non-tautological!)
+    if s.traveler_class != 1 and s.has_bilateral_cisa20_2_nationality:
+        return False
+    if s.traveler_class != 2 and s.providing_cross_border_service:
+        return False
+    if s.traveler_class != 3 and (s.mobile_eu_sponsor or s.accompanying_eu_sponsor):
+        return False
+
+    # Valid starting location & documents (all outside Schengen unless microstate home)
     if s.traveler_class == 5:  # MICROSTATE_ART2_3_G_NATIONAL
         if not (0 <= s.microstate_home_j < 50 and profiles[s.microstate_home_j].art2_3_g_microstate_national_exempt):
             return False
-        if s.location not in (THIRD_BILAT_IDX, s.microstate_home_j):
+        if s.location not in (EXTERNAL_THIRD_COUNTRY_IDX, s.microstate_home_j):
             return False
     else:
         if s.microstate_home_j != -1:
             return False
         if s.traveler_class == 4 and s.visa_type == 5:
-            if not (s.location == THIRD_BILAT_IDX or profiles[s.location].gibraltar_2026_es_annex22_card):
+            if not (s.location == EXTERNAL_THIRD_COUNTRY_IDX or profiles[s.location].gibraltar_2026_es_annex22_card):
                 return False
-        elif s.location != THIRD_BILAT_IDX:
+        elif s.location != EXTERNAL_THIRD_COUNTRY_IDX:
             return False
 
-    if s.traveler_class == 0:  # ANNEX_I_VISA_REQ
+    if s.traveler_class == 0:
         if s.visa_type not in (1, 2, 3) or s.etias_valid:
             return False
-    elif s.traveler_class in (1, 2):  # ANNEX_II or TURKISH_SERVICE_PROVIDER
-        if s.visa_type != 0:
+    elif s.traveler_class == 1:
+        if s.visa_type != 0 or not s.etias_valid:
             return False
-        if s.traveler_class == 1 and not s.etias_valid:
+    elif s.traveler_class == 2:
+        if s.visa_type != 0 or s.etias_valid:
             return False
-        if s.traveler_class == 2 and s.etias_valid:
-            return False
-    elif s.traveler_class == 3:  # DIR_2004_38_FAMILY_TCN
+    elif s.traveler_class == 3:
         if s.visa_type != 4 or s.etias_valid:
             return False
-    elif s.traveler_class == 4:  # WA_OR_AFMP_BENEFICIARY
+    elif s.traveler_class == 4:
         if s.visa_type not in (0, 5) or s.etias_valid:
             return False
-    elif s.traveler_class in (5, 6):  # MICROSTATE or ASYLUM_SCREENING
+    elif s.traveler_class in (5, 6):
         if s.visa_type != 0 or s.etias_valid:
             return False
 
@@ -368,85 +628,119 @@ def initial_state_valid_python(s: StateSnapshot, profiles: List[JurisdictionProf
     return True
 
 
-def _advance_time_python(
+def _py_neighbor_ok(src_p: BMCJurisdictionProfile, dst_p: BMCJurisdictionProfile) -> bool:
+    if dst_p.has_restricted_neighbors and src_p.idx not in (dst_p.gateway_idx_1, dst_p.gateway_idx_2, dst_p.gateway_idx_3):
+        return False
+    if src_p.has_restricted_neighbors and dst_p.idx not in (src_p.gateway_idx_1, src_p.gateway_idx_2, src_p.gateway_idx_3):
+        return False
+    return True
+
+
+def _py_advance_time(
     s: StateSnapshot,
     dt: int,
-    profiles: List[JurisdictionProfile],
+    profiles: List[BMCJurisdictionProfile],
 ) -> Dict[str, Any]:
     loc_p = profiles[s.location]
     new_clock = s.clock + dt
-    new_actual = (
-        s.actual_schengen_days + dt
-        if (loc_p.is_full_schengen and not s.non_entry_fiction_active)
-        else s.actual_schengen_days
-    )
-    new_bilat = (
-        s.cisa_bilat_days_in_ms + dt
-        if (s.cisa_ext_active and s.location == s.cisa_ext_ms)
-        else s.cisa_bilat_days_in_ms
-    )
-    new_ees_days = (
-        s.ees_recorded_days + dt
-        if (s.ees_clock_running and not s.ees_exempt_in_db)
-        else s.ees_recorded_days
-    )
+    in_schengen_phys = loc_p.is_full_schengen and not s.non_entry_fiction_active
     rp_still_active = s.rp_active and (new_clock <= s.rp_expiry)
     cisa_still_active = s.cisa_ext_active and (new_clock <= s.cisa_ext_expiry)
     ne_expired = s.non_entry_fiction_active and (new_clock > s.non_entry_expiry)
     ne_still_active = s.non_entry_fiction_active and not ne_expired
 
-    ees_overstay = s.ees_overstay_flag or (
-        s.ees_clock_running and not s.ees_exempt_in_db and new_ees_days > 90
+    if in_schengen_phys:
+        new_days_outside = 0
+        new_actual = s.actual_schengen_days + dt
+        new_other_ms = (
+            s.other_schengen_ms_days + dt
+            if (rp_still_active and s.rp_is_uniform_art39 and s.location != s.rp_ms)
+            else s.other_schengen_ms_days
+        )
+    else:
+        raw_outside = s.days_outside_schengen_continuous + dt
+        rolled_reset = (not s.non_entry_fiction_active) and (raw_outside >= 90)
+        new_days_outside = raw_outside
+        new_actual = 0 if rolled_reset else s.actual_schengen_days
+        new_other_ms = 0 if rolled_reset else s.other_schengen_ms_days
+
+    new_bilat = (
+        s.cisa_bilat_days_in_ms + dt
+        if (s.cisa_ext_active and s.location == s.cisa_ext_ms)
+        else s.cisa_bilat_days_in_ms
     )
+
+    ees_active_now = s.ees_clock_running and not s.ees_exempt_in_db and (new_clock >= s.t_cutover)
+    rolled_ees_reset = (not in_schengen_phys) and (not s.non_entry_fiction_active) and (new_days_outside >= 90) and (not s.ees_clock_running)
+    if rolled_ees_reset:
+        new_ees_days = 0
+    elif ees_active_now:
+        new_ees_days = s.ees_recorded_days + dt
+    else:
+        new_ees_days = s.ees_recorded_days
+
+    # CISA Art. 21(1) Other-MS 90-day cap breach
+    other_ms_overstay = rp_still_active and s.rp_is_uniform_art39 and (new_other_ms > 90)
+    new_actual_overstay = s.actual_overstay or other_ms_overstay
+
+    ees_overstay = s.ees_overstay_flag or (ees_active_now and new_ees_days > 90)
+
     substantive_lawful = (
-        (not loc_p.is_full_schengen)
-        or (new_actual <= 90)
-        or (rp_still_active and (s.rp_is_uniform_art39 or s.rp_ms == s.location))
-        or (cisa_still_active and s.cisa_ext_ms == s.location and new_bilat <= 180)
-        or s.asylum_shield_active
-        or (s.provisional_active and s.provisional_ms == s.location)
+        (not new_actual_overstay)
+        and (
+            (not loc_p.is_full_schengen)
+            or (new_actual <= 90)
+            or (rp_still_active and (s.rp_is_uniform_art39 or s.rp_ms == s.location))
+            or (cisa_still_active and s.cisa_ext_ms == s.location and new_actual <= 180)
+            or s.asylum_shield_active
+            or (s.provisional_active and s.provisional_ms == s.location)
+        )
     )
-    ees_false_overstay = (
-        s.ees_clock_running
-        and not s.ees_exempt_in_db
-        and new_ees_days > 90
-        and substantive_lawful
-    )
-    eurodac_split = ne_expired and s.eurodac_enrolled and not s.has_ees_record and loc_p.is_full_schengen
+    ees_false_overstay = ees_active_now and (new_ees_days > 90) and substantive_lawful
+
+    eurodac_split = ne_expired and s.eurodac_enrolled and (not s.has_ees_record) and loc_p.is_full_schengen
+
     missed_ees_window = (
         s.ees_pending_sync_deadline != -1
-        and new_clock > s.ees_pending_sync_deadline
+        and s.t_issue != -1
+        and (s.t_sync_visible < s.t_issue)
+        and new_clock > (s.t_issue + 5)
         and not s.ees_exempt_in_db
     )
 
     return {
         "clock": new_clock,
         "actual_schengen_days": new_actual,
+        "other_schengen_ms_days": new_other_ms,
+        "days_outside_schengen_continuous": new_days_outside,
         "cisa_bilat_days_in_ms": new_bilat,
         "ees_recorded_days": new_ees_days,
         "rp_active": rp_still_active,
         "cisa_ext_active": cisa_still_active,
         "non_entry_fiction_active": ne_still_active,
+        "actual_overstay": new_actual_overstay,
         "ees_overstay_flag": ees_overstay,
-        "admin_friction_triggered": s.admin_friction_triggered or missed_ees_window,
+        "last_adverse_ms": s.location if (other_ms_overstay or (ees_active_now and new_ees_days > 90)) else s.last_adverse_ms,
+        "admin_friction_triggered": s.admin_friction_triggered or missed_ees_window or other_ms_overstay,
         "system_data_error_triggered": s.system_data_error_triggered or ees_false_overstay or eurodac_split,
     }
 
 
-def _has_lawful_stay_for_wait_python(s: StateSnapshot, dt: int, profiles: List[JurisdictionProfile]) -> bool:
+def _py_has_lawful_stay_for_wait(s: StateSnapshot, dt: int, profiles: List[BMCJurisdictionProfile]) -> bool:
     loc_p = profiles[s.location]
     if not loc_p.is_full_schengen or s.non_entry_fiction_active:
         return True
     new_actual = s.actual_schengen_days + dt
+    new_clock = s.clock + dt
     if new_actual <= 90:
         return True
-    if s.rp_active and (s.clock + dt <= s.rp_expiry) and (s.rp_is_uniform_art39 or s.rp_ms == s.location):
+    if s.rp_active and (new_clock <= s.rp_expiry) and (s.rp_is_uniform_art39 or s.rp_ms == s.location):
         return True
-    if s.cisa_ext_active and (s.clock + dt <= s.cisa_ext_expiry) and s.cisa_ext_ms == s.location and (s.cisa_bilat_days_in_ms + dt <= 180):
+    if s.cisa_ext_active and (new_clock <= s.cisa_ext_expiry) and s.cisa_ext_ms == s.location and (new_actual <= 180):
         return True
     if s.asylum_shield_active:
         return True
-    if s.provisional_active and s.provisional_ms == s.location:
+    if s.provisional_active and s.provisional_ms == s.location and (s.t_application != -1) and (new_clock - s.t_application <= 180):
         return True
     if s.traveler_class == 5 and loc_p.art2_3_g_microstate_national_exempt:
         return True
@@ -456,9 +750,9 @@ def _has_lawful_stay_for_wait_python(s: StateSnapshot, dt: int, profiles: List[J
 def step_python(
     s: StateSnapshot,
     e: EventStep,
-    profiles: List[JurisdictionProfile],
+    profiles: List[BMCJurisdictionProfile],
 ) -> Tuple[bool, StateSnapshot]:
-    """Pure-Python precondition check and deterministic transition S_{t-1}, E_t -> S_t."""
+    """Independent zero-Z3 statutory transition evaluator."""
     if not (0 <= e.act <= 11 and 0 <= e.act_j < 50):
         return False, s
 
@@ -468,8 +762,9 @@ def step_python(
     precond = False
 
     if e.act == 0:  # WAIT_STAY
-        has_active_timer_or_schengen = (
+        has_active_reason = (
             loc_p.is_full_schengen
+            or (s.actual_schengen_days > 0)
             or s.ees_clock_running
             or s.rp_active
             or s.provisional_active
@@ -480,24 +775,20 @@ def step_python(
             1 <= e.dt <= MAX_DT_WAIT
             and e.act_j == s.location
             and not e.gainful_activity
-            and has_active_timer_or_schengen
-            and _has_lawful_stay_for_wait_python(s, e.dt, profiles)
+            and s.clock >= s.t_execution
+            and has_active_reason
+            and _py_has_lawful_stay_for_wait(s, e.dt, profiles)
         )
         if precond:
-            updates = _advance_time_python(s, e.dt, profiles)
+            updates = _py_advance_time(s, e.dt, profiles)
             updates["t_execution"] = updates["clock"]
 
     elif e.act == 1:  # ENTER_JURISDICTION
         ext_schengen_entry = actj_p.is_full_schengen and not loc_p.is_full_schengen
         leaving_schengen = loc_p.is_full_schengen and not actj_p.is_full_schengen
-        exclave_precond = (
-            (not actj_p.is_surrounded_exclave_requiring_non_home_transit)
-            or (s.location == actj_p.surrounding_transit_idx)
-        )
-        exclave_exit_precond = (
-            (not loc_p.is_surrounded_exclave_requiring_non_home_transit)
-            or (e.act_j == loc_p.surrounding_transit_idx)
-        )
+        exclave_pre = (not actj_p.is_surrounded_exclave_requiring_non_home_transit) or (s.location == actj_p.surrounding_transit_idx)
+        exclave_exit_pre = (not loc_p.is_surrounded_exclave_requiring_non_home_transit) or (e.act_j == loc_p.surrounding_transit_idx)
+        neighbor_ok = _py_neighbor_ok(loc_p, actj_p)
         non_entry_ok = not (s.non_entry_fiction_active and actj_p.is_full_schengen and e.act_j != s.non_entry_ms)
         gainful_ok = (not e.gainful_activity) or (s.traveler_class in (1, 2))
         is_gib_es_target = (
@@ -506,11 +797,24 @@ def step_python(
             and actj_p.provisional_reentry_mode == 2
             and not actj_p.soysal_standstill_bound
         )
-        has_some_credential = (
-            not ext_schengen_entry
+        dir2004_derived = (
+            s.traveler_class == 3
+            and s.visa_type == 4
+            and actj_p.dir_2004_38_applies
+            and s.mobile_eu_sponsor
+            and s.accompanying_eu_sponsor
+        )
+        soysal_entitled = (
+            s.traveler_class == 2
+            and actj_p.soysal_standstill_bound
+            and s.providing_cross_border_service
+            and e.gainful_activity
+        )
+        has_cred = (
+            (not ext_schengen_entry)
             or (s.traveler_class == 5 and actj_p.art2_3_g_microstate_national_exempt)
             or (s.traveler_class == 3 and s.visa_type == 4)
-            or (s.traveler_class == 2 and actj_p.soysal_standstill_bound and e.gainful_activity)
+            or soysal_entitled
             or (s.traveler_class == 4 and s.visa_type == 5 and is_gib_es_target)
             or (s.traveler_class == 4 and actj_p.afmp_or_wa_applies)
             or s.rp_active
@@ -518,54 +822,81 @@ def step_python(
             or (s.visa_type in (1, 2, 3))
             or s.etias_valid
         )
+        # Decision 565 EU MS CY entry check when entering CY from external
+        cy_dec565_entry_ok = (
+            (not actj_p.unilateral_schengen_visa_dec565)
+            or s.rp_active
+            or (s.traveler_class != 0)
+            or (s.visa_type in (2, 3))
+        )
         precond = (
             e.dt == 0
             and e.act_j != s.location
-            and e.act_j != THIRD_BILAT_IDX
+            and e.act_j != EXTERNAL_THIRD_COUNTRY_IDX
             and not leaving_schengen
-            and exclave_precond
-            and exclave_exit_precond
+            and exclave_pre
+            and exclave_exit_pre
+            and neighbor_ok
             and non_entry_ok
             and gainful_ok
-            and has_some_credential
+            and has_cred
+            and cy_dec565_entry_ok
+            and s.clock >= s.t_execution
+            and (s.t_pre_board_check == -1 or s.clock >= s.t_pre_board_check)
             and not s.stranded_no_reentry
         )
         if precond:
-            # Evaluate statutory/database checks at act_j
+            border_checked = ext_schengen_entry or actj_p.special_entry_permit_derogation
+            exclave_or_ext = ext_schengen_entry or loc_p.is_surrounded_exclave_requiring_non_home_transit
+
             special_permit_missing = actj_p.special_entry_permit_derogation and not (s.rp_active and s.rp_ms == e.act_j)
             etias_mismatch = (
-                s.etias_valid
-                and s.etias_passport_version != s.passport_version
+                border_checked
+                and s.etias_valid
+                and (s.etias_passport_version != s.passport_version)
                 and actj_p.is_full_schengen
                 and not s.rp_active
                 and s.visa_type == 0
             )
             gib_invalid_origin = (
-                s.visa_type == 5
+                border_checked
+                and s.visa_type == 5
                 and actj_p.is_full_schengen
                 and not (loc_p.gibraltar_2026_es_annex22_card and is_gib_es_target)
                 and not s.rp_active
             )
 
-            # SIS checks on entry into full Schengen
+            # SIS checks only at external Schengen border checks
             sis_dir2004_clash = (
-                s.sis_alert_active
+                border_checked
+                and s.sis_alert_active
                 and actj_p.is_full_schengen
-                and s.traveler_class == 3
-                and s.visa_type == 4
-                and actj_p.dir_2004_38_applies
+                and dir2004_derived
             )
-            sis_stale_susp = s.sis_alert_active and actj_p.is_full_schengen and s.sis_suspended_not_deleted and not sis_dir2004_clash
+            sis_stale_susp = (
+                border_checked
+                and s.sis_alert_active
+                and actj_p.is_full_schengen
+                and s.sis_suspended_not_deleted
+                and s.judicial_suspension_served
+                and (s.t_service != -1)
+                and (s.t_decision != -1)
+                and (s.t_service >= s.t_decision)
+                and (s.clock >= s.t_service)
+                and not sis_dir2004_clash
+            )
             sis_consult_lag = (
-                s.sis_alert_active
+                border_checked
+                and s.sis_alert_active
                 and actj_p.is_full_schengen
                 and not sis_dir2004_clash
                 and not sis_stale_susp
                 and s.rp_active
-                and (s.sis_prior_consultation_needed and not s.sis_prior_consultation_done or s.sis_alert_ms != s.rp_ms)
+                and ((s.sis_prior_consultation_needed and not s.sis_prior_consultation_done) or s.sis_alert_ms != s.rp_ms)
             )
             sis_lawful_refusal = (
-                s.sis_alert_active
+                border_checked
+                and s.sis_alert_active
                 and actj_p.is_full_schengen
                 and not sis_dir2004_clash
                 and not sis_stale_susp
@@ -578,33 +909,62 @@ def step_python(
                 and not s.rp_active
                 and actj_p.is_full_schengen
                 and (
-                    not loc_p.is_full_schengen
+                    (not loc_p.is_full_schengen)
                     or loc_p.is_surrounded_exclave_requiring_non_home_transit
-                    or s.actual_schengen_days > 90
+                    or (s.actual_schengen_days > 90)
                 )
             )
-            prov_none_block = prov_check_scope and s.provisional_mode == 0
-            prov_hub_block = prov_check_scope and s.provisional_mode == 2 and (e.act_j != s.provisional_ms)
-            prov_cap_block = prov_check_scope and s.provisional_mode == 2 and (e.act_j == s.provisional_ms) and (s.clock - s.provisional_issued_day > 90)
-            prov_lapsed_block = prov_check_scope and s.provisional_mode == 3
+            prov_none_block = prov_check_scope and (s.provisional_mode == 0)
+            prov_hub_block = prov_check_scope and (s.provisional_mode == 2) and (e.act_j != s.provisional_ms)
+            prov_cap_block = (
+                prov_check_scope
+                and (s.provisional_mode == 2)
+                and (e.act_j == s.provisional_ms)
+                and (s.t_application != -1)
+                and ((s.clock - s.t_application) > 90)
+            )
+            prov_lapsed_block = prov_check_scope and (s.provisional_mode == 3)
 
-            # Art. 6(3) gainful activity & Soysal standstill checks
-            art6_3_clash = (
-                e.gainful_activity
+            # Art. 6(3) gainful activity & Soysal checks at external border (LAWFUL statutory refusal!)
+            art6_3_lawful_refusal = (
+                border_checked
+                and e.gainful_activity
                 and actj_p.is_full_schengen
                 and s.traveler_class == 1
                 and actj_p.art6_3_gainful_visa_derogation
                 and s.visa_type == 0
                 and not s.rp_active
             )
-            soysal_clash = (
-                e.gainful_activity
+            soysal_non_standstill_refusal = (
+                border_checked
+                and e.gainful_activity
                 and actj_p.is_full_schengen
                 and s.traveler_class == 2
-                and not actj_p.soysal_standstill_bound
+                and (not actj_p.soysal_standstill_bound or not s.providing_cross_border_service)
                 and actj_p.art6_3_gainful_visa_derogation
                 and s.visa_type == 0
                 and not s.rp_active
+            )
+
+            # Internal Schengen unauthorized gainful activity (discovered after entry -> unlawful_activity)
+            internal_unlawful_gainful = (
+                (not border_checked)
+                and e.gainful_activity
+                and actj_p.is_full_schengen
+                and not s.rp_active
+                and (
+                    (s.traveler_class == 1 and actj_p.art6_3_gainful_visa_derogation)
+                    or (s.traveler_class == 2 and (not actj_p.soysal_standstill_bound or not s.providing_cross_border_service) and actj_p.art6_3_gainful_visa_derogation)
+                )
+            )
+
+            # CISA Art. 20(2) invalid cross-MS entry when actual_schengen_days > 90
+            cisa_other_ms_overstay_entry = (
+                actj_p.is_full_schengen
+                and not s.rp_active
+                and s.cisa_ext_active
+                and (e.act_j != s.cisa_ext_ms)
+                and (s.actual_schengen_days > 90)
             )
 
             # Visa entry consumption / exhaustion
@@ -613,59 +973,91 @@ def step_python(
                 and s.visa_type in (1, 2)
                 and not s.rp_active
                 and not (s.provisional_active and s.provisional_mode == 1)
-                and not (s.traveler_class == 3 and s.visa_type == 4 and actj_p.dir_2004_38_applies)
-                and not (s.traveler_class == 2 and actj_p.soysal_standstill_bound and e.gainful_activity)
+                and not dir2004_derived
+                and not soysal_entitled
                 and not (s.traveler_class == 5 and actj_p.art2_3_g_microstate_national_exempt)
             )
             visa_exhausted = uses_uniform_visa and (s.visa_entries_remaining <= 0)
+            # Exhausted visa on CY Dec 565 or NO-SJ/ES-CM territorial containment -> conflict; normal external -> lawful refusal
+            visa_exhausted_trap = visa_exhausted and (
+                loc_p.unilateral_schengen_visa_dec565 or loc_p.territorial_exit_check_to_mainland_schengen
+            )
+            visa_exhausted_lawful = visa_exhausted and not visa_exhausted_trap
 
-            # Non-uniform local RP crossing into another Schengen MS after day 90 or from exclave
-            local_rp_exclave_block = (
+            # Non-uniform local RP crossing into Schengen:
+            # - From normal outside (IE/NL-OCT/etc.) without Schengen visa -> LAWFUL SBC Art. 6(1)(b) refusal
+            # - From surrounded exclave (IT-CAMPIONE/ES-LLIVIA) -> exclave local-RP conflict
+            local_rp_block = (
                 s.rp_active
                 and not s.rp_is_uniform_art39
                 and s.rp_ms != e.act_j
                 and actj_p.is_full_schengen
-                and (loc_p.is_surrounded_exclave_requiring_non_home_transit or not loc_p.is_full_schengen)
+                and exclave_or_ext
+            )
+            local_rp_exclave_conflict = local_rp_block and loc_p.is_surrounded_exclave_requiring_non_home_transit
+            local_rp_lawful_refusal = local_rp_block and not local_rp_exclave_conflict
+
+            # Static McCarthy / unaccompanied Dir 2004/38 non-Schengen cardholder without Schengen visa -> LAWFUL refusal
+            static_dir2004_lawful_refusal = (
+                border_checked
+                and actj_p.is_full_schengen
+                and s.traveler_class == 3
+                and s.visa_type == 4
+                and not dir2004_derived
+                and not s.rp_active
             )
 
-            mid_hold = s.mid_yellow_link and actj_p.is_ees_active
+            mid_hold = s.mid_yellow_link and actj_p.is_ees_active and border_checked
 
-            refused_now = (
+            lawful_refusal_now = (
+                art6_3_lawful_refusal
+                or soysal_non_standstill_refusal
+                or visa_exhausted_lawful
+                or local_rp_lawful_refusal
+                or static_dir2004_lawful_refusal
+                or sis_lawful_refusal
+            )
+            adverse_refusal_now = (
                 special_permit_missing
                 or etias_mismatch
                 or gib_invalid_origin
                 or sis_dir2004_clash
                 or sis_stale_susp
                 or sis_consult_lag
-                or sis_lawful_refusal
                 or prov_none_block
                 or prov_hub_block
                 or prov_cap_block
                 or prov_lapsed_block
-                or art6_3_clash
-                or soysal_clash
-                or visa_exhausted
-                or local_rp_exclave_block
+                or visa_exhausted_trap
+                or local_rp_exclave_conflict
             )
+            refused_now = lawful_refusal_now or adverse_refusal_now
 
-            stranded_now = prov_none_block or prov_hub_block or prov_cap_block or prov_lapsed_block or visa_exhausted or local_rp_exclave_block
-            friction_now = special_permit_missing or etias_mismatch or mid_hold or gib_invalid_origin
-            data_err_now = sis_stale_susp or sis_consult_lag
+            stranded_now = (
+                prov_none_block
+                or prov_hub_block
+                or prov_cap_block
+                or prov_lapsed_block
+                or visa_exhausted_trap
+                or local_rp_exclave_conflict
+            )
+            friction_now = special_permit_missing or etias_mismatch or mid_hold or gib_invalid_origin or sis_consult_lag
+            data_err_now = sis_stale_susp
             conflict_now = (
                 sis_dir2004_clash
                 or prov_hub_block
                 or prov_cap_block
                 or prov_lapsed_block
-                or art6_3_clash
-                or soysal_clash
-                or visa_exhausted
-                or local_rp_exclave_block
+                or visa_exhausted_trap
+                or local_rp_exclave_conflict
             )
 
             if refused_now:
                 updates = {
                     "t_execution": s.clock,
-                    "border_refused": True,
+                    "border_refused": adverse_refusal_now,
+                    "border_refused_lawful": lawful_refusal_now,
+                    "last_adverse_ms": e.act_j,
                     "stranded_no_reentry": s.stranded_no_reentry or stranded_now,
                     "admin_friction_triggered": s.admin_friction_triggered or friction_now,
                     "system_data_error_triggered": s.system_data_error_triggered or data_err_now,
@@ -674,40 +1066,61 @@ def step_python(
             else:
                 new_entries = s.visa_entries_remaining - 1 if uses_uniform_visa else s.visa_entries_remaining
                 new_entered_ms = e.act_j if (ext_schengen_entry and s.entered_schengen_ms == -1) else s.entered_schengen_ms
+                # EES Art. 2(3)(a) Exemption: Art. 39 uniform RP holders and derived Dir 2004/38 cardholders are EXEMPT!
+                ees_art2_3_a_exempt = (
+                    (s.rp_active and s.rp_is_uniform_art39)
+                    or dir2004_derived
+                    or (s.traveler_class == 5 and actj_p.art2_3_g_microstate_national_exempt)
+                )
                 logs_ees = (
                     ext_schengen_entry
                     and actj_p.is_ees_active
-                    and not (s.traveler_class == 5 and actj_p.art2_3_g_microstate_national_exempt)
+                    and (s.clock >= s.t_cutover)
+                    and not ees_art2_3_a_exempt
                     and not s.non_entry_fiction_active
                 )
                 updates = {
                     "location": e.act_j,
                     "prev_location": s.location,
                     "t_execution": s.clock,
+                    "days_outside_schengen_continuous": 0 if actj_p.is_full_schengen else s.days_outside_schengen_continuous,
                     "gainful_activity_active": s.gainful_activity_active or e.gainful_activity,
+                    "unlawful_activity": s.unlawful_activity or internal_unlawful_gainful,
+                    "actual_overstay": s.actual_overstay or cisa_other_ms_overstay_entry,
                     "visa_entries_remaining": new_entries,
                     "entered_schengen_ms": new_entered_ms,
                     "has_ees_record": s.has_ees_record or logs_ees,
                     "ees_passport_version": s.passport_version if logs_ees else s.ees_passport_version,
                     "ees_clock_running": (not s.ees_exempt_in_db) if logs_ees else s.ees_clock_running,
                     "border_refused": False,
-                    "admin_friction_triggered": s.admin_friction_triggered or friction_now,
+                    "border_refused_lawful": False,
+                    "admin_friction_triggered": s.admin_friction_triggered or friction_now or cisa_other_ms_overstay_entry,
                 }
 
     elif e.act == 2:  # EXIT_JURISDICTION
         exclave_exit_ok = (not loc_p.is_surrounded_exclave_requiring_non_home_transit) or (e.act_j == loc_p.surrounding_transit_idx)
+        neighbor_ok = _py_neighbor_ok(loc_p, actj_p)
         valid_exit_route = (
-            e.act_j == THIRD_BILAT_IDX
+            e.act_j == EXTERNAL_THIRD_COUNTRY_IDX
             or loc_p.is_full_schengen
             or (loc_p.has_open_eu_to_oct_land_border and actj_p.has_open_eu_to_oct_land_border)
         )
+        cy_dec565_exit_ok = (
+            (not actj_p.unilateral_schengen_visa_dec565)
+            or s.rp_active
+            or (s.traveler_class != 0)
+            or (s.visa_type in (2, 3))
+        )
         precond = (
             e.dt == 0
-            and s.location != THIRD_BILAT_IDX
+            and s.location != EXTERNAL_THIRD_COUNTRY_IDX
             and e.act_j != s.location
             and not actj_p.is_full_schengen
             and valid_exit_route
             and exclave_exit_ok
+            and neighbor_ok
+            and cy_dec565_exit_ok
+            and s.clock >= s.t_execution
             and not e.gainful_activity
             and not s.stranded_no_reentry
         )
@@ -717,26 +1130,21 @@ def step_python(
             ees_still_running = s.ees_clock_running if (not exiting_schengen or open_iface) else False
             manual_remedy = exiting_schengen and actj_p.has_manual_ees_exit_remedy
 
-            # HU ITJI / NL-OCT Art. 12(b) automatic departure surrender/lapse
-            prov_surrender = s.provisional_active and s.provisional_mode == 3 and s.location == s.provisional_ms
+            prov_surrender = s.provisional_active and (s.provisional_mode == 3) and (s.location == s.provisional_ms) and (s.t_application != -1)
             oct_local_lapse = (
                 loc_p.has_open_eu_to_oct_land_border
-                and loc_p.provisional_reentry_mode == 3
+                and (loc_p.provisional_reentry_mode == 3)
                 and s.rp_active
-                and s.rp_ms == s.location
+                and (s.rp_ms == s.location)
                 and s.rp_is_local_non_schengen
             )
-
-            # CISA Art. 20(2c) wrong-exit-MS overstay trap
             cisa_wrong_exit = (
                 exiting_schengen
                 and not open_iface
                 and s.cisa_ext_active
-                and s.location != s.cisa_ext_ms
-                and s.actual_schengen_days > 90
+                and (s.location != s.cisa_ext_ms)
+                and (s.actual_schengen_days > 90)
             )
-
-            # Ouhrami C-225/16 entry-ban clock start on actual departure from EU/Schengen
             ban_starts = (
                 s.entry_ban_active
                 and not s.entry_ban_clock_started
@@ -750,12 +1158,15 @@ def step_python(
                 "t_execution": s.clock,
                 "ees_clock_running": ees_still_running,
                 "entered_schengen_ms": -1 if (exiting_schengen and not open_iface) else s.entered_schengen_ms,
+                "non_entry_fiction_active": False if s.non_entry_fiction_active else s.non_entry_fiction_active,
+                "asylum_shield_active": False if s.non_entry_fiction_active else s.asylum_shield_active,
                 "provisional_active": False if (prov_surrender or oct_local_lapse) else s.provisional_active,
                 "rp_active": False if oct_local_lapse else s.rp_active,
                 "stranded_no_reentry": s.stranded_no_reentry or prov_surrender or oct_local_lapse,
                 "ees_overstay_flag": s.ees_overstay_flag or cisa_wrong_exit,
                 "entry_ban_clock_started": s.entry_ban_clock_started or ban_starts,
                 "entry_ban_start_day": s.clock if ban_starts else s.entry_ban_start_day,
+                "last_adverse_ms": s.location if (manual_remedy or prov_surrender or oct_local_lapse or cisa_wrong_exit) else s.last_adverse_ms,
                 "admin_friction_triggered": s.admin_friction_triggered or manual_remedy,
                 "legal_conflict_triggered": s.legal_conflict_triggered or prov_surrender or oct_local_lapse or cisa_wrong_exit,
             }
@@ -764,18 +1175,26 @@ def step_python(
         precond = (
             e.dt == 0
             and e.act_j == s.location
-            and e.act_j != THIRD_BILAT_IDX
+            and e.act_j != EXTERNAL_THIRD_COUNTRY_IDX
             and (actj_p.is_eu_ms or actj_p.is_full_schengen or actj_p.has_open_eu_to_oct_land_border)
+            and not actj_p.special_entry_permit_derogation
+            and not actj_p.is_surrounded_exclave_requiring_non_home_transit
+            and (s.traveler_class != 6 or s.rp_active)
+            and not s.non_entry_fiction_active
             and not e.gainful_activity
             and not s.border_refused
+            and not s.border_refused_lawful
             and not s.stranded_no_reentry
             and not s.provisional_active
+            and not s.sis_alert_active
+            and not s.actual_overstay
+            and not s.unlawful_activity
+            and s.clock >= s.t_execution
             and (not s.rp_active or (s.rp_expiry - s.clock) <= 60)
         )
         if precond:
             updates = {
                 "t_application": s.clock,
-                "t_issue": s.clock,
                 "provisional_active": True,
                 "provisional_mode": actj_p.provisional_reentry_mode,
                 "provisional_ms": e.act_j,
@@ -785,66 +1204,85 @@ def step_python(
     elif e.act == 4:  # GRANT_RESIDENCE_PERMIT
         precond = (
             0 <= e.dt <= MAX_DT_ADMIN
-            and (e.act_j == s.location or e.act_j == s.provisional_ms)
-            and e.act_j != THIRD_BILAT_IDX
+            and e.act_j == s.location
+            and e.act_j != EXTERNAL_THIRD_COUNTRY_IDX
             and (actj_p.is_eu_ms or actj_p.is_full_schengen or actj_p.has_open_eu_to_oct_land_border)
-            and not (s.rp_active and s.rp_ms == e.act_j)
+            and not actj_p.special_entry_permit_derogation
+            and not actj_p.is_surrounded_exclave_requiring_non_home_transit
+            and s.provisional_active
+            and s.provisional_ms == e.act_j
+            and s.t_application != -1
+            and s.clock >= s.t_application
+            and (s.clock + e.dt - s.t_application) <= 180
+            and s.clock >= s.t_execution
+            and (s.t_sync_visible == -1 or s.clock >= s.t_sync_visible)
+            and not s.sis_alert_active
+            and not (s.rp_active and s.rp_ms == e.act_j and (s.rp_expiry - s.clock) > 60)
             and not s.non_entry_fiction_active
             and not e.gainful_activity
             and not s.border_refused
+            and not s.border_refused_lawful
             and not s.stranded_no_reentry
-            and s.actual_schengen_days <= 90
-            and _has_lawful_stay_for_wait_python(s, e.dt, profiles)
+            and not s.actual_overstay
+            and not s.unlawful_activity
+            and (s.actual_schengen_days <= 90 or (s.rp_active and s.rp_ms == e.act_j))
+            and _py_has_lawful_stay_for_wait(s, e.dt, profiles)
         )
         if precond:
-            updates = _advance_time_python(s, e.dt, profiles)
+            updates = _py_advance_time(s, e.dt, profiles)
             new_clock = updates["clock"]
-            needs_ees_sync = actj_p.is_full_schengen and s.has_ees_record and not s.ees_exempt_in_db
-            consult_needed = s.sis_alert_active and (s.sis_alert_ms != e.act_j)
+            needs_ees_sync = actj_p.is_full_schengen and s.has_ees_record and not s.ees_exempt_in_db and (new_clock >= s.t_cutover)
             updates.update({
                 "t_decision": s.clock,
+                "t_service": new_clock,
                 "t_issue": new_clock,
                 "rp_active": True,
+                "rp_revoked": False,
                 "rp_ms": e.act_j,
                 "rp_expiry": new_clock + 365,
                 "rp_is_uniform_art39": actj_p.is_full_schengen,
                 "rp_is_local_non_schengen": not actj_p.is_full_schengen,
                 "provisional_active": False,
                 "ees_pending_sync_deadline": (new_clock + 5) if needs_ees_sync else s.ees_pending_sync_deadline,
-                "sis_prior_consultation_needed": s.sis_prior_consultation_needed or consult_needed,
             })
 
     elif e.act == 5:  # REVOKE_PERMIT_AND_SIS_ALERT
-        has_nexus = (s.rp_active and s.rp_ms == e.act_j) or (actj_p.is_full_schengen and s.has_ees_record)
+        has_nexus = (
+            (s.rp_active and s.rp_is_uniform_art39 and s.rp_ms == e.act_j)
+            or (s.location == e.act_j and (s.actual_overstay or s.unlawful_activity))
+        )
         precond = (
             0 <= e.dt <= MAX_DT_ADMIN
-            and e.act_j != THIRD_BILAT_IDX
+            and actj_p.is_sis_sovereign_state
             and has_nexus
             and not s.sis_alert_active
             and not e.gainful_activity
-            and _has_lawful_stay_for_wait_python(s, e.dt, profiles)
+            and s.clock >= s.t_execution
+            and _py_has_lawful_stay_for_wait(s, e.dt, profiles)
         )
         if precond:
-            updates = _advance_time_python(s, e.dt, profiles)
+            updates = _py_advance_time(s, e.dt, profiles)
             new_clock = updates["clock"]
-            revokes_rp = s.rp_active and s.rp_ms == e.act_j
+            revokes_rp = s.rp_active and (s.rp_ms == e.act_j)
             single_permit_clash = (
                 revokes_rp
                 and actj_p.single_permit_2024_1233_unemployment_clash
-                and s.t_issue != -1
-                and (new_clock - s.t_issue <= 90)
+                and (s.t_issue != -1)
+                and ((new_clock - s.t_issue) > 30)
+                and ((new_clock - s.t_issue) <= 90)
             )
             rp_remains_other_ms = updates["rp_active"] and not revokes_rp
-            issues_sis = actj_p.is_full_schengen
-            consult_needed = issues_sis and rp_remains_other_ms and (s.rp_ms != e.act_j)
-            exposed = issues_sis and (not actj_p.appeal_auto_suspensive_return) and (s.location == e.act_j) and (not s.asylum_shield_active)
+            consult_needed = rp_remains_other_ms and (s.rp_ms != e.act_j)
+            exposed = (not actj_p.appeal_auto_suspensive_return) and (s.location == e.act_j) and (not s.asylum_shield_active)
             updates.update({
                 "t_decision": s.clock,
                 "t_service": new_clock,
                 "rp_active": False if revokes_rp else updates["rp_active"],
-                "sis_alert_active": True if issues_sis else s.sis_alert_active,
-                "sis_alert_ms": e.act_j if issues_sis else s.sis_alert_ms,
-                "entry_ban_active": True if issues_sis else s.entry_ban_active,
+                "rp_revoked": s.rp_revoked or revokes_rp,
+                "sis_alert_active": True,
+                "sis_alert_ms": e.act_j,
+                "entry_ban_active": True,
+                "last_adverse_ms": e.act_j,
                 "sis_prior_consultation_needed": s.sis_prior_consultation_needed or consult_needed,
                 "removal_exposed": s.removal_exposed or exposed,
                 "legal_conflict_triggered": s.legal_conflict_triggered or single_permit_clash,
@@ -853,24 +1291,43 @@ def step_python(
     elif e.act == 6:  # APPEAL_AND_JUDICIAL_SUSPENSION
         appealable = (
             s.sis_alert_active
+            or s.rp_revoked
             or s.border_refused
+            or s.border_refused_lawful
             or s.removal_exposed
             or s.ees_overstay_flag
             or s.carrier_blocked
+            or s.carrier_blocked_lawful
         )
+        if s.sis_alert_active:
+            competent_court = (e.act_j == s.sis_alert_ms)
+        elif s.rp_revoked:
+            competent_court = (e.act_j == s.rp_ms)
+        else:
+            competent_court = (s.last_adverse_ms != -1) and (e.act_j == s.last_adverse_ms)
+
         precond = (
             0 <= e.dt <= MAX_DT_ADMIN
-            and e.act_j != THIRD_BILAT_IDX
+            and e.act_j != EXTERNAL_THIRD_COUNTRY_IDX
+            and not actj_p.special_entry_permit_derogation
+            and not actj_p.is_surrounded_exclave_requiring_non_home_transit
             and appealable
+            and competent_court
+            and (s.t_decision == -1 or s.clock >= s.t_decision)
+            and s.clock >= s.t_execution
             and not s.appeal_pending
             and not e.gainful_activity
-            and _has_lawful_stay_for_wait_python(s, e.dt, profiles)
+            and _py_has_lawful_stay_for_wait(s, e.dt, profiles)
         )
         if precond:
-            updates = _advance_time_python(s, e.dt, profiles)
+            updates = _py_advance_time(s, e.dt, profiles)
             new_clock = updates["clock"]
             auto_susp = actj_p.appeal_auto_suspensive_return or s.asylum_shield_active
+            timely_appeal = (s.t_service == -1) or (new_clock - s.t_service <= 30)
             sis_kept = auto_susp and s.sis_alert_active
+            jud_served = auto_susp and (new_clock >= s.clock)
+            non_susp_removal_conflict = (not auto_susp) and s.removal_exposed and timely_appeal
+            discretionary_stay_friction = (not auto_susp) and (not s.removal_exposed)
             exposed = (not auto_susp) and (s.removal_exposed or s.sis_alert_active)
             updates.update({
                 "t_decision": s.clock,
@@ -880,48 +1337,50 @@ def step_python(
                 "appeal_suspensive": auto_susp,
                 "removal_exposed": False if auto_susp else exposed,
                 "sis_suspended_not_deleted": s.sis_suspended_not_deleted or sis_kept,
-                "admin_friction_triggered": True,
+                "judicial_suspension_served": s.judicial_suspension_served or jud_served,
+                "admin_friction_triggered": s.admin_friction_triggered or discretionary_stay_friction,
+                "legal_conflict_triggered": s.legal_conflict_triggered or non_susp_removal_conflict,
             })
 
     elif e.act == 7:  # SYNC_EU_DATABASES
-        something_to_sync = (
-            (s.ees_pending_sync_deadline != -1)
-            or s.mid_yellow_link
-            or s.sis_suspended_not_deleted
-            or s.sis_prior_consultation_needed
-        )
+        ees_sync_ready = (s.ees_pending_sync_deadline != -1) and s.rp_active
+        cons_ready = s.sis_prior_consultation_needed and not s.sis_prior_consultation_done
+        something_to_sync = ees_sync_ready or s.mid_yellow_link or cons_ready
         precond = (
             e.dt == 0
-            and e.act_j != THIRD_BILAT_IDX
+            and actj_p.is_sis_sovereign_state
             and something_to_sync
+            and (s.t_sync_visible == -1 or s.clock >= s.t_sync_visible)
+            and s.clock >= s.t_execution
             and not e.gainful_activity
         )
         if precond:
-            ees_sync = s.ees_pending_sync_deadline != -1 and s.rp_active
-            ees_late = ees_sync and (s.clock > s.ees_pending_sync_deadline)
+            ees_late = ees_sync_ready and (s.t_issue != -1) and (s.clock > s.t_issue + 5)
             mid_resolved = s.mid_yellow_link
-            sis_remains_stale = s.sis_suspended_not_deleted and s.sis_alert_active
-            consult_resolved = s.sis_prior_consultation_needed and not s.sis_prior_consultation_done
             updates = {
                 "t_sync_visible": s.clock,
-                "ees_exempt_in_db": True if ees_sync else s.ees_exempt_in_db,
-                "ees_clock_running": False if ees_sync else s.ees_clock_running,
-                "ees_pending_sync_deadline": -1 if ees_sync else s.ees_pending_sync_deadline,
+                "ees_exempt_in_db": True if ees_sync_ready else s.ees_exempt_in_db,
+                "ees_clock_running": False if ees_sync_ready else s.ees_clock_running,
+                "ees_pending_sync_deadline": -1 if ees_sync_ready else s.ees_pending_sync_deadline,
                 "mid_yellow_link": False if mid_resolved else s.mid_yellow_link,
                 "ees_passport_version": s.passport_version if mid_resolved else s.ees_passport_version,
-                "sis_prior_consultation_done": True if consult_resolved else s.sis_prior_consultation_done,
-                "sis_prior_consultation_needed": False if consult_resolved else s.sis_prior_consultation_needed,
-                "sis_alert_active": False if consult_resolved else s.sis_alert_active,
-                "admin_friction_triggered": s.admin_friction_triggered or ees_late,
-                "system_data_error_triggered": s.system_data_error_triggered or sis_remains_stale or (ees_late and s.ees_overstay_flag),
+                "sis_prior_consultation_done": True if cons_ready else s.sis_prior_consultation_done,
+                "sis_prior_consultation_needed": False if cons_ready else s.sis_prior_consultation_needed,
+                "sis_alert_active": False if cons_ready else s.sis_alert_active,
+                "sis_suspended_not_deleted": False if cons_ready else s.sis_suspended_not_deleted,
+                "entry_ban_active": False if cons_ready else s.entry_ban_active,
+                "sis_alert_ms": -1 if cons_ready else s.sis_alert_ms,
+                "admin_friction_triggered": s.admin_friction_triggered or (ees_late and not s.ees_overstay_flag),
+                "system_data_error_triggered": s.system_data_error_triggered or (ees_late and s.ees_overstay_flag),
             }
 
     elif e.act == 8:  # RENEW_PASSPORT_TRANSLIT_DRIFT
         precond = (
             e.dt == 0
             and e.act_j == s.location
-            and s.passport_version < 3
+            and s.passport_version == 1
             and (s.has_ees_record or (s.etias_valid and s.passport_version == s.etias_passport_version))
+            and s.clock >= s.t_execution
             and not e.gainful_activity
         )
         if precond:
@@ -936,43 +1395,66 @@ def step_python(
         precond = (
             e.dt == 0
             and not loc_p.is_full_schengen
-            and actj_p.is_full_schengen
+            and actj_p.has_external_air_sea_border
             and not loc_p.has_open_unchecked_schengen_interface
+            and not loc_p.is_surrounded_exclave_requiring_non_home_transit
             and not (loc_p.has_open_eu_to_oct_land_border and actj_p.has_open_eu_to_oct_land_border)
+            and e.act_j != s.location
+            and (s.t_pre_board_check == -1 or s.clock >= s.t_pre_board_check)
+            and s.clock >= s.t_execution
             and not e.gainful_activity
             and not s.carrier_blocked
+            and not s.carrier_blocked_lawful
         )
         if precond:
-            block_dir2004 = (
+            dir2004_derived = (
                 s.traveler_class == 3
                 and s.visa_type == 4
                 and actj_p.dir_2004_38_applies
-                and not s.rp_is_uniform_art39
+                and s.mobile_eu_sponsor
+                and s.accompanying_eu_sponsor
             )
-            block_soysal = (
+            block_dir2004_conflict = dir2004_derived and not s.rp_is_uniform_art39
+            block_dir2004_lawful = (
+                s.traveler_class == 3
+                and s.visa_type == 4
+                and not dir2004_derived
+                and not s.rp_active
+            )
+            block_soysal_conflict = (
                 s.traveler_class == 2
                 and actj_p.soysal_standstill_bound
+                and s.providing_cross_border_service
+                and s.visa_type == 0
+                and not s.rp_active
+            )
+            block_soysal_lawful = (
+                s.traveler_class == 2
+                and not s.providing_cross_border_service
                 and s.visa_type == 0
                 and not s.rp_active
             )
             block_etias = (
                 s.etias_valid
-                and s.etias_passport_version != s.passport_version
+                and (s.etias_passport_version != s.passport_version)
                 and not s.rp_active
             )
             block_prov = (
                 s.provisional_active
                 and not s.rp_active
-                and s.provisional_mode != 1
-                and (s.provisional_mode in (0, 3) or e.act_j != s.provisional_ms)
+                and (s.provisional_mode != 1)
+                and ((s.provisional_mode in (0, 3)) or (e.act_j != s.provisional_ms))
             )
-            blocked = block_dir2004 or block_soysal or block_etias or block_prov
+            adverse_block = block_dir2004_conflict or block_soysal_conflict or block_etias or block_prov
+            lawful_block = block_dir2004_lawful or block_soysal_lawful
             updates = {
                 "t_pre_board_check": s.clock,
-                "carrier_blocked": s.carrier_blocked or blocked,
+                "carrier_blocked": s.carrier_blocked or adverse_block,
+                "carrier_blocked_lawful": s.carrier_blocked_lawful or lawful_block,
+                "last_adverse_ms": e.act_j if (adverse_block or lawful_block) else s.last_adverse_ms,
                 "stranded_no_reentry": s.stranded_no_reentry or block_prov,
                 "admin_friction_triggered": s.admin_friction_triggered or block_etias,
-                "legal_conflict_triggered": s.legal_conflict_triggered or block_dir2004 or block_soysal or block_prov,
+                "legal_conflict_triggered": s.legal_conflict_triggered or block_dir2004_conflict or block_soysal_conflict or block_prov,
             }
 
     elif e.act == 10:  # GRANT_CISA20_2_BILATERAL_EXT
@@ -981,30 +1463,43 @@ def step_python(
             and e.act_j == s.location
             and actj_p.has_cisa_art20_2_bilateral_ext
             and s.traveler_class == 1
+            and s.has_bilateral_cisa20_2_nationality
             and not s.cisa_ext_active
+            and not s.rp_active
+            and not s.sis_alert_active
+            and not s.entry_ban_active
+            and not s.non_entry_fiction_active
             and s.actual_schengen_days <= 90
+            and s.clock >= s.t_execution
             and not e.gainful_activity
             and not s.border_refused
+            and not s.border_refused_lawful
         )
         if precond:
             updates = {
                 "t_decision": s.clock,
+                "t_service": s.clock,
                 "t_issue": s.clock,
                 "cisa_ext_active": True,
                 "cisa_ext_ms": e.act_j,
-                "cisa_ext_expiry": s.clock + 180,
+                "cisa_ext_expiry": s.clock + (180 - s.actual_schengen_days),
             }
 
     elif e.act == 11:  # SCREENING_OR_ASYLUM_2024_PACT
         precond = (
             e.dt == 0
-            and actj_p.is_full_schengen
-            and not actj_p.special_entry_permit_derogation
+            and actj_p.is_pact_competent_ms
+            and not loc_p.is_full_schengen
+            and _py_neighbor_ok(loc_p, actj_p)
+            and s.clock >= s.t_cutover
+            and s.clock >= s.t_execution
             and s.traveler_class == 6
             and not s.non_entry_fiction_active
             and not s.eurodac_enrolled
             and not e.gainful_activity
             and not s.border_refused
+            and not s.border_refused_lawful
+            and not s.stranded_no_reentry
         )
         if precond:
             updates = {
@@ -1029,9 +1524,9 @@ def step_python(
 
 def classify_state_category_python(s: StateSnapshot) -> int:
     if s.legal_conflict_triggered:
-        return 3  # LEGAL_CONFLICT_OR_UNLAWFUL_TRAJECTORY
+        return 3
     if s.system_data_error_triggered:
-        return 2  # SYSTEM_DATA_ERROR_TRAJECTORY
+        return 2
     if (
         s.admin_friction_triggered
         or s.border_refused
@@ -1041,9 +1536,11 @@ def classify_state_category_python(s: StateSnapshot) -> int:
         or s.mid_yellow_link
         or s.sis_alert_active
         or s.ees_overstay_flag
+        or s.actual_overstay
+        or s.sis_prior_consultation_needed
     ):
-        return 1  # ADMIN_FRICTION_TRAJECTORY
-    return 0  # LAWFUL_NORMAL_TRAJECTORY
+        return 1
+    return 0
 
 
 def compute_provenance_python(prev_s: StateSnapshot, next_s: StateSnapshot) -> int:
@@ -1056,14 +1553,60 @@ def compute_provenance_python(prev_s: StateSnapshot, next_s: StateSnapshot) -> i
     return 0  # LAWFUL_STATUTORY_ACT
 
 
+def _check_statutory_invariants(
+    prev_s: StateSnapshot,
+    ev: EventStep,
+    next_s: StateSnapshot,
+    profiles: List[BMCJurisdictionProfile],
+) -> List[str]:
+    """Independent statutory invariant assertions checked during Python differential replay."""
+    errs: List[str] = []
+    # 1. Timestamp monotonicity & legal precedence
+    if next_s.clock < prev_s.clock:
+        errs.append(f"clock decreased: {prev_s.clock} -> {next_s.clock}")
+    if next_s.t_service != -1 and next_s.t_decision != -1 and next_s.t_service < next_s.t_decision:
+        errs.append(f"t_service ({next_s.t_service}) < t_decision ({next_s.t_decision})")
+    if next_s.t_cutover != prev_s.t_cutover:
+        errs.append("t_cutover mutated across transition")
+    if ev.act == 3 and next_s.t_issue != prev_s.t_issue:
+        errs.append("APPLY_RENEWAL_OR_PERMIT illegally overwrote t_issue")
+
+    # 2. Judicial competence invariant (DSP-030)
+    if ev.act == 6:
+        if prev_s.sis_alert_active and ev.act_j != prev_s.sis_alert_ms:
+            errs.append(f"DSP-030 violation: appeal in {profiles[ev.act_j].code} != sis_alert_ms {profiles[prev_s.sis_alert_ms].code}")
+        if (not prev_s.sis_alert_active) and prev_s.rp_revoked and ev.act_j != prev_s.rp_ms:
+            errs.append(f"DSP-030 violation: appeal in {profiles[ev.act_j].code} != rp_ms")
+
+    # 3. Territorial & statutory SIS nexus invariant (DSP-031)
+    if ev.act == 5:
+        aj_p = profiles[ev.act_j]
+        if not aj_p.is_sis_sovereign_state:
+            errs.append(f"DSP-031 violation: SIS alert issued by non-sovereign {aj_p.code}")
+        has_rp = prev_s.rp_active and prev_s.rp_is_uniform_art39 and prev_s.rp_ms == ev.act_j
+        has_terr = prev_s.location == ev.act_j and (prev_s.actual_overstay or prev_s.unlawful_activity)
+        if not (has_rp or has_terr):
+            errs.append(f"DSP-031 violation: extraterritorial ungrounded SIS alert by {aj_p.code}")
+
+    # 4. EES Art. 2(3)(a) exemption invariant
+    if ev.act == 1 and not next_s.border_refused and not next_s.border_refused_lawful:
+        if prev_s.rp_active and prev_s.rp_is_uniform_art39 and not prev_s.has_ees_record and next_s.has_ees_record:
+            errs.append("EES Art. 2(3)(a) violation: uniform Art. 39 RP holder enrolled in EES")
+
+    # 5. CISA Art. 21(1) cap invariant
+    if next_s.other_schengen_ms_days > 90 and classify_state_category_python(next_s) == 0:
+        errs.append("CISA Art. 21(1) violation: >90d in other Schengen MS classified LAWFUL_NORMAL")
+
+    return errs
+
+
 def replay_trace_python(
     s0: StateSnapshot,
     events: List[EventStep],
-    profiles: List[JurisdictionProfile],
+    profiles: List[BMCJurisdictionProfile],
 ) -> Tuple[bool, List[StateSnapshot], List[str]]:
     """
-    Completely independent zero-Z3 Python state-transition replay oracle.
-    Verifies S[0] legality, step preconditions, provenance, and builds S[0..k].
+    Independent zero-Z3 Python state-transition replay oracle + statutory invariant checker.
     """
     errors: List[str] = []
     if not initial_state_valid_python(s0, profiles):
@@ -1081,24 +1624,77 @@ def replay_trace_python(
         if ev.act_provenance != expected_prov:
             errors.append(f"Step {idx} provenance mismatch: {ev.act_provenance} != {expected_prov}")
             return False, states, errors
+        inv_errs = _check_statutory_invariants(curr, ev, nxt, profiles)
+        if inv_errs:
+            errors.extend(f"Step {idx} invariant: {msg}" for msg in inv_errs)
+            return False, states, errors
         states.append(nxt)
         curr = nxt
 
     return True, states, errors
 
 
+def find_redundant_step_python(
+    s0: StateSnapshot,
+    events: List[EventStep],
+    profiles: List[BMCJurisdictionProfile],
+    target_cat_idx: int,
+) -> Optional[int]:
+    """
+    Single-step causal irreducibility check (DSP-034 / ATK-26):
+    Returns index i in 0..k-1 if deleting step i produces a valid trace reaching
+    `target_cat_idx`, or None if every step is strictly causally necessary.
+    """
+    k = len(events)
+    if k <= 1:
+        return None
+    for drop_i in range(k):
+        sub = events[:drop_i] + events[drop_i + 1 :]
+        curr = s0
+        ok = True
+        for ev in sub:
+            ok, nxt = step_python(curr, ev, profiles)
+            if not ok:
+                break
+            curr = nxt
+        if ok and classify_state_category_python(curr) == target_cat_idx:
+            return drop_i
+    return None
+
+
+def is_causally_irreducible(
+    s0: StateSnapshot,
+    events: List[EventStep],
+    profiles: List[BMCJurisdictionProfile],
+    target_cat_idx: Optional[int] = None,
+) -> bool:
+    """
+    Returns True iff deleting ANY single step i in 1..k either breaks a subsequent
+    precondition or fails to reach the final outcome category.
+    """
+    ok, states, _ = replay_trace_python(s0, events, profiles)
+    if not ok:
+        return False
+    final_cat = classify_state_category_python(states[-1])
+    if target_cat_idx is not None and final_cat != target_cat_idx:
+        return False
+    if final_cat == 0:
+        return True
+    return find_redundant_step_python(s0, events, profiles, final_cat) is None
+
+
 # ---------------------------------------------------------------------------
 # Z3 Symbolic Lookup & Forward State-Transition Encoding
 # ---------------------------------------------------------------------------
 
-def _z3_lookup_bool(j_var: z3.ArithRef, profiles: List[JurisdictionProfile], attr: str) -> z3.BoolRef:
+def _z3_lookup_bool(j_var: z3.ArithRef, profiles: List[BMCJurisdictionProfile], attr: str) -> z3.BoolRef:
     expr: z3.BoolRef = z3.BoolVal(bool(getattr(profiles[-1], attr)))
     for p in reversed(profiles[:-1]):
         expr = z3.If(j_var == p.idx, z3.BoolVal(bool(getattr(p, attr))), expr)
     return expr
 
 
-def _z3_lookup_int(j_var: z3.ArithRef, profiles: List[JurisdictionProfile], attr: str) -> z3.ArithRef:
+def _z3_lookup_int(j_var: z3.ArithRef, profiles: List[BMCJurisdictionProfile], attr: str) -> z3.ArithRef:
     expr: z3.ArithRef = z3.IntVal(int(getattr(profiles[-1], attr)))
     for p in reversed(profiles[:-1]):
         expr = z3.If(j_var == p.idx, z3.IntVal(int(getattr(p, attr))), expr)
@@ -1139,7 +1735,9 @@ class ProfileVars:
     has_open_unchecked_schengen_interface: z3.BoolRef
     has_manual_ees_exit_remedy: z3.BoolRef
     art2_3_g_microstate_national_exempt: z3.BoolRef
+    unilateral_schengen_visa_dec565: z3.BoolRef
     gibraltar_2026_es_annex22_card: z3.BoolRef
+    territorial_exit_check_to_mainland_schengen: z3.BoolRef
     special_entry_permit_derogation: z3.BoolRef
     is_surrounded_exclave_requiring_non_home_transit: z3.BoolRef
     surrounding_transit_idx: z3.ArithRef
@@ -1150,9 +1748,16 @@ class ProfileVars:
     soysal_standstill_bound: z3.BoolRef
     has_cisa_art20_2_bilateral_ext: z3.BoolRef
     single_permit_2024_1233_unemployment_clash: z3.BoolRef
+    is_sis_sovereign_state: z3.BoolRef
+    is_pact_competent_ms: z3.BoolRef
+    has_external_air_sea_border: z3.BoolRef
+    has_restricted_neighbors: z3.BoolRef
+    gateway_idx_1: z3.ArithRef
+    gateway_idx_2: z3.ArithRef
+    gateway_idx_3: z3.ArithRef
 
 
-def _build_profile_vars(j_var: z3.ArithRef, profiles: List[JurisdictionProfile]) -> ProfileVars:
+def _build_profile_vars(j_var: z3.ArithRef, profiles: List[BMCJurisdictionProfile]) -> ProfileVars:
     return ProfileVars(
         is_eu_ms=_z3_lookup_bool(j_var, profiles, "is_eu_ms"),
         is_full_schengen=_z3_lookup_bool(j_var, profiles, "is_full_schengen"),
@@ -1162,7 +1767,9 @@ def _build_profile_vars(j_var: z3.ArithRef, profiles: List[JurisdictionProfile])
         has_open_unchecked_schengen_interface=_z3_lookup_bool(j_var, profiles, "has_open_unchecked_schengen_interface"),
         has_manual_ees_exit_remedy=_z3_lookup_bool(j_var, profiles, "has_manual_ees_exit_remedy"),
         art2_3_g_microstate_national_exempt=_z3_lookup_bool(j_var, profiles, "art2_3_g_microstate_national_exempt"),
+        unilateral_schengen_visa_dec565=_z3_lookup_bool(j_var, profiles, "unilateral_schengen_visa_dec565"),
         gibraltar_2026_es_annex22_card=_z3_lookup_bool(j_var, profiles, "gibraltar_2026_es_annex22_card"),
+        territorial_exit_check_to_mainland_schengen=_z3_lookup_bool(j_var, profiles, "territorial_exit_check_to_mainland_schengen"),
         special_entry_permit_derogation=_z3_lookup_bool(j_var, profiles, "special_entry_permit_derogation"),
         is_surrounded_exclave_requiring_non_home_transit=_z3_lookup_bool(j_var, profiles, "is_surrounded_exclave_requiring_non_home_transit"),
         surrounding_transit_idx=_z3_lookup_int(j_var, profiles, "surrounding_transit_idx"),
@@ -1173,15 +1780,23 @@ def _build_profile_vars(j_var: z3.ArithRef, profiles: List[JurisdictionProfile])
         soysal_standstill_bound=_z3_lookup_bool(j_var, profiles, "soysal_standstill_bound"),
         has_cisa_art20_2_bilateral_ext=_z3_lookup_bool(j_var, profiles, "has_cisa_art20_2_bilateral_ext"),
         single_permit_2024_1233_unemployment_clash=_z3_lookup_bool(j_var, profiles, "single_permit_2024_1233_unemployment_clash"),
+        is_sis_sovereign_state=_z3_lookup_bool(j_var, profiles, "is_sis_sovereign_state"),
+        is_pact_competent_ms=_z3_lookup_bool(j_var, profiles, "is_pact_competent_ms"),
+        has_external_air_sea_border=_z3_lookup_bool(j_var, profiles, "has_external_air_sea_border"),
+        has_restricted_neighbors=_z3_lookup_bool(j_var, profiles, "has_restricted_neighbors"),
+        gateway_idx_1=_z3_lookup_int(j_var, profiles, "gateway_idx_1"),
+        gateway_idx_2=_z3_lookup_int(j_var, profiles, "gateway_idx_2"),
+        gateway_idx_3=_z3_lookup_int(j_var, profiles, "gateway_idx_3"),
     )
 
 
-def _z3_initial_constraints(s0: SymbolicState, profiles: List[JurisdictionProfile]) -> List[z3.BoolRef]:
+def _z3_initial_constraints(s0: SymbolicState, profiles: List[BMCJurisdictionProfile]) -> List[z3.BoolRef]:
     cs: List[z3.BoolRef] = [
         s0.traveler_class >= 0,
         s0.traveler_class < len(TRAVELER_CLASS_NAMES),
         s0.clock == 0,
         s0.t_execution == 0,
+        z3.Or(*[s0.t_cutover == v for v in T_CUTOVER_OPTIONS]),
         s0.etias_passport_version == 1,
         s0.passport_version == 1,
     ]
@@ -1191,19 +1806,32 @@ def _z3_initial_constraints(s0: SymbolicState, profiles: List[JurisdictionProfil
         "entered_schengen_ms", "rp_ms", "rp_expiry", "provisional_ms",
         "provisional_issued_day", "cisa_ext_ms", "cisa_ext_expiry",
         "ees_pending_sync_deadline", "sis_alert_ms", "appeal_ms",
-        "non_entry_ms", "non_entry_expiry", "entry_ban_start_day",
+        "last_adverse_ms", "non_entry_ms", "non_entry_expiry",
+        "entry_ban_start_day",
     ):
         cs.append(s0.vars[f] == -1)
 
     for f in (
-        "actual_schengen_days", "cisa_bilat_days_in_ms", "provisional_mode",
-        "ees_recorded_days", "ees_passport_version",
+        "actual_schengen_days", "other_schengen_ms_days",
+        "days_outside_schengen_continuous", "cisa_bilat_days_in_ms",
+        "provisional_mode", "ees_recorded_days", "ees_passport_version",
     ):
         cs.append(s0.vars[f] == 0)
 
+    symbolic_init_bools = {
+        "has_bilateral_cisa20_2_nationality",
+        "mobile_eu_sponsor",
+        "accompanying_eu_sponsor",
+        "providing_cross_border_service",
+        "etias_valid",
+    }
     for f in BOOL_STATE_FIELDS:
-        if f != "etias_valid":
+        if f not in symbolic_init_bools:
             cs.append(z3.Not(s0.vars[f]))
+
+    cs.append(z3.Implies(s0.traveler_class != 1, z3.Not(s0.has_bilateral_cisa20_2_nationality)))
+    cs.append(z3.Implies(s0.traveler_class != 2, z3.Not(s0.providing_cross_border_service)))
+    cs.append(z3.Implies(s0.traveler_class != 3, z3.And(z3.Not(s0.mobile_eu_sponsor), z3.Not(s0.accompanying_eu_sponsor))))
 
     micro_exempt_home = _z3_lookup_bool(s0.microstate_home_j, profiles, "art2_3_g_microstate_national_exempt")
     loc_gib = _z3_lookup_bool(s0.location, profiles, "gibraltar_2026_es_annex22_card")
@@ -1215,14 +1843,14 @@ def _z3_initial_constraints(s0: SymbolicState, profiles: List[JurisdictionProfil
                 s0.microstate_home_j >= 0,
                 s0.microstate_home_j < 50,
                 micro_exempt_home,
-                z3.Or(s0.location == THIRD_BILAT_IDX, s0.location == s0.microstate_home_j),
+                z3.Or(s0.location == EXTERNAL_THIRD_COUNTRY_IDX, s0.location == s0.microstate_home_j),
             ),
             z3.And(
                 s0.microstate_home_j == -1,
                 z3.If(
                     z3.And(s0.traveler_class == 4, s0.visa_type == 5),
-                    z3.Or(s0.location == THIRD_BILAT_IDX, loc_gib),
-                    s0.location == THIRD_BILAT_IDX,
+                    z3.Or(s0.location == EXTERNAL_THIRD_COUNTRY_IDX, loc_gib),
+                    s0.location == EXTERNAL_THIRD_COUNTRY_IDX,
                 ),
             ),
         )
@@ -1261,75 +1889,107 @@ def _z3_initial_constraints(s0: SymbolicState, profiles: List[JurisdictionProfil
     return cs
 
 
+def _z3_neighbor_ok(src_loc: z3.ArithRef, src_p: ProfileVars, dst_loc: z3.ArithRef, dst_p: ProfileVars) -> z3.BoolRef:
+    return z3.And(
+        z3.Implies(dst_p.has_restricted_neighbors, z3.Or(src_loc == dst_p.gateway_idx_1, src_loc == dst_p.gateway_idx_2, src_loc == dst_p.gateway_idx_3)),
+        z3.Implies(src_p.has_restricted_neighbors, z3.Or(dst_loc == src_p.gateway_idx_1, dst_loc == src_p.gateway_idx_2, dst_loc == src_p.gateway_idx_3)),
+    )
+
+
 def _z3_advance_time(s: SymbolicState, dt: z3.ArithRef, loc_p: ProfileVars) -> Dict[str, Any]:
     new_clock = s.clock + dt
+    in_schengen_phys = z3.And(loc_p.is_full_schengen, z3.Not(s.non_entry_fiction_active))
+    rp_still = z3.And(s.rp_active, new_clock <= s.rp_expiry)
+    cisa_still = z3.And(s.cisa_ext_active, new_clock <= s.cisa_ext_expiry)
+    ne_expired = z3.And(s.non_entry_fiction_active, new_clock > s.non_entry_expiry)
+    ne_still = z3.And(s.non_entry_fiction_active, z3.Not(ne_expired))
+
+    raw_outside = s.days_outside_schengen_continuous + dt
+    rolled_reset = z3.And(z3.Not(s.non_entry_fiction_active), raw_outside >= 90)
+
+    new_days_outside = z3.If(in_schengen_phys, z3.IntVal(0), raw_outside)
     new_actual = z3.If(
-        z3.And(loc_p.is_full_schengen, z3.Not(s.non_entry_fiction_active)),
+        in_schengen_phys,
         s.actual_schengen_days + dt,
-        s.actual_schengen_days,
+        z3.If(rolled_reset, z3.IntVal(0), s.actual_schengen_days),
+    )
+    new_other_ms = z3.If(
+        in_schengen_phys,
+        z3.If(
+            z3.And(rp_still, s.rp_is_uniform_art39, s.location != s.rp_ms),
+            s.other_schengen_ms_days + dt,
+            s.other_schengen_ms_days,
+        ),
+        z3.If(rolled_reset, z3.IntVal(0), s.other_schengen_ms_days),
     )
     new_bilat = z3.If(
         z3.And(s.cisa_ext_active, s.location == s.cisa_ext_ms),
         s.cisa_bilat_days_in_ms + dt,
         s.cisa_bilat_days_in_ms,
     )
-    new_ees_days = z3.If(
-        z3.And(s.ees_clock_running, z3.Not(s.ees_exempt_in_db)),
-        s.ees_recorded_days + dt,
-        s.ees_recorded_days,
-    )
-    rp_still = z3.And(s.rp_active, new_clock <= s.rp_expiry)
-    cisa_still = z3.And(s.cisa_ext_active, new_clock <= s.cisa_ext_expiry)
-    ne_expired = z3.And(s.non_entry_fiction_active, new_clock > s.non_entry_expiry)
-    ne_still = z3.And(s.non_entry_fiction_active, z3.Not(ne_expired))
 
-    ees_overstay = z3.Or(
-        s.ees_overstay_flag,
-        z3.And(s.ees_clock_running, z3.Not(s.ees_exempt_in_db), new_ees_days > 90),
+    ees_active_now = z3.And(s.ees_clock_running, z3.Not(s.ees_exempt_in_db), new_clock >= s.t_cutover)
+    rolled_ees_reset = z3.And(z3.Not(in_schengen_phys), z3.Not(s.non_entry_fiction_active), new_days_outside >= 90, z3.Not(s.ees_clock_running))
+    new_ees_days = z3.If(
+        rolled_ees_reset,
+        z3.IntVal(0),
+        z3.If(ees_active_now, s.ees_recorded_days + dt, s.ees_recorded_days),
     )
-    substantive_lawful = z3.Or(
-        z3.Not(loc_p.is_full_schengen),
-        new_actual <= 90,
-        z3.And(rp_still, z3.Or(s.rp_is_uniform_art39, s.rp_ms == s.location)),
-        z3.And(cisa_still, s.cisa_ext_ms == s.location, new_bilat <= 180),
-        s.asylum_shield_active,
-        z3.And(s.provisional_active, s.provisional_ms == s.location),
+
+    other_ms_overstay = z3.And(rp_still, s.rp_is_uniform_art39, new_other_ms > 90)
+    new_actual_overstay = z3.Or(s.actual_overstay, other_ms_overstay)
+    ees_overstay = z3.Or(s.ees_overstay_flag, z3.And(ees_active_now, new_ees_days > 90))
+
+    substantive_lawful = z3.And(
+        z3.Not(new_actual_overstay),
+        z3.Or(
+            z3.Not(loc_p.is_full_schengen),
+            new_actual <= 90,
+            z3.And(rp_still, z3.Or(s.rp_is_uniform_art39, s.rp_ms == s.location)),
+            z3.And(cisa_still, s.cisa_ext_ms == s.location, new_actual <= 180),
+            s.asylum_shield_active,
+            z3.And(s.provisional_active, s.provisional_ms == s.location),
+        ),
     )
-    ees_false_overstay = z3.And(
-        s.ees_clock_running,
-        z3.Not(s.ees_exempt_in_db),
-        new_ees_days > 90,
-        substantive_lawful,
-    )
+    ees_false_overstay = z3.And(ees_active_now, new_ees_days > 90, substantive_lawful)
     eurodac_split = z3.And(ne_expired, s.eurodac_enrolled, z3.Not(s.has_ees_record), loc_p.is_full_schengen)
     missed_ees_window = z3.And(
         s.ees_pending_sync_deadline != -1,
-        new_clock > s.ees_pending_sync_deadline,
+        s.t_issue != -1,
+        s.t_sync_visible < s.t_issue,
+        new_clock > (s.t_issue + 5),
         z3.Not(s.ees_exempt_in_db),
     )
+
     return {
         "clock": new_clock,
         "actual_schengen_days": new_actual,
+        "other_schengen_ms_days": new_other_ms,
+        "days_outside_schengen_continuous": new_days_outside,
         "cisa_bilat_days_in_ms": new_bilat,
         "ees_recorded_days": new_ees_days,
         "rp_active": rp_still,
         "cisa_ext_active": cisa_still,
         "non_entry_fiction_active": ne_still,
+        "actual_overstay": new_actual_overstay,
         "ees_overstay_flag": ees_overstay,
-        "admin_friction_triggered": z3.Or(s.admin_friction_triggered, missed_ees_window),
+        "last_adverse_ms": z3.If(z3.Or(other_ms_overstay, z3.And(ees_active_now, new_ees_days > 90)), s.location, s.last_adverse_ms),
+        "admin_friction_triggered": z3.Or(s.admin_friction_triggered, missed_ees_window, other_ms_overstay),
         "system_data_error_triggered": z3.Or(s.system_data_error_triggered, ees_false_overstay, eurodac_split),
     }
 
 
 def _z3_has_lawful_stay_for_wait(s: SymbolicState, dt: z3.ArithRef, loc_p: ProfileVars) -> z3.BoolRef:
+    new_clock = s.clock + dt
+    new_actual = s.actual_schengen_days + dt
     return z3.Or(
         z3.Not(loc_p.is_full_schengen),
         s.non_entry_fiction_active,
-        (s.actual_schengen_days + dt) <= 90,
-        z3.And(s.rp_active, (s.clock + dt) <= s.rp_expiry, z3.Or(s.rp_is_uniform_art39, s.rp_ms == s.location)),
-        z3.And(s.cisa_ext_active, (s.clock + dt) <= s.cisa_ext_expiry, s.cisa_ext_ms == s.location, (s.cisa_bilat_days_in_ms + dt) <= 180),
+        new_actual <= 90,
+        z3.And(s.rp_active, new_clock <= s.rp_expiry, z3.Or(s.rp_is_uniform_art39, s.rp_ms == s.location)),
+        z3.And(s.cisa_ext_active, new_clock <= s.cisa_ext_expiry, s.cisa_ext_ms == s.location, new_actual <= 180),
         s.asylum_shield_active,
-        z3.And(s.provisional_active, s.provisional_ms == s.location),
+        z3.And(s.provisional_active, s.provisional_ms == s.location, s.t_application != -1, (new_clock - s.t_application) <= 180),
         z3.And(s.traveler_class == 5, loc_p.art2_3_g_microstate_national_exempt),
     )
 
@@ -1338,7 +1998,7 @@ def _z3_step_constraints(
     s: SymbolicState,
     e: SymbolicEvent,
     sn: SymbolicState,
-    profiles: List[JurisdictionProfile],
+    profiles: List[BMCJurisdictionProfile],
 ) -> List[z3.BoolRef]:
     cs: List[z3.BoolRef] = [
         e.act >= 0,
@@ -1353,8 +2013,9 @@ def _z3_step_constraints(
     action_updates: List[Dict[str, Any]] = []
 
     # 0 = WAIT_STAY
-    has_active_timer_or_schengen0 = z3.Or(
+    has_active_reason0 = z3.Or(
         loc_p.is_full_schengen,
+        s.actual_schengen_days > 0,
         s.ees_clock_running,
         s.rp_active,
         s.provisional_active,
@@ -1366,7 +2027,8 @@ def _z3_step_constraints(
         e.dt <= MAX_DT_WAIT,
         e.act_j == s.location,
         z3.Not(e.gainful_activity),
-        has_active_timer_or_schengen0,
+        s.clock >= s.t_execution,
+        has_active_reason0,
         _z3_has_lawful_stay_for_wait(s, e.dt, loc_p),
     )
     upd0 = _z3_advance_time(s, e.dt, loc_p)
@@ -1379,6 +2041,7 @@ def _z3_step_constraints(
     leaving_schengen1 = z3.And(loc_p.is_full_schengen, z3.Not(actj_p.is_full_schengen))
     exclave_pre = z3.Or(z3.Not(actj_p.is_surrounded_exclave_requiring_non_home_transit), s.location == actj_p.surrounding_transit_idx)
     exclave_exit_pre = z3.Or(z3.Not(loc_p.is_surrounded_exclave_requiring_non_home_transit), e.act_j == loc_p.surrounding_transit_idx)
+    neighbor_ok1 = _z3_neighbor_ok(s.location, loc_p, e.act_j, actj_p)
     non_entry_ok = z3.Not(z3.And(s.non_entry_fiction_active, actj_p.is_full_schengen, e.act_j != s.non_entry_ms))
     gainful_ok = z3.Or(z3.Not(e.gainful_activity), s.traveler_class == 1, s.traveler_class == 2)
     is_gib_es_target = z3.And(
@@ -1387,11 +2050,24 @@ def _z3_step_constraints(
         actj_p.provisional_reentry_mode == 2,
         z3.Not(actj_p.soysal_standstill_bound),
     )
+    dir2004_derived = z3.And(
+        s.traveler_class == 3,
+        s.visa_type == 4,
+        actj_p.dir_2004_38_applies,
+        s.mobile_eu_sponsor,
+        s.accompanying_eu_sponsor,
+    )
+    soysal_entitled = z3.And(
+        s.traveler_class == 2,
+        actj_p.soysal_standstill_bound,
+        s.providing_cross_border_service,
+        e.gainful_activity,
+    )
     has_cred = z3.Or(
         z3.Not(ext_schengen_entry),
         z3.And(s.traveler_class == 5, actj_p.art2_3_g_microstate_national_exempt),
         z3.And(s.traveler_class == 3, s.visa_type == 4),
-        z3.And(s.traveler_class == 2, actj_p.soysal_standstill_bound, e.gainful_activity),
+        soysal_entitled,
         z3.And(s.traveler_class == 4, s.visa_type == 5, is_gib_es_target),
         z3.And(s.traveler_class == 4, actj_p.afmp_or_wa_applies),
         s.rp_active,
@@ -1401,21 +2077,36 @@ def _z3_step_constraints(
         s.visa_type == 3,
         s.etias_valid,
     )
+    cy_dec565_ok1 = z3.Or(
+        z3.Not(actj_p.unilateral_schengen_visa_dec565),
+        s.rp_active,
+        s.traveler_class != 0,
+        s.visa_type == 2,
+        s.visa_type == 3,
+    )
     pre1 = z3.And(
         e.dt == 0,
         e.act_j != s.location,
-        e.act_j != THIRD_BILAT_IDX,
+        e.act_j != EXTERNAL_THIRD_COUNTRY_IDX,
         z3.Not(leaving_schengen1),
         exclave_pre,
         exclave_exit_pre,
+        neighbor_ok1,
         non_entry_ok,
         gainful_ok,
         has_cred,
+        cy_dec565_ok1,
+        s.clock >= s.t_execution,
+        z3.Or(s.t_pre_board_check == -1, s.clock >= s.t_pre_board_check),
         z3.Not(s.stranded_no_reentry),
     )
 
+    border_checked = z3.Or(ext_schengen_entry, actj_p.special_entry_permit_derogation)
+    exclave_or_ext = z3.Or(ext_schengen_entry, loc_p.is_surrounded_exclave_requiring_non_home_transit)
+
     spec_missing = z3.And(actj_p.special_entry_permit_derogation, z3.Not(z3.And(s.rp_active, s.rp_ms == e.act_j)))
     etias_mismatch = z3.And(
+        border_checked,
         s.etias_valid,
         s.etias_passport_version != s.passport_version,
         actj_p.is_full_schengen,
@@ -1423,20 +2114,27 @@ def _z3_step_constraints(
         s.visa_type == 0,
     )
     gib_invalid = z3.And(
+        border_checked,
         s.visa_type == 5,
         actj_p.is_full_schengen,
         z3.Not(z3.And(loc_p.gibraltar_2026_es_annex22_card, is_gib_es_target)),
         z3.Not(s.rp_active),
     )
-    sis_dir2004 = z3.And(
+    sis_dir2004 = z3.And(border_checked, s.sis_alert_active, actj_p.is_full_schengen, dir2004_derived)
+    sis_stale_susp = z3.And(
+        border_checked,
         s.sis_alert_active,
         actj_p.is_full_schengen,
-        s.traveler_class == 3,
-        s.visa_type == 4,
-        actj_p.dir_2004_38_applies,
+        s.sis_suspended_not_deleted,
+        s.judicial_suspension_served,
+        s.t_service != -1,
+        s.t_decision != -1,
+        s.t_service >= s.t_decision,
+        s.clock >= s.t_service,
+        z3.Not(sis_dir2004),
     )
-    sis_stale_susp = z3.And(s.sis_alert_active, actj_p.is_full_schengen, s.sis_suspended_not_deleted, z3.Not(sis_dir2004))
     sis_consult_lag = z3.And(
+        border_checked,
         s.sis_alert_active,
         actj_p.is_full_schengen,
         z3.Not(sis_dir2004),
@@ -1448,6 +2146,7 @@ def _z3_step_constraints(
         ),
     )
     sis_lawful = z3.And(
+        border_checked,
         s.sis_alert_active,
         actj_p.is_full_schengen,
         z3.Not(sis_dir2004),
@@ -1466,10 +2165,11 @@ def _z3_step_constraints(
     )
     prov_none = z3.And(prov_scope, s.provisional_mode == 0)
     prov_hub = z3.And(prov_scope, s.provisional_mode == 2, e.act_j != s.provisional_ms)
-    prov_cap = z3.And(prov_scope, s.provisional_mode == 2, e.act_j == s.provisional_ms, (s.clock - s.provisional_issued_day) > 90)
+    prov_cap = z3.And(prov_scope, s.provisional_mode == 2, e.act_j == s.provisional_ms, s.t_application != -1, (s.clock - s.t_application) > 90)
     prov_lapsed = z3.And(prov_scope, s.provisional_mode == 3)
 
-    art6_3 = z3.And(
+    art6_3_lawful = z3.And(
+        border_checked,
         e.gainful_activity,
         actj_p.is_full_schengen,
         s.traveler_class == 1,
@@ -1477,49 +2177,96 @@ def _z3_step_constraints(
         s.visa_type == 0,
         z3.Not(s.rp_active),
     )
-    soysal_cl = z3.And(
+    soysal_lawful = z3.And(
+        border_checked,
         e.gainful_activity,
         actj_p.is_full_schengen,
         s.traveler_class == 2,
-        z3.Not(actj_p.soysal_standstill_bound),
+        z3.Or(z3.Not(actj_p.soysal_standstill_bound), z3.Not(s.providing_cross_border_service)),
         actj_p.art6_3_gainful_visa_derogation,
         s.visa_type == 0,
         z3.Not(s.rp_active),
+    )
+    internal_unlawful_gainful = z3.And(
+        z3.Not(border_checked),
+        e.gainful_activity,
+        actj_p.is_full_schengen,
+        z3.Not(s.rp_active),
+        z3.Or(
+            z3.And(s.traveler_class == 1, actj_p.art6_3_gainful_visa_derogation),
+            z3.And(
+                s.traveler_class == 2,
+                z3.Or(z3.Not(actj_p.soysal_standstill_bound), z3.Not(s.providing_cross_border_service)),
+                actj_p.art6_3_gainful_visa_derogation,
+            ),
+        ),
+    )
+    cisa_other_ms_overstay_entry = z3.And(
+        actj_p.is_full_schengen,
+        z3.Not(s.rp_active),
+        s.cisa_ext_active,
+        e.act_j != s.cisa_ext_ms,
+        s.actual_schengen_days > 90,
     )
     uses_uniform_visa = z3.And(
         ext_schengen_entry,
         z3.Or(s.visa_type == 1, s.visa_type == 2),
         z3.Not(s.rp_active),
         z3.Not(z3.And(s.provisional_active, s.provisional_mode == 1)),
-        z3.Not(z3.And(s.traveler_class == 3, s.visa_type == 4, actj_p.dir_2004_38_applies)),
-        z3.Not(z3.And(s.traveler_class == 2, actj_p.soysal_standstill_bound, e.gainful_activity)),
+        z3.Not(dir2004_derived),
+        z3.Not(soysal_entitled),
         z3.Not(z3.And(s.traveler_class == 5, actj_p.art2_3_g_microstate_national_exempt)),
     )
     visa_exh = z3.And(uses_uniform_visa, s.visa_entries_remaining <= 0)
+    visa_exh_trap = z3.And(visa_exh, z3.Or(loc_p.unilateral_schengen_visa_dec565, loc_p.territorial_exit_check_to_mainland_schengen))
+    visa_exh_lawful = z3.And(visa_exh, z3.Not(visa_exh_trap))
+
     local_rp_block = z3.And(
         s.rp_active,
         z3.Not(s.rp_is_uniform_art39),
         s.rp_ms != e.act_j,
         actj_p.is_full_schengen,
-        z3.Or(loc_p.is_surrounded_exclave_requiring_non_home_transit, z3.Not(loc_p.is_full_schengen)),
+        exclave_or_ext,
     )
-    mid_hold = z3.And(s.mid_yellow_link, actj_p.is_ees_active)
+    local_rp_exclave_conf = z3.And(local_rp_block, loc_p.is_surrounded_exclave_requiring_non_home_transit)
+    local_rp_lawful = z3.And(local_rp_block, z3.Not(local_rp_exclave_conf))
 
-    refused_now = z3.Or(
+    static_dir2004_lawful = z3.And(
+        border_checked,
+        actj_p.is_full_schengen,
+        s.traveler_class == 3,
+        s.visa_type == 4,
+        z3.Not(dir2004_derived),
+        z3.Not(s.rp_active),
+    )
+
+    mid_hold = z3.And(s.mid_yellow_link, actj_p.is_ees_active, border_checked)
+
+    lawful_refusal_now = z3.Or(
+        art6_3_lawful, soysal_lawful, visa_exh_lawful, local_rp_lawful, static_dir2004_lawful, sis_lawful
+    )
+    adverse_refusal_now = z3.Or(
         spec_missing, etias_mismatch, gib_invalid,
-        sis_dir2004, sis_stale_susp, sis_consult_lag, sis_lawful,
+        sis_dir2004, sis_stale_susp, sis_consult_lag,
         prov_none, prov_hub, prov_cap, prov_lapsed,
-        art6_3, soysal_cl, visa_exh, local_rp_block,
+        visa_exh_trap, local_rp_exclave_conf,
     )
-    stranded_now = z3.Or(prov_none, prov_hub, prov_cap, prov_lapsed, visa_exh, local_rp_block)
-    friction_now = z3.Or(spec_missing, etias_mismatch, mid_hold, gib_invalid)
-    data_err_now = z3.Or(sis_stale_susp, sis_consult_lag)
-    conflict_now = z3.Or(sis_dir2004, prov_hub, prov_cap, prov_lapsed, art6_3, soysal_cl, visa_exh, local_rp_block)
+    refused_now = z3.Or(lawful_refusal_now, adverse_refusal_now)
+    stranded_now = z3.Or(prov_none, prov_hub, prov_cap, prov_lapsed, visa_exh_trap, local_rp_exclave_conf)
+    friction_now = z3.Or(spec_missing, etias_mismatch, mid_hold, gib_invalid, sis_consult_lag)
+    data_err_now = sis_stale_susp
+    conflict_now = z3.Or(sis_dir2004, prov_hub, prov_cap, prov_lapsed, visa_exh_trap, local_rp_exclave_conf)
 
+    ees_art2_3_a_exempt = z3.Or(
+        z3.And(s.rp_active, s.rp_is_uniform_art39),
+        dir2004_derived,
+        z3.And(s.traveler_class == 5, actj_p.art2_3_g_microstate_national_exempt),
+    )
     logs_ees = z3.And(
         ext_schengen_entry,
         actj_p.is_ees_active,
-        z3.Not(z3.And(s.traveler_class == 5, actj_p.art2_3_g_microstate_national_exempt)),
+        s.clock >= s.t_cutover,
+        z3.Not(ees_art2_3_a_exempt),
         z3.Not(s.non_entry_fiction_active),
     )
 
@@ -1527,15 +2274,20 @@ def _z3_step_constraints(
         "location": z3.If(refused_now, s.location, e.act_j),
         "prev_location": z3.If(refused_now, s.prev_location, s.location),
         "t_execution": s.clock,
+        "days_outside_schengen_continuous": z3.If(z3.And(z3.Not(refused_now), actj_p.is_full_schengen), z3.IntVal(0), s.days_outside_schengen_continuous),
         "gainful_activity_active": z3.If(refused_now, s.gainful_activity_active, z3.Or(s.gainful_activity_active, e.gainful_activity)),
+        "unlawful_activity": z3.If(refused_now, s.unlawful_activity, z3.Or(s.unlawful_activity, internal_unlawful_gainful)),
+        "actual_overstay": z3.If(refused_now, s.actual_overstay, z3.Or(s.actual_overstay, cisa_other_ms_overstay_entry)),
         "visa_entries_remaining": z3.If(refused_now, s.visa_entries_remaining, z3.If(uses_uniform_visa, s.visa_entries_remaining - 1, s.visa_entries_remaining)),
         "entered_schengen_ms": z3.If(refused_now, s.entered_schengen_ms, z3.If(z3.And(ext_schengen_entry, s.entered_schengen_ms == -1), e.act_j, s.entered_schengen_ms)),
         "has_ees_record": z3.If(refused_now, s.has_ees_record, z3.Or(s.has_ees_record, logs_ees)),
         "ees_passport_version": z3.If(z3.And(z3.Not(refused_now), logs_ees), s.passport_version, s.ees_passport_version),
         "ees_clock_running": z3.If(z3.And(z3.Not(refused_now), logs_ees), z3.Not(s.ees_exempt_in_db), s.ees_clock_running),
-        "border_refused": refused_now,
+        "border_refused": z3.If(refused_now, adverse_refusal_now, z3.BoolVal(False)),
+        "border_refused_lawful": z3.If(refused_now, lawful_refusal_now, z3.BoolVal(False)),
+        "last_adverse_ms": z3.If(refused_now, e.act_j, s.last_adverse_ms),
         "stranded_no_reentry": z3.If(refused_now, z3.Or(s.stranded_no_reentry, stranded_now), s.stranded_no_reentry),
-        "admin_friction_triggered": z3.Or(s.admin_friction_triggered, friction_now),
+        "admin_friction_triggered": z3.If(refused_now, z3.Or(s.admin_friction_triggered, friction_now), z3.Or(s.admin_friction_triggered, friction_now, cisa_other_ms_overstay_entry)),
         "system_data_error_triggered": z3.If(refused_now, z3.Or(s.system_data_error_triggered, data_err_now), s.system_data_error_triggered),
         "legal_conflict_triggered": z3.If(refused_now, z3.Or(s.legal_conflict_triggered, conflict_now), s.legal_conflict_triggered),
     }
@@ -1543,18 +2295,29 @@ def _z3_step_constraints(
     action_updates.append(upd1)
 
     # 2 = EXIT_JURISDICTION
+    neighbor_ok2 = _z3_neighbor_ok(s.location, loc_p, e.act_j, actj_p)
     valid_exit_route2 = z3.Or(
-        e.act_j == THIRD_BILAT_IDX,
+        e.act_j == EXTERNAL_THIRD_COUNTRY_IDX,
         loc_p.is_full_schengen,
         z3.And(loc_p.has_open_eu_to_oct_land_border, actj_p.has_open_eu_to_oct_land_border),
     )
+    cy_dec565_ok2 = z3.Or(
+        z3.Not(actj_p.unilateral_schengen_visa_dec565),
+        s.rp_active,
+        s.traveler_class != 0,
+        s.visa_type == 2,
+        s.visa_type == 3,
+    )
     pre2 = z3.And(
         e.dt == 0,
-        s.location != THIRD_BILAT_IDX,
+        s.location != EXTERNAL_THIRD_COUNTRY_IDX,
         e.act_j != s.location,
         z3.Not(actj_p.is_full_schengen),
         valid_exit_route2,
         z3.Or(z3.Not(loc_p.is_surrounded_exclave_requiring_non_home_transit), e.act_j == loc_p.surrounding_transit_idx),
+        neighbor_ok2,
+        cy_dec565_ok2,
+        s.clock >= s.t_execution,
         z3.Not(e.gainful_activity),
         z3.Not(s.stranded_no_reentry),
     )
@@ -1562,7 +2325,7 @@ def _z3_step_constraints(
     open_iface = z3.Or(loc_p.has_open_unchecked_schengen_interface, actj_p.has_open_unchecked_schengen_interface)
     ees_still_running = z3.If(z3.Or(z3.Not(exiting_schengen), open_iface), s.ees_clock_running, z3.BoolVal(False))
     manual_remedy = z3.And(exiting_schengen, actj_p.has_manual_ees_exit_remedy)
-    prov_surr = z3.And(s.provisional_active, s.provisional_mode == 3, s.location == s.provisional_ms)
+    prov_surr = z3.And(s.provisional_active, s.provisional_mode == 3, s.location == s.provisional_ms, s.t_application != -1)
     oct_lapse = z3.And(
         loc_p.has_open_eu_to_oct_land_border,
         loc_p.provisional_reentry_mode == 3,
@@ -1589,33 +2352,44 @@ def _z3_step_constraints(
         "t_execution": s.clock,
         "ees_clock_running": ees_still_running,
         "entered_schengen_ms": z3.If(z3.And(exiting_schengen, z3.Not(open_iface)), z3.IntVal(-1), s.entered_schengen_ms),
+        "non_entry_fiction_active": z3.If(s.non_entry_fiction_active, z3.BoolVal(False), s.non_entry_fiction_active),
+        "asylum_shield_active": z3.If(s.non_entry_fiction_active, z3.BoolVal(False), s.asylum_shield_active),
         "provisional_active": z3.If(z3.Or(prov_surr, oct_lapse), z3.BoolVal(False), s.provisional_active),
         "rp_active": z3.If(oct_lapse, z3.BoolVal(False), s.rp_active),
         "stranded_no_reentry": z3.Or(s.stranded_no_reentry, prov_surr, oct_lapse),
         "ees_overstay_flag": z3.Or(s.ees_overstay_flag, cisa_wrong_exit),
         "entry_ban_clock_started": z3.Or(s.entry_ban_clock_started, ban_starts),
         "entry_ban_start_day": z3.If(ban_starts, s.clock, s.entry_ban_start_day),
+        "last_adverse_ms": z3.If(z3.Or(manual_remedy, prov_surr, oct_lapse, cisa_wrong_exit), s.location, s.last_adverse_ms),
         "admin_friction_triggered": z3.Or(s.admin_friction_triggered, manual_remedy),
         "legal_conflict_triggered": z3.Or(s.legal_conflict_triggered, prov_surr, oct_lapse, cisa_wrong_exit),
     }
     action_preconds.append(pre2)
     action_updates.append(upd2)
 
-    # 3 = APPLY_RENEWAL_OR_PERMIT
+    # 3 = APPLY_RENEWAL_OR_PERMIT (NEVER overwrites t_issue!)
     pre3 = z3.And(
         e.dt == 0,
         e.act_j == s.location,
-        e.act_j != THIRD_BILAT_IDX,
+        e.act_j != EXTERNAL_THIRD_COUNTRY_IDX,
         z3.Or(actj_p.is_eu_ms, actj_p.is_full_schengen, actj_p.has_open_eu_to_oct_land_border),
+        z3.Not(actj_p.special_entry_permit_derogation),
+        z3.Not(actj_p.is_surrounded_exclave_requiring_non_home_transit),
+        z3.Or(s.traveler_class != 6, s.rp_active),
+        z3.Not(s.non_entry_fiction_active),
         z3.Not(e.gainful_activity),
         z3.Not(s.border_refused),
+        z3.Not(s.border_refused_lawful),
         z3.Not(s.stranded_no_reentry),
         z3.Not(s.provisional_active),
+        z3.Not(s.sis_alert_active),
+        z3.Not(s.actual_overstay),
+        z3.Not(s.unlawful_activity),
+        s.clock >= s.t_execution,
         z3.Or(z3.Not(s.rp_active), (s.rp_expiry - s.clock) <= 60),
     )
     upd3 = {
         "t_application": s.clock,
-        "t_issue": s.clock,
         "provisional_active": z3.BoolVal(True),
         "provisional_mode": actj_p.provisional_reentry_mode,
         "provisional_ms": e.act_j,
@@ -1628,45 +2402,62 @@ def _z3_step_constraints(
     pre4 = z3.And(
         e.dt >= 0,
         e.dt <= MAX_DT_ADMIN,
-        z3.Or(e.act_j == s.location, e.act_j == s.provisional_ms),
-        e.act_j != THIRD_BILAT_IDX,
+        e.act_j == s.location,
+        e.act_j != EXTERNAL_THIRD_COUNTRY_IDX,
         z3.Or(actj_p.is_eu_ms, actj_p.is_full_schengen, actj_p.has_open_eu_to_oct_land_border),
-        z3.Not(z3.And(s.rp_active, s.rp_ms == e.act_j)),
+        z3.Not(actj_p.special_entry_permit_derogation),
+        z3.Not(actj_p.is_surrounded_exclave_requiring_non_home_transit),
+        s.provisional_active,
+        s.provisional_ms == e.act_j,
+        s.t_application != -1,
+        s.clock >= s.t_application,
+        (s.clock + e.dt - s.t_application) <= 180,
+        s.clock >= s.t_execution,
+        z3.Or(s.t_sync_visible == -1, s.clock >= s.t_sync_visible),
+        z3.Not(s.sis_alert_active),
+        z3.Not(z3.And(s.rp_active, s.rp_ms == e.act_j, (s.rp_expiry - s.clock) > 60)),
         z3.Not(s.non_entry_fiction_active),
         z3.Not(e.gainful_activity),
         z3.Not(s.border_refused),
+        z3.Not(s.border_refused_lawful),
         z3.Not(s.stranded_no_reentry),
-        s.actual_schengen_days <= 90,
+        z3.Not(s.actual_overstay),
+        z3.Not(s.unlawful_activity),
+        z3.Or(s.actual_schengen_days <= 90, z3.And(s.rp_active, s.rp_ms == e.act_j)),
         _z3_has_lawful_stay_for_wait(s, e.dt, loc_p),
     )
     upd4 = _z3_advance_time(s, e.dt, loc_p)
     new_clock4 = upd4["clock"]
-    needs_ees_sync4 = z3.And(actj_p.is_full_schengen, s.has_ees_record, z3.Not(s.ees_exempt_in_db))
-    consult_need4 = z3.And(s.sis_alert_active, s.sis_alert_ms != e.act_j)
+    needs_ees_sync4 = z3.And(actj_p.is_full_schengen, s.has_ees_record, z3.Not(s.ees_exempt_in_db), new_clock4 >= s.t_cutover)
     upd4.update({
         "t_decision": s.clock,
+        "t_service": new_clock4,
         "t_issue": new_clock4,
         "rp_active": z3.BoolVal(True),
+        "rp_revoked": z3.BoolVal(False),
         "rp_ms": e.act_j,
         "rp_expiry": new_clock4 + 365,
         "rp_is_uniform_art39": actj_p.is_full_schengen,
         "rp_is_local_non_schengen": z3.Not(actj_p.is_full_schengen),
         "provisional_active": z3.BoolVal(False),
         "ees_pending_sync_deadline": z3.If(needs_ees_sync4, new_clock4 + 5, s.ees_pending_sync_deadline),
-        "sis_prior_consultation_needed": z3.Or(s.sis_prior_consultation_needed, consult_need4),
     })
     action_preconds.append(pre4)
     action_updates.append(upd4)
 
     # 5 = REVOKE_PERMIT_AND_SIS_ALERT
-    has_nexus5 = z3.Or(z3.And(s.rp_active, s.rp_ms == e.act_j), z3.And(actj_p.is_full_schengen, s.has_ees_record))
+    has_nexus5 = z3.Or(
+        z3.And(s.rp_active, s.rp_is_uniform_art39, s.rp_ms == e.act_j),
+        z3.And(s.location == e.act_j, z3.Or(s.actual_overstay, s.unlawful_activity)),
+    )
     pre5 = z3.And(
         e.dt >= 0,
         e.dt <= MAX_DT_ADMIN,
-        e.act_j != THIRD_BILAT_IDX,
+        actj_p.is_sis_sovereign_state,
         has_nexus5,
         z3.Not(s.sis_alert_active),
         z3.Not(e.gainful_activity),
+        s.clock >= s.t_execution,
         _z3_has_lawful_stay_for_wait(s, e.dt, loc_p),
     )
     upd5 = _z3_advance_time(s, e.dt, loc_p)
@@ -1676,19 +2467,21 @@ def _z3_step_constraints(
         revokes_rp5,
         actj_p.single_permit_2024_1233_unemployment_clash,
         s.t_issue != -1,
+        (new_clock5 - s.t_issue) > 30,
         (new_clock5 - s.t_issue) <= 90,
     )
     rp_rem_other5 = z3.And(upd5["rp_active"], z3.Not(revokes_rp5))
-    issues_sis5 = actj_p.is_full_schengen
-    consult_need5 = z3.And(issues_sis5, rp_rem_other5, s.rp_ms != e.act_j)
-    exposed5 = z3.And(issues_sis5, z3.Not(actj_p.appeal_auto_suspensive_return), s.location == e.act_j, z3.Not(s.asylum_shield_active))
+    consult_need5 = z3.And(rp_rem_other5, s.rp_ms != e.act_j)
+    exposed5 = z3.And(z3.Not(actj_p.appeal_auto_suspensive_return), s.location == e.act_j, z3.Not(s.asylum_shield_active))
     upd5.update({
         "t_decision": s.clock,
         "t_service": new_clock5,
         "rp_active": z3.If(revokes_rp5, z3.BoolVal(False), upd5["rp_active"]),
-        "sis_alert_active": z3.If(issues_sis5, z3.BoolVal(True), s.sis_alert_active),
-        "sis_alert_ms": z3.If(issues_sis5, e.act_j, s.sis_alert_ms),
-        "entry_ban_active": z3.If(issues_sis5, z3.BoolVal(True), s.entry_ban_active),
+        "rp_revoked": z3.Or(s.rp_revoked, revokes_rp5),
+        "sis_alert_active": z3.BoolVal(True),
+        "sis_alert_ms": e.act_j,
+        "entry_ban_active": z3.BoolVal(True),
+        "last_adverse_ms": e.act_j,
         "sis_prior_consultation_needed": z3.Or(s.sis_prior_consultation_needed, consult_need5),
         "removal_exposed": z3.Or(s.removal_exposed, exposed5),
         "legal_conflict_triggered": z3.Or(s.legal_conflict_triggered, sp_clash5),
@@ -1696,13 +2489,30 @@ def _z3_step_constraints(
     action_preconds.append(pre5)
     action_updates.append(upd5)
 
-    # 6 = APPEAL_AND_JUDICIAL_SUSPENSION
-    appealable6 = z3.Or(s.sis_alert_active, s.border_refused, s.removal_exposed, s.ees_overstay_flag, s.carrier_blocked)
+    # 6 = APPEAL_AND_JUDICIAL_SUSPENSION (DSP-030 Strict Judicial Competence)
+    appealable6 = z3.Or(
+        s.sis_alert_active, s.rp_revoked, s.border_refused, s.border_refused_lawful,
+        s.removal_exposed, s.ees_overstay_flag, s.carrier_blocked, s.carrier_blocked_lawful,
+    )
+    competent_court6 = z3.If(
+        s.sis_alert_active,
+        e.act_j == s.sis_alert_ms,
+        z3.If(
+            s.rp_revoked,
+            e.act_j == s.rp_ms,
+            z3.And(s.last_adverse_ms != -1, e.act_j == s.last_adverse_ms),
+        ),
+    )
     pre6 = z3.And(
         e.dt >= 0,
         e.dt <= MAX_DT_ADMIN,
-        e.act_j != THIRD_BILAT_IDX,
+        e.act_j != EXTERNAL_THIRD_COUNTRY_IDX,
+        z3.Not(actj_p.special_entry_permit_derogation),
+        z3.Not(actj_p.is_surrounded_exclave_requiring_non_home_transit),
         appealable6,
+        competent_court6,
+        z3.Or(s.t_decision == -1, s.clock >= s.t_decision),
+        s.clock >= s.t_execution,
         z3.Not(s.appeal_pending),
         z3.Not(e.gainful_activity),
         _z3_has_lawful_stay_for_wait(s, e.dt, loc_p),
@@ -1710,7 +2520,11 @@ def _z3_step_constraints(
     upd6 = _z3_advance_time(s, e.dt, loc_p)
     new_clock6 = upd6["clock"]
     auto_susp6 = z3.Or(actj_p.appeal_auto_suspensive_return, s.asylum_shield_active)
+    timely_appeal6 = z3.Or(s.t_service == -1, (new_clock6 - s.t_service) <= 30)
     sis_kept6 = z3.And(auto_susp6, s.sis_alert_active)
+    jud_served6 = z3.And(auto_susp6, new_clock6 >= s.clock)
+    non_susp_removal_conf6 = z3.And(z3.Not(auto_susp6), s.removal_exposed, timely_appeal6)
+    disc_stay_fric6 = z3.And(z3.Not(auto_susp6), z3.Not(s.removal_exposed))
     exposed6 = z3.And(z3.Not(auto_susp6), z3.Or(s.removal_exposed, s.sis_alert_active))
     upd6.update({
         "t_decision": s.clock,
@@ -1720,29 +2534,27 @@ def _z3_step_constraints(
         "appeal_suspensive": auto_susp6,
         "removal_exposed": z3.If(auto_susp6, z3.BoolVal(False), exposed6),
         "sis_suspended_not_deleted": z3.Or(s.sis_suspended_not_deleted, sis_kept6),
-        "admin_friction_triggered": z3.BoolVal(True),
+        "judicial_suspension_served": z3.Or(s.judicial_suspension_served, jud_served6),
+        "admin_friction_triggered": z3.Or(s.admin_friction_triggered, disc_stay_fric6),
+        "legal_conflict_triggered": z3.Or(s.legal_conflict_triggered, non_susp_removal_conf6),
     })
     action_preconds.append(pre6)
     action_updates.append(upd6)
 
     # 7 = SYNC_EU_DATABASES
-    something_sync7 = z3.Or(
-        s.ees_pending_sync_deadline != -1,
-        s.mid_yellow_link,
-        s.sis_suspended_not_deleted,
-        s.sis_prior_consultation_needed,
-    )
+    ees_sync7 = z3.And(s.ees_pending_sync_deadline != -1, s.rp_active)
+    cons_res7 = z3.And(s.sis_prior_consultation_needed, z3.Not(s.sis_prior_consultation_done))
+    something_sync7 = z3.Or(ees_sync7, s.mid_yellow_link, cons_res7)
     pre7 = z3.And(
         e.dt == 0,
-        e.act_j != THIRD_BILAT_IDX,
+        actj_p.is_sis_sovereign_state,
         something_sync7,
+        z3.Or(s.t_sync_visible == -1, s.clock >= s.t_sync_visible),
+        s.clock >= s.t_execution,
         z3.Not(e.gainful_activity),
     )
-    ees_sync7 = z3.And(s.ees_pending_sync_deadline != -1, s.rp_active)
-    ees_late7 = z3.And(ees_sync7, s.clock > s.ees_pending_sync_deadline)
+    ees_late7 = z3.And(ees_sync7, s.t_issue != -1, s.clock > (s.t_issue + 5))
     mid_res7 = s.mid_yellow_link
-    sis_stale7 = z3.And(s.sis_suspended_not_deleted, s.sis_alert_active)
-    cons_res7 = z3.And(s.sis_prior_consultation_needed, z3.Not(s.sis_prior_consultation_done))
     upd7 = {
         "t_sync_visible": s.clock,
         "ees_exempt_in_db": z3.If(ees_sync7, z3.BoolVal(True), s.ees_exempt_in_db),
@@ -1753,8 +2565,11 @@ def _z3_step_constraints(
         "sis_prior_consultation_done": z3.If(cons_res7, z3.BoolVal(True), s.sis_prior_consultation_done),
         "sis_prior_consultation_needed": z3.If(cons_res7, z3.BoolVal(False), s.sis_prior_consultation_needed),
         "sis_alert_active": z3.If(cons_res7, z3.BoolVal(False), s.sis_alert_active),
-        "admin_friction_triggered": z3.Or(s.admin_friction_triggered, ees_late7),
-        "system_data_error_triggered": z3.Or(s.system_data_error_triggered, sis_stale7, z3.And(ees_late7, s.ees_overstay_flag)),
+        "sis_suspended_not_deleted": z3.If(cons_res7, z3.BoolVal(False), s.sis_suspended_not_deleted),
+        "entry_ban_active": z3.If(cons_res7, z3.BoolVal(False), s.entry_ban_active),
+        "sis_alert_ms": z3.If(cons_res7, z3.IntVal(-1), s.sis_alert_ms),
+        "admin_friction_triggered": z3.Or(s.admin_friction_triggered, z3.And(ees_late7, z3.Not(s.ees_overstay_flag))),
+        "system_data_error_triggered": z3.Or(s.system_data_error_triggered, z3.And(ees_late7, s.ees_overstay_flag)),
     }
     action_preconds.append(pre7)
     action_updates.append(upd7)
@@ -1763,8 +2578,9 @@ def _z3_step_constraints(
     pre8 = z3.And(
         e.dt == 0,
         e.act_j == s.location,
-        s.passport_version < 3,
+        s.passport_version == 1,
         z3.Or(s.has_ees_record, z3.And(s.etias_valid, s.passport_version == s.etias_passport_version)),
+        s.clock >= s.t_execution,
         z3.Not(e.gainful_activity),
     )
     upd8 = {
@@ -1779,14 +2595,28 @@ def _z3_step_constraints(
     pre9 = z3.And(
         e.dt == 0,
         z3.Not(loc_p.is_full_schengen),
-        actj_p.is_full_schengen,
+        actj_p.has_external_air_sea_border,
         z3.Not(loc_p.has_open_unchecked_schengen_interface),
+        z3.Not(loc_p.is_surrounded_exclave_requiring_non_home_transit),
         z3.Not(z3.And(loc_p.has_open_eu_to_oct_land_border, actj_p.has_open_eu_to_oct_land_border)),
+        e.act_j != s.location,
+        z3.Or(s.t_pre_board_check == -1, s.clock >= s.t_pre_board_check),
+        s.clock >= s.t_execution,
         z3.Not(e.gainful_activity),
         z3.Not(s.carrier_blocked),
+        z3.Not(s.carrier_blocked_lawful),
     )
-    blk_dir = z3.And(s.traveler_class == 3, s.visa_type == 4, actj_p.dir_2004_38_applies, z3.Not(s.rp_is_uniform_art39))
-    blk_soy = z3.And(s.traveler_class == 2, actj_p.soysal_standstill_bound, s.visa_type == 0, z3.Not(s.rp_active))
+    dir2004_derived9 = z3.And(
+        s.traveler_class == 3,
+        s.visa_type == 4,
+        actj_p.dir_2004_38_applies,
+        s.mobile_eu_sponsor,
+        s.accompanying_eu_sponsor,
+    )
+    blk_dir_conf = z3.And(dir2004_derived9, z3.Not(s.rp_is_uniform_art39))
+    blk_dir_law = z3.And(s.traveler_class == 3, s.visa_type == 4, z3.Not(dir2004_derived9), z3.Not(s.rp_active))
+    blk_soy_conf = z3.And(s.traveler_class == 2, actj_p.soysal_standstill_bound, s.providing_cross_border_service, s.visa_type == 0, z3.Not(s.rp_active))
+    blk_soy_law = z3.And(s.traveler_class == 2, z3.Not(s.providing_cross_border_service), s.visa_type == 0, z3.Not(s.rp_active))
     blk_eti = z3.And(s.etias_valid, s.etias_passport_version != s.passport_version, z3.Not(s.rp_active))
     blk_prv = z3.And(
         s.provisional_active,
@@ -1794,13 +2624,16 @@ def _z3_step_constraints(
         s.provisional_mode != 1,
         z3.Or(s.provisional_mode == 0, s.provisional_mode == 3, e.act_j != s.provisional_ms),
     )
-    blocked9 = z3.Or(blk_dir, blk_soy, blk_eti, blk_prv)
+    adverse_blk9 = z3.Or(blk_dir_conf, blk_soy_conf, blk_eti, blk_prv)
+    lawful_blk9 = z3.Or(blk_dir_law, blk_soy_law)
     upd9 = {
         "t_pre_board_check": s.clock,
-        "carrier_blocked": z3.Or(s.carrier_blocked, blocked9),
+        "carrier_blocked": z3.Or(s.carrier_blocked, adverse_blk9),
+        "carrier_blocked_lawful": z3.Or(s.carrier_blocked_lawful, lawful_blk9),
+        "last_adverse_ms": z3.If(z3.Or(adverse_blk9, lawful_blk9), e.act_j, s.last_adverse_ms),
         "stranded_no_reentry": z3.Or(s.stranded_no_reentry, blk_prv),
         "admin_friction_triggered": z3.Or(s.admin_friction_triggered, blk_eti),
-        "legal_conflict_triggered": z3.Or(s.legal_conflict_triggered, blk_dir, blk_soy, blk_prv),
+        "legal_conflict_triggered": z3.Or(s.legal_conflict_triggered, blk_dir_conf, blk_soy_conf, blk_prv),
     }
     action_preconds.append(pre9)
     action_updates.append(upd9)
@@ -1811,31 +2644,45 @@ def _z3_step_constraints(
         e.act_j == s.location,
         actj_p.has_cisa_art20_2_bilateral_ext,
         s.traveler_class == 1,
+        s.has_bilateral_cisa20_2_nationality,
         z3.Not(s.cisa_ext_active),
+        z3.Not(s.rp_active),
+        z3.Not(s.sis_alert_active),
+        z3.Not(s.entry_ban_active),
+        z3.Not(s.non_entry_fiction_active),
         s.actual_schengen_days <= 90,
+        s.clock >= s.t_execution,
         z3.Not(e.gainful_activity),
         z3.Not(s.border_refused),
+        z3.Not(s.border_refused_lawful),
     )
     upd10 = {
         "t_decision": s.clock,
+        "t_service": s.clock,
         "t_issue": s.clock,
         "cisa_ext_active": z3.BoolVal(True),
         "cisa_ext_ms": e.act_j,
-        "cisa_ext_expiry": s.clock + 180,
+        "cisa_ext_expiry": s.clock + (180 - s.actual_schengen_days),
     }
     action_preconds.append(pre10)
     action_updates.append(upd10)
 
     # 11 = SCREENING_OR_ASYLUM_2024_PACT
+    neighbor_ok11 = _z3_neighbor_ok(s.location, loc_p, e.act_j, actj_p)
     pre11 = z3.And(
         e.dt == 0,
-        actj_p.is_full_schengen,
-        z3.Not(actj_p.special_entry_permit_derogation),
+        actj_p.is_pact_competent_ms,
+        z3.Not(loc_p.is_full_schengen),
+        neighbor_ok11,
+        s.clock >= s.t_cutover,
+        s.clock >= s.t_execution,
         s.traveler_class == 6,
         z3.Not(s.non_entry_fiction_active),
         z3.Not(s.eurodac_enrolled),
         z3.Not(e.gainful_activity),
         z3.Not(s.border_refused),
+        z3.Not(s.border_refused_lawful),
+        z3.Not(s.stranded_no_reentry),
     )
     upd11 = {
         "location": e.act_j,
@@ -1851,10 +2698,8 @@ def _z3_step_constraints(
     action_preconds.append(pre11)
     action_updates.append(upd11)
 
-    # Combine preconditions
     cs.append(z3.Or([z3.And(e.act == a, action_preconds[a]) for a in range(12)]))
 
-    # Deterministic field-by-field state transition S_next == T(S_prev, E_t)
     for field in STATE_FIELD_NAMES:
         default_expr = s.vars[field]
         expr = action_updates[11].get(field, default_expr)
@@ -1862,7 +2707,6 @@ def _z3_step_constraints(
             expr = z3.If(e.act == a, action_updates[a].get(field, default_expr), expr)
         cs.append(sn.vars[field] == expr)
 
-    # Deterministic ActProvenance tag
     cs.append(
         e.act_provenance == z3.If(
             z3.And(sn.system_data_error_triggered, z3.Not(s.system_data_error_triggered)),
@@ -1891,6 +2735,8 @@ def _z3_category_expr(s: SymbolicState, cat_idx: int) -> z3.BoolRef:
         s.mid_yellow_link,
         s.sis_alert_active,
         s.ees_overstay_flag,
+        s.actual_overstay,
+        s.sis_prior_consultation_needed,
     )
     if cat_idx == 3:
         return s.legal_conflict_triggered
@@ -1904,64 +2750,156 @@ def _z3_category_expr(s: SymbolicState, cat_idx: int) -> z3.BoolRef:
 def _z3_hygiene_constraints(
     states: List[SymbolicState],
     events: List[SymbolicEvent],
-    profiles: List[JurisdictionProfile],
+    profiles: List[BMCJurisdictionProfile],
+    cat_idx: Optional[int] = None,
 ) -> List[z3.BoolRef]:
     """
-    Anti-padding structural hygiene constraints (explicitly disclosed in manifest):
-      1. Do not WAIT_STAY at THIRD-BILAT on step 1 before any EU/Schengen event.
-      2. No consecutive WAIT_STAY steps (since dt in [1..110] covers arbitrary single waits).
-      3. No immediate A -> B -> A ping-pong on consecutive ENTER_JURISDICTION steps.
-      4. No two consecutive internal-Schengen hops without an intervening act or regime change.
-      5. A passing CARRIER_PRE_BOARD_CHECK must immediately precede ENTER_JURISDICTION to the same destination.
+    Sound structural anti-padding constraints (100% disclosed in dynamic_bmc_manifest.json):
+      1. No WAIT_STAY at EXTERNAL_THIRD_COUNTRY on step 1 (clock==0, actual_schengen_days==0, no timers).
+      2. No two consecutive WAIT_STAY steps (since single WAIT_STAY covers dt in [1..180]).
+      3. Passing CARRIER_PRE_BOARD_CHECK must immediately precede ENTER_JURISDICTION to the same destination.
+      4. Do not end a trajectory on a passing no-op CARRIER_PRE_BOARD_CHECK.
+      5. On consecutive ENTER_JURISDICTION steps (E[t-1].act == 1 and E[t].act == 1):
+         (a) no A -> B -> A ping-pong UNLESS B is a restricted-neighbor territory (enclave/exclave/Athos);
+         (b) E[t-1] is allowed directly before E[t] ONLY if topological gateway transit is required
+             (prev_actj or curr_actj has_restricted_neighbors) OR E[t] commits internal gainful activity
+             after an external entry (when REVOKE_PERMIT_AND_SIS_ALERT is in the trajectory).
+      6. For intermediate steps t < k: if border_refused or border_refused_lawful or carrier_blocked or
+         carrier_blocked_lawful becomes True, next step must be APPEAL_AND_JUDICIAL_SUSPENSION.
+      7. Intermediate WAIT_STAY (t < k) must cross a statutory threshold (approaching/exceeding 80d/90d
+         stay or reset, >30d Malta grace window, >90d provisional cap, 60d renewal window, permit/screening
+         expiry, full t_cutover crossing, or EES/overstay flag) so short inert waits are pruned.
+      8. RENEW_PASSPORT_TRANSLIT_DRIFT (act == 8) at t < k requires ETIAS mismatch to actually occur
+         at a subsequent border/carrier check (and is disallowed in LEGAL_CONFLICT where passport_version
+         cannot trigger any legal conflict).
     """
     cs: List[z3.BoolRef] = []
-    if len(events) >= 1:
-        cs.append(z3.Implies(states[0].location == THIRD_BILAT_IDX, events[0].act != 0))
-    for t in range(1, len(events)):
+    k = len(events)
+    if k >= 1:
+        cs.append(z3.Implies(states[0].location == EXTERNAL_THIRD_COUNTRY_IDX, events[0].act != 0))
+        cs.append(z3.Implies(events[-1].act == 9, z3.Or(states[-1].carrier_blocked, states[-1].carrier_blocked_lawful)))
+
+    has_revoke = z3.Or(*[ev.act == 5 for ev in events]) if k >= 1 else z3.BoolVal(False)
+    if cat_idx == 3:
+        for ev in events:
+            cs.append(ev.act != 8)
+
+    for t in range(1, k):
         e_prev = events[t - 1]
         e_curr = events[t]
+        s_prev = states[t - 1]
+        s_mid = states[t]
+
+        # 2. No consecutive WAIT_STAY
         cs.append(z3.Not(z3.And(e_prev.act == 0, e_curr.act == 0)))
+
+        # 3. Passing CARRIER_PRE_BOARD_CHECK immediately precedes ENTER to same act_j
         cs.append(
             z3.Implies(
-                z3.And(e_prev.act == 1, e_curr.act == 1),
-                e_curr.act_j != states[t - 1].location,
-            )
-        )
-        cs.append(
-            z3.Implies(
-                z3.And(e_prev.act == 9, z3.Not(states[t].carrier_blocked)),
+                z3.And(e_prev.act == 9, z3.Not(s_mid.carrier_blocked), z3.Not(s_mid.carrier_blocked_lawful)),
                 z3.And(e_curr.act == 1, e_curr.act_j == e_prev.act_j),
             )
         )
-    # Also do not end a trajectory on a passing no-op CARRIER_PRE_BOARD_CHECK
-    if len(events) >= 1:
+
+        # 5. Consecutive ENTER_JURISDICTION structural necessity
+        prev_aj_restr = _z3_lookup_bool(e_prev.act_j, profiles, "has_restricted_neighbors")
+        curr_aj_restr = _z3_lookup_bool(e_curr.act_j, profiles, "has_restricted_neighbors")
+        prev_s_sch = _z3_lookup_bool(s_prev.location, profiles, "is_full_schengen")
+        prev_aj_sch = _z3_lookup_bool(e_prev.act_j, profiles, "is_full_schengen")
         cs.append(
             z3.Implies(
-                events[-1].act == 9,
-                states[-1].carrier_blocked,
+                z3.And(e_prev.act == 1, e_curr.act == 1),
+                z3.And(
+                    z3.Implies(z3.Not(prev_aj_restr), e_curr.act_j != s_prev.location),
+                    z3.Or(
+                        prev_aj_restr,
+                        curr_aj_restr,
+                        z3.And(z3.Not(prev_s_sch), prev_aj_sch, e_curr.gainful_activity, has_revoke),
+                    ),
+                ),
             )
         )
-    for t in range(2, len(events)):
-        s_m2 = states[t - 2]
-        s_m1 = states[t - 1]
-        e_m1 = events[t - 1]
-        e_curr = events[t]
-        m2_sch = _z3_lookup_bool(s_m2.location, profiles, "is_full_schengen")
-        m1_sch = _z3_lookup_bool(s_m1.location, profiles, "is_full_schengen")
-        c_sch = _z3_lookup_bool(e_curr.act_j, profiles, "is_full_schengen")
+
+        # 6. Refusal/carrier block before step k must be appealed on next step
+        cs.append(
+            z3.Implies(
+                z3.And(
+                    z3.Or(e_prev.act == 1, e_prev.act == 9),
+                    z3.Or(s_mid.border_refused, s_mid.border_refused_lawful, s_mid.carrier_blocked, s_mid.carrier_blocked_lawful),
+                ),
+                e_curr.act == 6,
+            )
+        )
+
+        # 6b. No empty non-Schengen roundtrip or detour from EXTERNAL_THIRD_COUNTRY:
+        #     - ENTER(non-Schengen X) immediately followed by EXIT(...)
+        #     - ENTER(X) from EXTERNAL_THIRD_COUNTRY immediately followed by EXIT(EXTERNAL_THIRD_COUNTRY)
         cs.append(
             z3.Not(
                 z3.And(
-                    events[t - 2].act == 1,
-                    e_m1.act == 1,
-                    e_curr.act == 1,
-                    m2_sch,
-                    m1_sch,
-                    c_sch,
+                    e_prev.act == 1,
+                    z3.Not(prev_aj_sch),
+                    e_curr.act == 2,
                 )
             )
         )
+        cs.append(
+            z3.Not(
+                z3.And(
+                    s_prev.location == EXTERNAL_THIRD_COUNTRY_IDX,
+                    e_prev.act == 1,
+                    e_curr.act == 2,
+                    e_curr.act_j == EXTERNAL_THIRD_COUNTRY_IDX,
+                )
+            )
+        )
+
+        # 7. Intermediate WAIT_STAY must cross a statutory threshold
+        if cat_idx is not None and cat_idx > 0:
+            wait_meaningful = z3.Or(
+                s_mid.actual_schengen_days > 80,
+                s_mid.ees_recorded_days > 80,
+                s_mid.days_outside_schengen_continuous >= 90,
+                z3.And(s_mid.t_issue != -1, (s_mid.clock - s_mid.t_issue) > 30),
+                z3.And(s_mid.t_application != -1, (s_mid.clock - s_mid.t_application) > 90),
+                z3.And(s_prev.non_entry_fiction_active, z3.Not(s_mid.non_entry_fiction_active)),
+                z3.And(s_prev.rp_active, z3.Not(s_mid.rp_active)),
+                z3.And(s_prev.cisa_ext_active, z3.Not(s_mid.cisa_ext_active)),
+                z3.And(s_prev.clock < s_prev.t_cutover, s_mid.clock >= s_mid.t_cutover, e_prev.dt >= s_prev.t_cutover),
+                z3.And(s_mid.rp_active, (s_mid.rp_expiry - s_mid.clock) <= 60),
+                s_mid.ees_overstay_flag,
+                s_mid.actual_overstay,
+                s_mid.system_data_error_triggered,
+                s_mid.admin_friction_triggered,
+            )
+            cs.append(z3.Implies(e_prev.act == 0, wait_meaningful))
+
+            # 8. Pre-EES RENEW_PASSPORT at t < k must serve an ETIAS mismatch friction
+            cs.append(
+                z3.Implies(
+                    z3.And(e_prev.act == 8, z3.Not(s_prev.has_ees_record)),
+                    z3.And(
+                        z3.BoolVal(cat_idx == 1),
+                        states[-1].etias_valid,
+                        states[-1].etias_passport_version != states[-1].passport_version,
+                    ),
+                )
+            )
+
     return cs
+
+
+HYGIENE_DISCLOSURE: List[str] = [
+    "No WAIT_STAY at EXTERNAL_THIRD_COUNTRY on step 1 when clock == 0 and no timers/days exist",
+    "No two consecutive WAIT_STAY actions (single WAIT_STAY covers dt in [1..180])",
+    "Passing CARRIER_PRE_BOARD_CHECK must immediately precede ENTER_JURISDICTION to the same destination",
+    "Trajectory may not end on a passing no-op CARRIER_PRE_BOARD_CHECK",
+    "Consecutive ENTER_JURISDICTION steps allowed only when topological gateway/restricted-neighbor transit applies or internal gainful activity follows external entry when REVOKE_PERMIT_AND_SIS_ALERT is present",
+    "Any refusal or carrier block prior to the final step k must be followed immediately by APPEAL_AND_JUDICIAL_SUSPENSION",
+    "No empty non-Schengen detour or EXTERNAL_THIRD_COUNTRY roundtrip (ENTER non-Schengen -> EXIT, or EXTERNAL -> ENTER -> EXIT EXTERNAL)",
+    "For anomaly searches (cat > 0), intermediate WAIT_STAY must cross a statutory threshold (80d+ stay/EES, 90d rolling reset, >30d Malta grace, >90d provisional cap, 60d renewal window, permit/screening expiry, full t_cutover crossing, or overstay/flag trigger)",
+    "For anomaly searches (cat > 0), pre-EES RENEW_PASSPORT_TRANSLIT_DRIFT at t < k is allowed only when ETIAS mismatch friction occurs (disallowed in LEGAL_CONFLICT)",
+]
 
 
 def _extract_state(model: z3.ModelRef, s: SymbolicState) -> StateSnapshot:
@@ -1984,51 +2922,69 @@ def _extract_event(model: z3.ModelRef, e: SymbolicEvent) -> EventStep:
     )
 
 
+def _dt_regime_expr(dt_var: z3.ArithRef, dt_val: int) -> z3.BoolRef:
+    if dt_val == 0:
+        return dt_var == 0
+    if 1 <= dt_val <= 5:
+        return z3.And(dt_var >= 1, dt_var <= 5)
+    if 6 <= dt_val <= 7:
+        return z3.And(dt_var >= 6, dt_var <= 7)
+    if 8 <= dt_val <= 30:
+        return z3.And(dt_var >= 8, dt_var <= 30)
+    if 31 <= dt_val <= 90:
+        return z3.And(dt_var >= 31, dt_var <= 90)
+    return dt_var >= 91
+
+
 def run_incremental_bmc(
     max_depth: int = 6,
     max_per_bucket: int = 10,
     timeout_ms: int = 15000,
+    max_cegar_attempts_per_bucket: int = 150,
 ) -> Dict[str, Any]:
     """
     Executes incremental depth k = 1..max_depth All-SAT bounded model checking
-    across all 4 Charter §7 outcome categories over all 50 jurisdictions.
+    with strict single-step causal irreducibility verification across all 4 Charter §7 categories.
     """
-    profiles = build_jurisdiction_profiles_50()
+    profiles = build_bmc_jurisdiction_profiles()
     t_global_start = time.perf_counter()
 
     per_depth_summary: Dict[str, Any] = {}
     all_traces: List[Dict[str, Any]] = []
-    total_sat = 0
+    total_sat_accepted = 0
+    total_raw_sat_candidates = 0
+    total_rejected_reducible = 0
     total_unsat = 0
     total_unknown = 0
     replay_verified_traces = 0
     replay_verified_steps = 0
     replay_mismatches = 0
+    irreducible_verified_anomalies = 0
+    total_anomalies = 0
 
     for k in range(1, max_depth + 1):
         t_k_start = time.perf_counter()
         states = [SymbolicState(t) for t in range(k + 1)]
         events = [SymbolicEvent(t) for t in range(1, k + 1)]
+        equiv_exprs = [_z3_lookup_int(events[t].act_j, profiles, "equiv_class_id") for t in range(k)]
 
         base_solver = z3.Solver()
         base_solver.set("timeout", timeout_ms)
         base_solver.add(*_z3_initial_constraints(states[0], profiles))
         for t in range(1, k + 1):
             base_solver.add(*_z3_step_constraints(states[t - 1], events[t - 1], states[t], profiles))
-        base_solver.add(*_z3_hygiene_constraints(states, events, profiles))
 
         depth_categories: Dict[str, Any] = {}
 
         for cat_idx, cat_name in enumerate(CATEGORY_NAMES):
             t_cat_start = time.perf_counter()
             base_solver.push()
+            base_solver.add(*_z3_hygiene_constraints(states, events, profiles, cat_idx=cat_idx))
 
             if cat_idx == 0:
-                # LAWFUL_NORMAL_TRAJECTORY: clean across ALL steps 0..k
                 for t in range(k + 1):
                     base_solver.add(_z3_category_expr(states[t], 0))
             else:
-                # Genuine minimal-depth emergence: emerges STRICTLY at step k!
                 base_solver.add(_z3_category_expr(states[k], cat_idx))
                 for t in range(k):
                     base_solver.add(z3.Not(_z3_category_expr(states[t], cat_idx)))
@@ -2037,28 +2993,32 @@ def run_incremental_bmc(
                         base_solver.add(_z3_category_expr(states[t], 0))
 
             cat_sat = 0
+            cat_raw_sat = 0
+            cat_rejected_red = 0
             cat_unsat = 0
             cat_unknown = 0
             termination_reason = "BUDGET_CAP_REACHED"
             witnesses_for_bucket: List[Dict[str, Any]] = []
 
-            for _ in range(max_per_bucket):
+            for _ in range(max_cegar_attempts_per_bucket):
+                if cat_sat >= max_per_bucket:
+                    termination_reason = "BUDGET_CAP_REACHED"
+                    break
+
                 res = base_solver.check()
                 if res == z3.sat:
-                    cat_sat += 1
-                    total_sat += 1
+                    cat_raw_sat += 1
+                    total_raw_sat_candidates += 1
                     model = base_solver.model()
 
                     s_seq = [_extract_state(model, s) for s in states]
                     e_seq = [_extract_event(model, e) for e in events]
 
-                    # 100% Independent Zero-Z3 Python Step-by-Step Verification
+                    # Independent Zero-Z3 Python Step-by-Step Verification
                     ok, py_states, py_errors = replay_trace_python(s_seq[0], e_seq, profiles)
                     if not ok:
                         replay_mismatches += 1
-                        raise AssertionError(
-                            f"Python replay failed at k={k}, cat={cat_name}: {py_errors}"
-                        )
+                        raise AssertionError(f"Python replay failed at k={k}, cat={cat_name}: {py_errors}")
                     for step_t in range(k + 1):
                         for field in STATE_FIELD_NAMES:
                             z3_val = getattr(s_seq[step_t], field)
@@ -2069,9 +3029,7 @@ def run_incremental_bmc(
                                     f"Field mismatch at k={k}, cat={cat_name}, t={step_t}, "
                                     f"field={field}: Z3={z3_val!r} != Python={py_val!r}"
                                 )
-                        replay_verified_steps += 1
 
-                    # Verify minimal-depth emergence in pure Python
                     py_cats = [classify_state_category_python(st) for st in py_states]
                     if cat_idx == 0:
                         assert all(c == 0 for c in py_cats), f"Python category mismatch for LAWFUL_NORMAL: {py_cats}"
@@ -2079,7 +3037,50 @@ def run_incremental_bmc(
                         assert py_cats[-1] == cat_idx, f"Python final category mismatch: {py_cats[-1]} != {cat_idx}"
                         assert all(c != cat_idx for c in py_cats[:-1]), f"Not minimal-depth at k={k}: {py_cats}"
 
+                    # Strict Causal Irreducibility Filter (ATK-26 / DSP-034)
+                    if cat_idx > 0:
+                        redundant_idx = find_redundant_step_python(s_seq[0], e_seq, profiles, cat_idx)
+                        if redundant_idx is not None:
+                            cat_rejected_red += 1
+                            total_rejected_reducible += 1
+                            # Sound CEGAR blocking clause over exact behavioral equivalence signature
+                            s0 = s_seq[0]
+                            base_solver.add(
+                                z3.Not(
+                                    z3.And(
+                                        states[0].traveler_class == s0.traveler_class,
+                                        states[0].visa_type == s0.visa_type,
+                                        states[0].t_cutover == s0.t_cutover,
+                                        states[0].mobile_eu_sponsor == s0.mobile_eu_sponsor,
+                                        states[0].accompanying_eu_sponsor == s0.accompanying_eu_sponsor,
+                                        states[0].providing_cross_border_service == s0.providing_cross_border_service,
+                                        states[0].has_bilateral_cisa20_2_nationality == s0.has_bilateral_cisa20_2_nationality,
+                                        *[
+                                            z3.And(
+                                                events[t].act == e_seq[t].act,
+                                                equiv_exprs[t] == profiles[e_seq[t].act_j].equiv_class_id,
+                                                events[t].gainful_activity == e_seq[t].gainful_activity,
+                                                _dt_regime_expr(events[t].dt, e_seq[t].dt),
+                                            )
+                                            for t in range(k)
+                                        ],
+                                    )
+                                )
+                            )
+                            continue
+
+                    # Accepted witness!
+                    cat_sat += 1
+                    total_sat_accepted += 1
                     replay_verified_traces += 1
+                    replay_verified_steps += (k + 1)
+
+                    irred_ok = is_causally_irreducible(s_seq[0], e_seq, profiles, cat_idx)
+                    assert irred_ok, f"Accepted trace failed is_causally_irreducible at k={k}, cat={cat_name}"
+                    if cat_idx > 0:
+                        total_anomalies += 1
+                        if irred_ok:
+                            irreducible_verified_anomalies += 1
 
                     trace_id = f"BMC_K{k}_{cat_name[:6]}_{cat_sat:02d}"
                     trace_record = {
@@ -2088,11 +3089,13 @@ def run_incremental_bmc(
                         "category": cat_name,
                         "traveler_class": TRAVELER_CLASS_NAMES[s_seq[0].traveler_class],
                         "initial_visa_type": VISA_TYPE_NAMES[s_seq[0].visa_type],
+                        "t_cutover": s_seq[0].t_cutover,
                         "action_sequence": [ACTION_NAMES[ev.act] for ev in e_seq],
                         "jurisdiction_sequence": [profiles[ev.act_j].code for ev in e_seq],
                         "dt_sequence": [ev.dt for ev in e_seq],
                         "total_days_elapsed": s_seq[-1].clock,
                         "python_replay_verified": True,
+                        "causally_irreducible": irred_ok,
                         "python_step_categories": [CATEGORY_NAMES[c] for c in py_cats],
                         "states": [st.to_dict(profiles) for st in s_seq],
                         "events": [ev.to_dict(profiles) for ev in e_seq],
@@ -2100,7 +3103,7 @@ def run_incremental_bmc(
                     witnesses_for_bucket.append(trace_record)
                     all_traces.append(trace_record)
 
-                    # Blocking clause on exact action-sequence tuple (act[1], ..., act[k])
+                    # Diversity blocking clause: block exact action-sequence tuple (act[1], ..., act[k])
                     base_solver.add(
                         z3.Not(z3.And([events[t].act == e_seq[t].act for t in range(k)]))
                     )
@@ -2114,10 +3117,17 @@ def run_incremental_bmc(
                     total_unknown += 1
                     termination_reason = "UNKNOWN_TIMEOUT"
                     break
+            else:
+                if cat_sat < max_per_bucket:
+                    termination_reason = "CEGAR_ATTEMPT_CAP_REACHED"
 
             base_solver.pop()
+            acc_rate = round((cat_sat / cat_raw_sat) * 100.0, 2) if cat_raw_sat > 0 else 100.0
             depth_categories[cat_name] = {
                 "sat_count": cat_sat,
+                "raw_sat_candidates": cat_raw_sat,
+                "rejected_reducible_count": cat_rejected_red,
+                "irreducibility_acceptance_rate_pct": acc_rate,
                 "unsat_checks": cat_unsat,
                 "unknown_checks": cat_unknown,
                 "termination_reason": termination_reason,
@@ -2132,42 +3142,42 @@ def run_incremental_bmc(
         }
 
     total_runtime = round(time.perf_counter() - t_global_start, 4)
-    total_checks = total_sat + total_unsat + total_unknown
+    total_checks = total_raw_sat_candidates + total_unsat + total_unknown
+    overall_acc_rate = round((total_sat_accepted / total_raw_sat_candidates) * 100.0, 2) if total_raw_sat_candidates > 0 else 100.0
 
     manifest = {
         "governance_disclaimer": EXPLORATORY_DISCLAIMER,
         "rule_status": EXPLORATORY_RULE_STATUS,
         "charter_compliance": "PROJECT_CHARTER.md v2.1.0 §7 (DEC-028)",
-        "engine": "dynamic_bmc_50_jurisdictions",
+        "engine": "dynamic_bmc_v2_50_jurisdictions",
         "z3_version": z3.get_version_string(),
         "jurisdiction_count": len(profiles),
+        "physical_european_jurisdictions": 49,
+        "external_sentinel_code": "EXTERNAL_THIRD_COUNTRY",
         "jurisdiction_codes": [p.code for p in profiles],
         "state_vector_width": len(STATE_FIELD_NAMES),
         "state_fields": list(STATE_FIELD_NAMES),
         "variable_domains": {
             "act": f"Int in [0..{len(ACTION_NAMES) - 1}] ({list(ACTION_NAMES)})",
-            "act_j": "Int in [0..49] (AT..THIRD-BILAT)",
+            "act_j": "Int in [0..49] (0..48 = AT..ES-LLIVIA physical European jurisdictions; 49 = EXTERNAL_THIRD_COUNTRY sentinel)",
             "dt": f"Int in [1..{MAX_DT_WAIT}] for WAIT_STAY; [0..{MAX_DT_ADMIN}] for admin/service acts; 0 for border/sync/carrier acts",
             "traveler_class": f"Int in [0..{len(TRAVELER_CLASS_NAMES) - 1}] ({list(TRAVELER_CLASS_NAMES)})",
             "visa_type": f"Int in [0..{len(VISA_TYPE_NAMES) - 1}] ({list(VISA_TYPE_NAMES)})",
+            "t_cutover": f"Int in {list(T_CUTOVER_OPTIONS)} (Reg (EU) 2025/1534 EES progressive cutover & 2024 Pact anchor)",
             "act_provenance": list(ACT_PROVENANCE_NAMES),
             "separated_timelines": [
                 "clock", "t_application", "t_decision", "t_service",
-                "t_issue", "t_sync_visible", "t_pre_board_check", "t_execution",
+                "t_issue", "t_sync_visible", "t_pre_board_check", "t_cutover", "t_execution",
             ],
         },
         "pruning_and_blocking_clauses": {
             "minimal_depth_emergence": "Category c emerges strictly at step k (not at any t in 0..k-1)",
-            "anti_padding_hygiene": [
-                "No WAIT_STAY at THIRD-BILAT on step 1",
-                "No idle WAIT_STAY outside Schengen without an active timer/permit/non-entry fiction",
-                "No two consecutive WAIT_STAY actions",
-                "No A -> B -> A ping-pong on consecutive ENTER_JURISDICTION actions",
-                "No 3 consecutive internal-Schengen ENTER_JURISDICTION hops",
-                "Passing CARRIER_PRE_BOARD_CHECK must immediately precede ENTER_JURISDICTION to the same destination",
-            ],
-            "all_sat_blocking_clause": "Not(And(e[1].act == m.act[1], ..., e[k].act == m.act[k])) per (depth, category)",
+            "causal_irreducibility_filter": "Every accepted anomaly trace (cat > 0) passes deterministic single-step deletion replay is_causally_irreducible(trace) == True across all i in 1..k",
+            "anti_padding_hygiene": list(HYGIENE_DISCLOSURE),
+            "accepted_witness_blocking_clause": "Not(And(e[1].act == m.act[1], ..., e[k].act == m.act[k])) per (depth, category)",
+            "cegar_reducible_blocking_clause": "Not(And(s0_class_profile_match, e[t].act, equiv_class(e[t].act_j), e[t].gainful, dt_regime(e[t].dt))) on rejected reducible candidates",
             "max_per_bucket": max_per_bucket,
+            "max_cegar_attempts_per_bucket": max_cegar_attempts_per_bucket,
             "per_check_timeout_ms": timeout_ms,
         },
         "search_bounds_and_open_horizon_disclosure": {
@@ -2175,15 +3185,19 @@ def run_incremental_bmc(
             "extensible_to_arbitrary_k": True,
             "completeness_caveat": (
                 f"Bounded search over depths k=1..{max_depth}, max_per_bucket={max_per_bucket}, "
-                "and encoded 64-field state transitions across 50 jurisdiction profiles. "
-                "EXHAUSTED_UNSAT at depth k proves absence only within depth k and the encoded model; "
-                "BUDGET_CAP_REACHED means enumeration stopped at the per-bucket cap, NOT exhaustion; "
+                f"max_cegar_attempts_per_bucket={max_cegar_attempts_per_bucket}, and encoded {len(STATE_FIELD_NAMES)}-field "
+                "state transitions across 49 physical European jurisdictions + 1 external sentinel. "
+                "EXHAUSTED_UNSAT proves absence only within depth k and the encoded model; "
+                "BUDGET_CAP_REACHED / CEGAR_ATTEMPT_CAP_REACHED means enumeration stopped at the cap, NOT exhaustion; "
                 "chains at depth > max_depth or outside modeled statutes remain unexplored."
             ),
         },
         "aggregate_counts": {
             "total_solver_checks": total_checks,
-            "total_sat_witnesses": total_sat,
+            "total_sat_witnesses": total_sat_accepted,
+            "total_raw_sat_candidates": total_raw_sat_candidates,
+            "total_rejected_reducible": total_rejected_reducible,
+            "overall_irreducibility_acceptance_rate_pct": overall_acc_rate,
             "total_unsat_checks": total_unsat,
             "total_unknown_checks": total_unknown,
             "total_runtime_sec": total_runtime,
@@ -2192,7 +3206,10 @@ def run_incremental_bmc(
             "replay_verified_traces": replay_verified_traces,
             "replay_verified_state_snapshots": replay_verified_steps,
             "replay_mismatches": replay_mismatches,
-            "replay_agreement_pct": 100.0 if replay_verified_traces == total_sat and replay_mismatches == 0 else 0.0,
+            "replay_agreement_pct": 100.0 if replay_verified_traces == total_sat_accepted and replay_mismatches == 0 else 0.0,
+            "anomaly_traces_count": total_anomalies,
+            "causally_irreducible_anomalies": irreducible_verified_anomalies,
+            "causal_irreducibility_pct": 100.0 if irreducible_verified_anomalies == total_anomalies else 0.0,
         },
         "per_depth_results": per_depth_summary,
     }
