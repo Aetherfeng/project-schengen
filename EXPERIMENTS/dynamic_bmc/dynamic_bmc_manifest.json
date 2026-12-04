@@ -1,0 +1,627 @@
+{
+  "governance_disclaimer": "EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING",
+  "rule_status": "HYPOTHETICAL_PENDING_REVIEW",
+  "charter_compliance": "PROJECT_CHARTER.md v2.1.0 §7 (DEC-028)",
+  "engine": "dynamic_bmc_50_jurisdictions",
+  "z3_version": "4.15.4",
+  "jurisdiction_count": 50,
+  "jurisdiction_codes": [
+    "AT",
+    "BE",
+    "BG",
+    "HR",
+    "CZ",
+    "DK",
+    "EE",
+    "FI",
+    "FR",
+    "DE",
+    "GR",
+    "HU",
+    "IT",
+    "LV",
+    "LT",
+    "LU",
+    "MT",
+    "NL",
+    "PL",
+    "PT",
+    "RO",
+    "SK",
+    "SI",
+    "ES",
+    "SE",
+    "IS",
+    "LI",
+    "NO",
+    "CH",
+    "CY",
+    "IE",
+    "UK",
+    "UK-GI",
+    "AD",
+    "MC",
+    "SM",
+    "VA",
+    "NO-SJ",
+    "ES-CM",
+    "FR-OR",
+    "FR-OCT",
+    "NL-BQ",
+    "NL-OCT",
+    "DK-GL",
+    "DK-FO",
+    "GR-ATHOS",
+    "DE-BUSINGEN",
+    "IT-CAMPIONE",
+    "ES-LLIVIA",
+    "THIRD-BILAT"
+  ],
+  "state_vector_width": 64,
+  "state_fields": [
+    "traveler_class",
+    "microstate_home_j",
+    "clock",
+    "t_application",
+    "t_decision",
+    "t_service",
+    "t_issue",
+    "t_sync_visible",
+    "t_pre_board_check",
+    "t_execution",
+    "location",
+    "prev_location",
+    "actual_schengen_days",
+    "entered_schengen_ms",
+    "cisa_bilat_days_in_ms",
+    "visa_type",
+    "visa_entries_remaining",
+    "etias_passport_version",
+    "passport_version",
+    "rp_ms",
+    "rp_expiry",
+    "provisional_mode",
+    "provisional_ms",
+    "provisional_issued_day",
+    "cisa_ext_ms",
+    "cisa_ext_expiry",
+    "ees_recorded_days",
+    "ees_pending_sync_deadline",
+    "ees_passport_version",
+    "sis_alert_ms",
+    "appeal_ms",
+    "non_entry_ms",
+    "non_entry_expiry",
+    "entry_ban_start_day",
+    "gainful_activity_active",
+    "etias_valid",
+    "rp_active",
+    "rp_is_uniform_art39",
+    "rp_is_local_non_schengen",
+    "provisional_active",
+    "cisa_ext_active",
+    "has_ees_record",
+    "ees_clock_running",
+    "ees_exempt_in_db",
+    "ees_overstay_flag",
+    "sis_alert_active",
+    "sis_suspended_not_deleted",
+    "sis_prior_consultation_needed",
+    "sis_prior_consultation_done",
+    "mid_yellow_link",
+    "eurodac_enrolled",
+    "appeal_pending",
+    "appeal_suspensive",
+    "non_entry_fiction_active",
+    "asylum_shield_active",
+    "entry_ban_active",
+    "entry_ban_clock_started",
+    "border_refused",
+    "carrier_blocked",
+    "stranded_no_reentry",
+    "removal_exposed",
+    "admin_friction_triggered",
+    "system_data_error_triggered",
+    "legal_conflict_triggered"
+  ],
+  "variable_domains": {
+    "act": "Int in [0..11] (['WAIT_STAY', 'ENTER_JURISDICTION', 'EXIT_JURISDICTION', 'APPLY_RENEWAL_OR_PERMIT', 'GRANT_RESIDENCE_PERMIT', 'REVOKE_PERMIT_AND_SIS_ALERT', 'APPEAL_AND_JUDICIAL_SUSPENSION', 'SYNC_EU_DATABASES', 'RENEW_PASSPORT_TRANSLIT_DRIFT', 'CARRIER_PRE_BOARD_CHECK', 'GRANT_CISA20_2_BILATERAL_EXT', 'SCREENING_OR_ASYLUM_2024_PACT'])",
+    "act_j": "Int in [0..49] (AT..THIRD-BILAT)",
+    "dt": "Int in [1..110] for WAIT_STAY; [0..5] for admin/service acts; 0 for border/sync/carrier acts",
+    "traveler_class": "Int in [0..6] (['ANNEX_I_VISA_REQ', 'ANNEX_II_VISA_EXEMPT', 'TURKISH_SERVICE_PROVIDER', 'DIR_2004_38_FAMILY_TCN', 'WA_OR_AFMP_BENEFICIARY', 'MICROSTATE_ART2_3_G_NATIONAL', 'ASYLUM_SCREENING_APPLICANT'])",
+    "visa_type": "Int in [0..5] (['NONE', 'UNIFORM_C_SINGLE_ENTRY', 'UNIFORM_C_DOUBLE_ENTRY', 'UNIFORM_C_MULTI_ENTRY', 'DIR2004_38_RESIDENCE_CARD', 'GIBRALTAR_ES_ANNEX22_CARD'])",
+    "act_provenance": [
+      "LAWFUL_STATUTORY_ACT",
+      "UNLAWFUL_ADMIN_ACT",
+      "DATA_ERROR_OR_OMISSION",
+      "INTERPRETIVE_DISPUTE_BRANCH"
+    ],
+    "separated_timelines": [
+      "clock",
+      "t_application",
+      "t_decision",
+      "t_service",
+      "t_issue",
+      "t_sync_visible",
+      "t_pre_board_check",
+      "t_execution"
+    ]
+  },
+  "pruning_and_blocking_clauses": {
+    "minimal_depth_emergence": "Category c emerges strictly at step k (not at any t in 0..k-1)",
+    "anti_padding_hygiene": [
+      "No WAIT_STAY at THIRD-BILAT on step 1",
+      "No idle WAIT_STAY outside Schengen without an active timer/permit/non-entry fiction",
+      "No two consecutive WAIT_STAY actions",
+      "No A -> B -> A ping-pong on consecutive ENTER_JURISDICTION actions",
+      "No 3 consecutive internal-Schengen ENTER_JURISDICTION hops",
+      "Passing CARRIER_PRE_BOARD_CHECK must immediately precede ENTER_JURISDICTION to the same destination"
+    ],
+    "all_sat_blocking_clause": "Not(And(e[1].act == m.act[1], ..., e[k].act == m.act[k])) per (depth, category)",
+    "max_per_bucket": 10,
+    "per_check_timeout_ms": 15000
+  },
+  "search_bounds_and_open_horizon_disclosure": {
+    "max_depth_searched": 6,
+    "extensible_to_arbitrary_k": true,
+    "completeness_caveat": "Bounded search over depths k=1..6, max_per_bucket=10, and encoded 64-field state transitions across 50 jurisdiction profiles. EXHAUSTED_UNSAT at depth k proves absence only within depth k and the encoded model; BUDGET_CAP_REACHED means enumeration stopped at the per-bucket cap, NOT exhaustion; chains at depth > max_depth or outside modeled statutes remain unexplored."
+  },
+  "aggregate_counts": {
+    "total_solver_checks": 199,
+    "total_sat_witnesses": 192,
+    "total_unsat_checks": 7,
+    "total_unknown_checks": 0,
+    "total_runtime_sec": 8.0653
+  },
+  "python_differential_replay": {
+    "replay_verified_traces": 192,
+    "replay_verified_state_snapshots": 961,
+    "replay_mismatches": 0,
+    "replay_agreement_pct": 100.0
+  },
+  "per_depth_results": {
+    "k=1": {
+      "depth": 1,
+      "runtime_sec": 0.2996,
+      "categories": {
+        "LAWFUL_NORMAL_TRAJECTORY": {
+          "sat_count": 7,
+          "unsat_checks": 1,
+          "unknown_checks": 0,
+          "termination_reason": "EXHAUSTED_UNSAT",
+          "runtime_sec": 0.0513,
+          "sample_trace_ids": [
+            "BMC_K1_LAWFUL_01",
+            "BMC_K1_LAWFUL_02",
+            "BMC_K1_LAWFUL_03",
+            "BMC_K1_LAWFUL_04",
+            "BMC_K1_LAWFUL_05",
+            "BMC_K1_LAWFUL_06",
+            "BMC_K1_LAWFUL_07"
+          ]
+        },
+        "ADMIN_FRICTION_TRAJECTORY": {
+          "sat_count": 2,
+          "unsat_checks": 1,
+          "unknown_checks": 0,
+          "termination_reason": "EXHAUSTED_UNSAT",
+          "runtime_sec": 0.0098,
+          "sample_trace_ids": [
+            "BMC_K1_ADMIN__01",
+            "BMC_K1_ADMIN__02"
+          ]
+        },
+        "SYSTEM_DATA_ERROR_TRAJECTORY": {
+          "sat_count": 0,
+          "unsat_checks": 1,
+          "unknown_checks": 0,
+          "termination_reason": "EXHAUSTED_UNSAT",
+          "runtime_sec": 0.0006,
+          "sample_trace_ids": []
+        },
+        "LEGAL_CONFLICT_OR_UNLAWFUL_TRAJECTORY": {
+          "sat_count": 2,
+          "unsat_checks": 1,
+          "unknown_checks": 0,
+          "termination_reason": "EXHAUSTED_UNSAT",
+          "runtime_sec": 0.0084,
+          "sample_trace_ids": [
+            "BMC_K1_LEGAL__01",
+            "BMC_K1_LEGAL__02"
+          ]
+        }
+      }
+    },
+    "k=2": {
+      "depth": 2,
+      "runtime_sec": 0.6882,
+      "categories": {
+        "LAWFUL_NORMAL_TRAJECTORY": {
+          "sat_count": 10,
+          "unsat_checks": 0,
+          "unknown_checks": 0,
+          "termination_reason": "BUDGET_CAP_REACHED",
+          "runtime_sec": 0.1294,
+          "sample_trace_ids": [
+            "BMC_K2_LAWFUL_01",
+            "BMC_K2_LAWFUL_02",
+            "BMC_K2_LAWFUL_03",
+            "BMC_K2_LAWFUL_04",
+            "BMC_K2_LAWFUL_05",
+            "BMC_K2_LAWFUL_06",
+            "BMC_K2_LAWFUL_07",
+            "BMC_K2_LAWFUL_08",
+            "BMC_K2_LAWFUL_09",
+            "BMC_K2_LAWFUL_10"
+          ]
+        },
+        "ADMIN_FRICTION_TRAJECTORY": {
+          "sat_count": 10,
+          "unsat_checks": 0,
+          "unknown_checks": 0,
+          "termination_reason": "BUDGET_CAP_REACHED",
+          "runtime_sec": 0.1377,
+          "sample_trace_ids": [
+            "BMC_K2_ADMIN__01",
+            "BMC_K2_ADMIN__02",
+            "BMC_K2_ADMIN__03",
+            "BMC_K2_ADMIN__04",
+            "BMC_K2_ADMIN__05",
+            "BMC_K2_ADMIN__06",
+            "BMC_K2_ADMIN__07",
+            "BMC_K2_ADMIN__08",
+            "BMC_K2_ADMIN__09",
+            "BMC_K2_ADMIN__10"
+          ]
+        },
+        "SYSTEM_DATA_ERROR_TRAJECTORY": {
+          "sat_count": 1,
+          "unsat_checks": 1,
+          "unknown_checks": 0,
+          "termination_reason": "EXHAUSTED_UNSAT",
+          "runtime_sec": 0.0088,
+          "sample_trace_ids": [
+            "BMC_K2_SYSTEM_01"
+          ]
+        },
+        "LEGAL_CONFLICT_OR_UNLAWFUL_TRAJECTORY": {
+          "sat_count": 4,
+          "unsat_checks": 1,
+          "unknown_checks": 0,
+          "termination_reason": "EXHAUSTED_UNSAT",
+          "runtime_sec": 0.0448,
+          "sample_trace_ids": [
+            "BMC_K2_LEGAL__01",
+            "BMC_K2_LEGAL__02",
+            "BMC_K2_LEGAL__03",
+            "BMC_K2_LEGAL__04"
+          ]
+        }
+      }
+    },
+    "k=3": {
+      "depth": 3,
+      "runtime_sec": 1.119,
+      "categories": {
+        "LAWFUL_NORMAL_TRAJECTORY": {
+          "sat_count": 10,
+          "unsat_checks": 0,
+          "unknown_checks": 0,
+          "termination_reason": "BUDGET_CAP_REACHED",
+          "runtime_sec": 0.1668,
+          "sample_trace_ids": [
+            "BMC_K3_LAWFUL_01",
+            "BMC_K3_LAWFUL_02",
+            "BMC_K3_LAWFUL_03",
+            "BMC_K3_LAWFUL_04",
+            "BMC_K3_LAWFUL_05",
+            "BMC_K3_LAWFUL_06",
+            "BMC_K3_LAWFUL_07",
+            "BMC_K3_LAWFUL_08",
+            "BMC_K3_LAWFUL_09",
+            "BMC_K3_LAWFUL_10"
+          ]
+        },
+        "ADMIN_FRICTION_TRAJECTORY": {
+          "sat_count": 10,
+          "unsat_checks": 0,
+          "unknown_checks": 0,
+          "termination_reason": "BUDGET_CAP_REACHED",
+          "runtime_sec": 0.1279,
+          "sample_trace_ids": [
+            "BMC_K3_ADMIN__01",
+            "BMC_K3_ADMIN__02",
+            "BMC_K3_ADMIN__03",
+            "BMC_K3_ADMIN__04",
+            "BMC_K3_ADMIN__05",
+            "BMC_K3_ADMIN__06",
+            "BMC_K3_ADMIN__07",
+            "BMC_K3_ADMIN__08",
+            "BMC_K3_ADMIN__09",
+            "BMC_K3_ADMIN__10"
+          ]
+        },
+        "SYSTEM_DATA_ERROR_TRAJECTORY": {
+          "sat_count": 6,
+          "unsat_checks": 1,
+          "unknown_checks": 0,
+          "termination_reason": "EXHAUSTED_UNSAT",
+          "runtime_sec": 0.1089,
+          "sample_trace_ids": [
+            "BMC_K3_SYSTEM_01",
+            "BMC_K3_SYSTEM_02",
+            "BMC_K3_SYSTEM_03",
+            "BMC_K3_SYSTEM_04",
+            "BMC_K3_SYSTEM_05",
+            "BMC_K3_SYSTEM_06"
+          ]
+        },
+        "LEGAL_CONFLICT_OR_UNLAWFUL_TRAJECTORY": {
+          "sat_count": 10,
+          "unsat_checks": 0,
+          "unknown_checks": 0,
+          "termination_reason": "BUDGET_CAP_REACHED",
+          "runtime_sec": 0.1594,
+          "sample_trace_ids": [
+            "BMC_K3_LEGAL__01",
+            "BMC_K3_LEGAL__02",
+            "BMC_K3_LEGAL__03",
+            "BMC_K3_LEGAL__04",
+            "BMC_K3_LEGAL__05",
+            "BMC_K3_LEGAL__06",
+            "BMC_K3_LEGAL__07",
+            "BMC_K3_LEGAL__08",
+            "BMC_K3_LEGAL__09",
+            "BMC_K3_LEGAL__10"
+          ]
+        }
+      }
+    },
+    "k=4": {
+      "depth": 4,
+      "runtime_sec": 1.5805,
+      "categories": {
+        "LAWFUL_NORMAL_TRAJECTORY": {
+          "sat_count": 10,
+          "unsat_checks": 0,
+          "unknown_checks": 0,
+          "termination_reason": "BUDGET_CAP_REACHED",
+          "runtime_sec": 0.201,
+          "sample_trace_ids": [
+            "BMC_K4_LAWFUL_01",
+            "BMC_K4_LAWFUL_02",
+            "BMC_K4_LAWFUL_03",
+            "BMC_K4_LAWFUL_04",
+            "BMC_K4_LAWFUL_05",
+            "BMC_K4_LAWFUL_06",
+            "BMC_K4_LAWFUL_07",
+            "BMC_K4_LAWFUL_08",
+            "BMC_K4_LAWFUL_09",
+            "BMC_K4_LAWFUL_10"
+          ]
+        },
+        "ADMIN_FRICTION_TRAJECTORY": {
+          "sat_count": 10,
+          "unsat_checks": 0,
+          "unknown_checks": 0,
+          "termination_reason": "BUDGET_CAP_REACHED",
+          "runtime_sec": 0.1573,
+          "sample_trace_ids": [
+            "BMC_K4_ADMIN__01",
+            "BMC_K4_ADMIN__02",
+            "BMC_K4_ADMIN__03",
+            "BMC_K4_ADMIN__04",
+            "BMC_K4_ADMIN__05",
+            "BMC_K4_ADMIN__06",
+            "BMC_K4_ADMIN__07",
+            "BMC_K4_ADMIN__08",
+            "BMC_K4_ADMIN__09",
+            "BMC_K4_ADMIN__10"
+          ]
+        },
+        "SYSTEM_DATA_ERROR_TRAJECTORY": {
+          "sat_count": 10,
+          "unsat_checks": 0,
+          "unknown_checks": 0,
+          "termination_reason": "BUDGET_CAP_REACHED",
+          "runtime_sec": 0.2422,
+          "sample_trace_ids": [
+            "BMC_K4_SYSTEM_01",
+            "BMC_K4_SYSTEM_02",
+            "BMC_K4_SYSTEM_03",
+            "BMC_K4_SYSTEM_04",
+            "BMC_K4_SYSTEM_05",
+            "BMC_K4_SYSTEM_06",
+            "BMC_K4_SYSTEM_07",
+            "BMC_K4_SYSTEM_08",
+            "BMC_K4_SYSTEM_09",
+            "BMC_K4_SYSTEM_10"
+          ]
+        },
+        "LEGAL_CONFLICT_OR_UNLAWFUL_TRAJECTORY": {
+          "sat_count": 10,
+          "unsat_checks": 0,
+          "unknown_checks": 0,
+          "termination_reason": "BUDGET_CAP_REACHED",
+          "runtime_sec": 0.1868,
+          "sample_trace_ids": [
+            "BMC_K4_LEGAL__01",
+            "BMC_K4_LEGAL__02",
+            "BMC_K4_LEGAL__03",
+            "BMC_K4_LEGAL__04",
+            "BMC_K4_LEGAL__05",
+            "BMC_K4_LEGAL__06",
+            "BMC_K4_LEGAL__07",
+            "BMC_K4_LEGAL__08",
+            "BMC_K4_LEGAL__09",
+            "BMC_K4_LEGAL__10"
+          ]
+        }
+      }
+    },
+    "k=5": {
+      "depth": 5,
+      "runtime_sec": 2.045,
+      "categories": {
+        "LAWFUL_NORMAL_TRAJECTORY": {
+          "sat_count": 10,
+          "unsat_checks": 0,
+          "unknown_checks": 0,
+          "termination_reason": "BUDGET_CAP_REACHED",
+          "runtime_sec": 0.2731,
+          "sample_trace_ids": [
+            "BMC_K5_LAWFUL_01",
+            "BMC_K5_LAWFUL_02",
+            "BMC_K5_LAWFUL_03",
+            "BMC_K5_LAWFUL_04",
+            "BMC_K5_LAWFUL_05",
+            "BMC_K5_LAWFUL_06",
+            "BMC_K5_LAWFUL_07",
+            "BMC_K5_LAWFUL_08",
+            "BMC_K5_LAWFUL_09",
+            "BMC_K5_LAWFUL_10"
+          ]
+        },
+        "ADMIN_FRICTION_TRAJECTORY": {
+          "sat_count": 10,
+          "unsat_checks": 0,
+          "unknown_checks": 0,
+          "termination_reason": "BUDGET_CAP_REACHED",
+          "runtime_sec": 0.258,
+          "sample_trace_ids": [
+            "BMC_K5_ADMIN__01",
+            "BMC_K5_ADMIN__02",
+            "BMC_K5_ADMIN__03",
+            "BMC_K5_ADMIN__04",
+            "BMC_K5_ADMIN__05",
+            "BMC_K5_ADMIN__06",
+            "BMC_K5_ADMIN__07",
+            "BMC_K5_ADMIN__08",
+            "BMC_K5_ADMIN__09",
+            "BMC_K5_ADMIN__10"
+          ]
+        },
+        "SYSTEM_DATA_ERROR_TRAJECTORY": {
+          "sat_count": 10,
+          "unsat_checks": 0,
+          "unknown_checks": 0,
+          "termination_reason": "BUDGET_CAP_REACHED",
+          "runtime_sec": 0.2115,
+          "sample_trace_ids": [
+            "BMC_K5_SYSTEM_01",
+            "BMC_K5_SYSTEM_02",
+            "BMC_K5_SYSTEM_03",
+            "BMC_K5_SYSTEM_04",
+            "BMC_K5_SYSTEM_05",
+            "BMC_K5_SYSTEM_06",
+            "BMC_K5_SYSTEM_07",
+            "BMC_K5_SYSTEM_08",
+            "BMC_K5_SYSTEM_09",
+            "BMC_K5_SYSTEM_10"
+          ]
+        },
+        "LEGAL_CONFLICT_OR_UNLAWFUL_TRAJECTORY": {
+          "sat_count": 10,
+          "unsat_checks": 0,
+          "unknown_checks": 0,
+          "termination_reason": "BUDGET_CAP_REACHED",
+          "runtime_sec": 0.369,
+          "sample_trace_ids": [
+            "BMC_K5_LEGAL__01",
+            "BMC_K5_LEGAL__02",
+            "BMC_K5_LEGAL__03",
+            "BMC_K5_LEGAL__04",
+            "BMC_K5_LEGAL__05",
+            "BMC_K5_LEGAL__06",
+            "BMC_K5_LEGAL__07",
+            "BMC_K5_LEGAL__08",
+            "BMC_K5_LEGAL__09",
+            "BMC_K5_LEGAL__10"
+          ]
+        }
+      }
+    },
+    "k=6": {
+      "depth": 6,
+      "runtime_sec": 2.3329,
+      "categories": {
+        "LAWFUL_NORMAL_TRAJECTORY": {
+          "sat_count": 10,
+          "unsat_checks": 0,
+          "unknown_checks": 0,
+          "termination_reason": "BUDGET_CAP_REACHED",
+          "runtime_sec": 0.2739,
+          "sample_trace_ids": [
+            "BMC_K6_LAWFUL_01",
+            "BMC_K6_LAWFUL_02",
+            "BMC_K6_LAWFUL_03",
+            "BMC_K6_LAWFUL_04",
+            "BMC_K6_LAWFUL_05",
+            "BMC_K6_LAWFUL_06",
+            "BMC_K6_LAWFUL_07",
+            "BMC_K6_LAWFUL_08",
+            "BMC_K6_LAWFUL_09",
+            "BMC_K6_LAWFUL_10"
+          ]
+        },
+        "ADMIN_FRICTION_TRAJECTORY": {
+          "sat_count": 10,
+          "unsat_checks": 0,
+          "unknown_checks": 0,
+          "termination_reason": "BUDGET_CAP_REACHED",
+          "runtime_sec": 0.2794,
+          "sample_trace_ids": [
+            "BMC_K6_ADMIN__01",
+            "BMC_K6_ADMIN__02",
+            "BMC_K6_ADMIN__03",
+            "BMC_K6_ADMIN__04",
+            "BMC_K6_ADMIN__05",
+            "BMC_K6_ADMIN__06",
+            "BMC_K6_ADMIN__07",
+            "BMC_K6_ADMIN__08",
+            "BMC_K6_ADMIN__09",
+            "BMC_K6_ADMIN__10"
+          ]
+        },
+        "SYSTEM_DATA_ERROR_TRAJECTORY": {
+          "sat_count": 10,
+          "unsat_checks": 0,
+          "unknown_checks": 0,
+          "termination_reason": "BUDGET_CAP_REACHED",
+          "runtime_sec": 0.3809,
+          "sample_trace_ids": [
+            "BMC_K6_SYSTEM_01",
+            "BMC_K6_SYSTEM_02",
+            "BMC_K6_SYSTEM_03",
+            "BMC_K6_SYSTEM_04",
+            "BMC_K6_SYSTEM_05",
+            "BMC_K6_SYSTEM_06",
+            "BMC_K6_SYSTEM_07",
+            "BMC_K6_SYSTEM_08",
+            "BMC_K6_SYSTEM_09",
+            "BMC_K6_SYSTEM_10"
+          ]
+        },
+        "LEGAL_CONFLICT_OR_UNLAWFUL_TRAJECTORY": {
+          "sat_count": 10,
+          "unsat_checks": 0,
+          "unknown_checks": 0,
+          "termination_reason": "BUDGET_CAP_REACHED",
+          "runtime_sec": 0.2657,
+          "sample_trace_ids": [
+            "BMC_K6_LEGAL__01",
+            "BMC_K6_LEGAL__02",
+            "BMC_K6_LEGAL__03",
+            "BMC_K6_LEGAL__04",
+            "BMC_K6_LEGAL__05",
+            "BMC_K6_LEGAL__06",
+            "BMC_K6_LEGAL__07",
+            "BMC_K6_LEGAL__08",
+            "BMC_K6_LEGAL__09",
+            "BMC_K6_LEGAL__10"
+          ]
+        }
+      }
+    }
+  }
+}
