@@ -1,0 +1,11 @@
+"""
+Project SCHENGEN — Track 1 Exploratory Full State-Space Discovery Package.
+
+GOVERNANCE NOTICE:
+    EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING.
+    All rules and assumptions encoded here carry status="HYPOTHETICAL_PENDING_REVIEW"
+    and must NEVER be treated as approved rules in MODEL/approved/.
+"""
+
+EXPLORATORY_DISCLAIMER = "EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING"
+EXPLORATORY_RULE_STATUS = "HYPOTHETICAL_PENDING_REVIEW"

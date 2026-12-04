@@ -1,0 +1,66 @@
+{
+  "manifest_version": "1.0",
+  "track": "TRACK_1_EXPLORATORY",
+  "governance_disclaimer": "EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING",
+  "rule_status": "HYPOTHETICAL_PENDING_REVIEW",
+  "scope_boundary_statement": "Bounded symbolic state-space search over 50 registered jurisdictions, 11 archetypes, 7 traveler classes, 9 document classes, 8 action modes, and discrete timing/database milestones. NOT an exhaustive search of the entire unbounded Schengen legal system.",
+  "raw_variable_domains": {
+    "origin_j": "Int in [0..49] (all 50 registered jurisdictions)",
+    "transit_j": "Int in [0..49] (all 50 registered jurisdictions)",
+    "dest_j": "Int in [0..49] (all 50 registered jurisdictions)",
+    "traveler_class": "Int in [0..6] (['ANNEX_I_VISA_REQ', 'ANNEX_II_VISA_EXEMPT', 'TURKISH_SERVICE_PROVIDER', 'DIR_2004_38_FAMILY_TCN', 'WA_OR_AFMP_BENEFICIARY', 'MICROSTATE_ART2_3_G_NATIONAL', 'ASYLUM_SCREENING_APPLICANT'])",
+    "doc_class": "Int in [0..8] (['UNIFORM_C_SINGLE_ENTRY', 'UNIFORM_C_MULTI_ENTRY', 'VALID_ETIAS_ONLY', 'VALID_RP_ART39_UNIFORM', 'PROVISIONAL_RENEWAL_DOC', 'DIR2004_38_RESIDENCE_CARD', 'LOCAL_NON_SCHENGEN_PERMIT', 'GIBRALTAR_ES_ANNEX22_CARD', 'NO_VISA_OR_EXPIRED_CARD'])",
+    "action_mode": "Int in [0..7] (['NORMAL_SHORT_STAY_OR_TRANSIT', 'GAINFUL_ACTIVITY_WORK', 'APPEAL_AGAINST_REFUSAL_OR_RETURN', 'JOB_LOSS_SINGLE_PERMIT_GRACE', 'SCREENING_NON_ENTRY_OR_EURODAC', 'PASSPORT_RENEWAL_TRANSLIT_MID', 'CISA_ART20_2_BILATERAL_EXT', 'IN_COUNTRY_PERMIT_POST_DAY90'])",
+    "stay_days": "Int in {10, 45, 91, 105}",
+    "unemployment_days": "Int in {0, 45, 75, 100}",
+    "boolean_state_flags": [
+      "has_sis_alert",
+      "sis_alert_ms_differs_from_rp",
+      "sis_consultation_completed",
+      "ees_entry_logged",
+      "ees_exit_logged",
+      "mid_red_link_translit",
+      "carrier_uniform_gate",
+      "internal_border_ctrl_active",
+      "has_special_local_permit",
+      "manual_ees_remedy_used",
+      "reentry_via_direct_home_bcp",
+      "has_separate_return_visa"
+    ]
+  },
+  "encoded_constraints_and_pruning": {
+    "hardcoded_country_codes_in_engine_queries": 0,
+    "hardcoded_probe_names_in_engine_queries": 0,
+    "domain_coherence_constraint": "coherent_doc_class pairs traveler_class with legally possible doc_class",
+    "all_sat_blocking_clause": "Not(And(mech_expr, archetype(origin_j)==o_arch, archetype(transit_j)==t_arch, archetype(dest_j)==d_arch, traveler_class==tc, doc_class==dc))",
+    "transit_reduction": "transit_j == origin_j when no distinct 3rd-state transit corridor applies; transit_j == surrounding_transit_idx(origin_j) for surrounded exclaves"
+  },
+  "timeout_and_caps": {
+    "max_families_per_engine": 150,
+    "timeout_ms_per_engine_query": 10000,
+    "timeout_ms_per_pairwise_query": 5000
+  },
+  "search_counts": {
+    "all_sat_engines_run": 6,
+    "all_sat_families_sat": 201,
+    "all_sat_engines_reaching_unsat": 6,
+    "pairwise_ordered_pairs_scanned": 2500,
+    "pairwise_sat_pairs": 1715,
+    "pairwise_unsat_pairs": 785,
+    "total_sat": 1916,
+    "total_unsat_proofs": 791,
+    "total_unknown": 0
+  },
+  "differential_python_oracle": {
+    "evaluator": "unified_z3_full_search.evaluate_state_python (zero Z3 dependency)",
+    "all_sat_witnesses_verified": 201,
+    "pairwise_sat_witnesses_verified": 1715,
+    "agreement_pct": 100.0
+  },
+  "unexplored_space_disclosure": [
+    "Continuous multi-year rolling 90/180-day multi-entry sequences beyond discrete stay_days milestones",
+    "Multi-hop itineraries of length >= 4 distinct jurisdictions",
+    "Per-country-pair schedules inside OJ C 130 (2019) CISA Art. 20(2) and Reg 2018/1806 Art. 6(3) flagged [L5] in national cards",
+    "Jurisdiction-specific sub-federal/municipal delegation differences flagged [L5] in national evidence cards"
+  ]
+}
