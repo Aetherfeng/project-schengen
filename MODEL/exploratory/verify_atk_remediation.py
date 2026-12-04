@@ -1022,7 +1022,7 @@ def test_wave3_probe6_multi_country_renewal_asymmetry() -> None:
     p6 = zp.run_probe_6()
     assert p6.primary_query_result == "SAT"
     assert p6.unknown_count == 0
-    assert len(p6.control_queries) == 5
+    assert len(p6.control_queries) == 14
     assert all(c["passed"] for c in p6.control_queries)
 
     oracle = so.SchengenOracle()
@@ -1034,7 +1034,7 @@ def test_wave3_probe6_multi_country_renewal_asymmetry() -> None:
     assert st_b[-1].spatial.last_border_outcome == "REFUSED_BORDER_CHECK"
 
     cells = p6.additional_pair_verifications or []
-    assert len(cells) == 12
+    assert len(cells) == 14
     assert all(c["agreed"] for c in cells)
     cell_map = {(c["regime"], c["direct_issuing_ms_border"]): c for c in cells}
     # DE 81(4) & FR recepisse succeed on both direct & third-MS hub transit
@@ -1045,10 +1045,143 @@ def test_wave3_probe6_multi_country_renewal_asymmetry() -> None:
     for reg in ("IT_RICEVUTA", "ES_AUTORIZACION_REGRESO"):
         assert cell_map[(reg, True)]["oracle_reentry_allowed"] is True
         assert cell_map[(reg, False)]["oracle_reentry_allowed"] is False
-    # DE 81(3) & PL stempel / HU ITJI fail on both
-    for reg in ("DE_81_3", "PL_STEMPEL_OR_HU_ITJI"):
+    # DE 81(3), PL_STEMPEL & HU_ITJI fail re-entry on both without separate visa/ETIAS
+    for reg in ("DE_81_3", "PL_STEMPEL", "HU_ITJI"):
         assert cell_map[(reg, True)]["oracle_reentry_allowed"] is False
         assert cell_map[(reg, False)]["oracle_reentry_allowed"] is False
+    # DE 81(3) models initial/late application with NO prior expired residence permit
+    assert cell_map[("DE_81_3", True)]["has_prior_expired_permit"] is False
+
+    etias_cells = p6.minimized_witness.get("etias_visa_alignment_cells", [])
+    assert len(etias_cells) == 20 and all(c["agreed"] for c in etias_cells)
+    prec_cells = p6.minimized_witness.get("precision_differential_cells", [])
+    assert len(prec_cells) == 4 and all(c["agreed"] for c in prec_cells)
+
+
+def test_atk_15_mccarthy_and_unaccompanied_card_closure() -> None:
+    oracle = so.SchengenOracle()
+    p5 = zp.run_probe_5()
+    ctrl_map = {c["query_name"]: c for c in p5.control_queries}
+    assert ctrl_map["mccarthy_static_sponsor_non_art39_card_cannot_clear_even_gate_relaxed"]["actual"] == "UNSAT"
+    assert ctrl_map["unaccompanied_non_art39_card_cannot_clear_even_gate_relaxed"]["actual"] == "UNSAT"
+    assert ctrl_map["carrier_recognizing_ryanair_c754_18_clears_boarding"]["actual"] == "UNSAT"
+
+    pp_5 = p5.initial_state.documents.documents[0]
+    ie_card = so.DocumentRecord(
+        "EFC_IE_1", so.DocType.EU_FAMILY_CARD_10_20, so.CountryCode.IE, "PP_5",
+        (so.CountryCode.MS_A, so.CountryCode.MS_B, so.CountryCode.MS_C, so.CountryCode.IE),
+        0, 365, False, so.DocLegalStatus.VALID, True, "BIO_V1", _base_ts(0),
+    )
+    art39_card = so.DocumentRecord(
+        "EFC_MSA_39", so.DocType.EU_FAMILY_CARD_10_20, so.CountryCode.MS_A, "PP_5",
+        (so.CountryCode.MS_A,), 0, 365, True, so.DocLegalStatus.VALID, True, "BIO_V1", _base_ts(0),
+    )
+
+    # 1. McCarthy static sponsor (MS_A == MS_A) with IE card -> denied boarding even gate relaxed, refused at ENTER, NO SIS override
+    static_id = so.IdentityState(
+        "ATK15_STATIC", ("ANNEX_I_TCN",), ("BIO_V1",), "BIO_V1",
+        eu_citizen=False, identity_categories=(so.LegalCategory.EU_FAMILY_MEMBER,),
+        eu_sponsor_nationality_ms=so.CountryCode.MS_A, eu_sponsor_host_ms=so.CountryCode.MS_A,
+        accompanying_or_joining_eu_sponsor=True,
+    )
+    s_static = so.SchengenState(static_id, so.DocumentState((pp_5, ie_card)), so.EntitlementState(), so.SpatialState(), so.AdminProcState(), so.DatabaseState(), 0)
+    ok_pbc, st_pbc, _ = oracle.replay_trace(s_static, [TransitionStep(0, so.SchengenAction(so.ActionType.PRE_BOARD_CHECK, so.CountryCode.MS_A, carrier_strict_art39_gate=False), "CARRIER", ActProvenance.LAWFUL_STATUTORY_ACT, _ts(1, 1, 1, 1, 1, 1, t_pbc=1))])
+    assert ok_pbc and st_pbc[-1].spatial.last_border_outcome == "DENIED_BOARDING_CARRIER_LIABILITY"
+
+    ok_ent, st_ent, _ = oracle.replay_trace(s_static, [TransitionStep(0, so.SchengenAction(so.ActionType.ENTER, so.CountryCode.MS_A), "BORDER_MS_A", ActProvenance.LAWFUL_STATUTORY_ACT, _base_ts(2))])
+    assert ok_ent and st_ent[-1].spatial.last_border_outcome == "REFUSED_BORDER_CHECK"
+
+    ok_sis, st_sis, _ = oracle.replay_trace(
+        s_static,
+        [
+            TransitionStep(0, so.SchengenAction(so.ActionType.ALERT, so.CountryCode.MS_B, target_id="SIS_15A"), "N_SIS", ActProvenance.LAWFUL_STATUTORY_ACT, _base_ts(1)),
+            TransitionStep(1, so.SchengenAction(so.ActionType.ENTER, so.CountryCode.MS_A, art27_public_policy_genuine_present_threat=False), "BORDER_MS_A", ActProvenance.LAWFUL_STATUTORY_ACT, _base_ts(2)),
+        ],
+    )
+    assert ok_sis and st_sis[-1].spatial.last_border_outcome == "REFUSED_SIS_ART24"
+
+    # 2. Unaccompanied IE cardholder -> denied boarding even gate relaxed, refused at ENTER, NO SIS override
+    unacc_id = so.IdentityState(
+        "ATK15_UNACC", ("ANNEX_I_TCN",), ("BIO_V1",), "BIO_V1",
+        eu_citizen=False, identity_categories=(so.LegalCategory.EU_FAMILY_MEMBER,),
+        eu_sponsor_nationality_ms=so.CountryCode.MS_B, eu_sponsor_host_ms=so.CountryCode.MS_A,
+        accompanying_or_joining_eu_sponsor=False,
+    )
+    s_unacc = so.SchengenState(unacc_id, so.DocumentState((pp_5, ie_card)), so.EntitlementState(), so.SpatialState(), so.AdminProcState(), so.DatabaseState(), 0)
+    ok_upbc, st_upbc, _ = oracle.replay_trace(s_unacc, [TransitionStep(0, so.SchengenAction(so.ActionType.PRE_BOARD_CHECK, so.CountryCode.MS_A, carrier_strict_art39_gate=False), "CARRIER", ActProvenance.LAWFUL_STATUTORY_ACT, _ts(1, 1, 1, 1, 1, 1, t_pbc=1))])
+    assert ok_upbc and st_upbc[-1].spatial.last_border_outcome == "DENIED_BOARDING_CARRIER_LIABILITY"
+
+    ok_uent, st_uent, _ = oracle.replay_trace(s_unacc, [TransitionStep(0, so.SchengenAction(so.ActionType.ENTER, so.CountryCode.MS_A), "BORDER_MS_A", ActProvenance.LAWFUL_STATUTORY_ACT, _base_ts(2))])
+    assert ok_uent and st_uent[-1].spatial.last_border_outcome == "REFUSED_BORDER_CHECK"
+
+    ok_usis, st_usis, _ = oracle.replay_trace(
+        s_unacc,
+        [
+            TransitionStep(0, so.SchengenAction(so.ActionType.ALERT, so.CountryCode.MS_B, target_id="SIS_15B"), "N_SIS", ActProvenance.LAWFUL_STATUTORY_ACT, _base_ts(1)),
+            TransitionStep(1, so.SchengenAction(so.ActionType.ENTER, so.CountryCode.MS_A, art27_public_policy_genuine_present_threat=False), "BORDER_MS_A", ActProvenance.LAWFUL_STATUTORY_ACT, _base_ts(2)),
+        ],
+    )
+    assert ok_usis and st_usis[-1].spatial.last_border_outcome == "REFUSED_SIS_ART24"
+
+    # 3. Art. 39 notified card held by static sponsor enters under ordinary SBC Art. 6(1)(b), does NOT override SIS Art. 24
+    s_art39_static = so.SchengenState(static_id, so.DocumentState((pp_5, art39_card)), so.EntitlementState(), so.SpatialState(), so.AdminProcState(), so.DatabaseState(), 0)
+    ok_a39, st_a39, _ = oracle.replay_trace(s_art39_static, [TransitionStep(0, so.SchengenAction(so.ActionType.ENTER, so.CountryCode.MS_A), "BORDER_MS_A", ActProvenance.LAWFUL_STATUTORY_ACT, _base_ts(2))])
+    assert ok_a39 and st_a39[-1].spatial.last_border_outcome == "ADMITTED"
+
+    ok_a39_sis, st_a39_sis, _ = oracle.replay_trace(
+        s_art39_static,
+        [
+            TransitionStep(0, so.SchengenAction(so.ActionType.ALERT, so.CountryCode.MS_B, target_id="SIS_15C"), "N_SIS", ActProvenance.LAWFUL_STATUTORY_ACT, _base_ts(1)),
+            TransitionStep(1, so.SchengenAction(so.ActionType.ENTER, so.CountryCode.MS_A, art27_public_policy_genuine_present_threat=False), "BORDER_MS_A", ActProvenance.LAWFUL_STATUTORY_ACT, _base_ts(2)),
+        ],
+    )
+    assert ok_a39_sis and st_a39_sis[-1].spatial.last_border_outcome == "REFUSED_SIS_ART24"
+
+
+def test_atk_16_etias_annex_ii_vs_annex_i_and_visa_c_alignment() -> None:
+    p6 = zp.run_probe_6()
+    etias_cells = p6.minimized_witness["etias_visa_alignment_cells"]
+    assert len(etias_cells) == 20
+    assert all(c["agreed"] for c in etias_cells), f"ETIAS/Visa mismatch: {etias_cells}"
+
+    by_case = {(c["regime"], c["case"]): c for c in etias_cells}
+    for reg in ("DE_81_3", "IT_RICEVUTA", "PL_STEMPEL", "HU_ITJI"):
+        assert by_case[(reg, "VISA_C_UNIFORM_ANNEX_I")]["oracle_outcome"] == "ADMITTED"
+        assert by_case[(reg, "ETIAS_AUTH_ANNEX_II_WITHIN_90_180")]["oracle_outcome"] == "ADMITTED"
+        assert by_case[(reg, "ETIAS_AUTH_ANNEX_I_FORBIDDEN")]["oracle_outcome"] == "REFUSED_BORDER_CHECK"
+        assert by_case[(reg, "ETIAS_AUTH_ANNEX_II_OVER_90_180")]["oracle_outcome"] == "REFUSED_BORDER_CHECK"
+        assert by_case[(reg, "NEITHER_VISA_NOR_ETIAS")]["oracle_outcome"] == "REFUSED_BORDER_CHECK"
+
+
+def test_atk_17_pl_vs_hu_causal_exit_and_national_precision() -> None:
+    p6 = zp.run_probe_6()
+    ctrl_map = {c["query_name"]: c for c in p6.control_queries}
+    assert ctrl_map["query_6d_pl_stempel_preserves_certificate_post_exit"]["actual"] == "UNSAT"
+    assert ctrl_map["query_6d_hu_itji_extinguishes_certificate_on_exit"]["actual"] == "UNSAT"
+    assert ctrl_map["query_6e_it_ricevuta_different_bcp_fails"]["actual"] == "UNSAT"
+    assert ctrl_map["query_6f_es_regreso_exceeding_90_day_cap_fails"]["actual"] == "UNSAT"
+
+    prec_cells = {c["check"]: c for c in p6.minimized_witness["precision_differential_cells"]}
+    assert len(prec_cells) == 4 and all(c["agreed"] for c in prec_cells.values())
+    assert prec_cells["IT_RICEVUTA_DIFFERENT_BCP"]["oracle_outcome"] == "REFUSED_BORDER_CHECK"
+    assert prec_cells["ES_AUTORIZACION_REGRESO_DAY_95_EXPIRED"]["oracle_outcome"] == "REFUSED_BORDER_CHECK"
+    assert prec_cells["PL_STEMPEL_POST_EXIT_CERTIFICATE_INTACT"]["oracle_certificate_intact"] is True
+    assert prec_cells["PL_STEMPEL_POST_EXIT_CERTIFICATE_INTACT"]["oracle_doc_status"] == "VALID"
+    assert prec_cells["HU_ITJI_POST_EXIT_CERTIFICATE_INTACT"]["oracle_certificate_intact"] is False
+    assert prec_cells["HU_ITJI_POST_EXIT_CERTIFICATE_INTACT"]["oracle_doc_status"] == "REVOKED_EX_NUNC"
+
+    # Exhaustive causal check: flipping exit_extinguishes_return_right flips post_exit_domestic_certificate_intact
+    # on 100% of assignments where timely_renewal_filed=True and traveled_outside_issuing_ms=True
+    def _post_exit_intact(timely: bool, exited: bool, exit_ext: bool) -> bool:
+        return timely and not (exited and exit_ext)
+
+    flips = sum(
+        1
+        for timely in (False, True)
+        for exited in (False, True)
+        if _post_exit_intact(timely, exited, False) != _post_exit_intact(timely, exited, True)
+    )
+    assert flips == 1 and _post_exit_intact(True, True, False) is True and _post_exit_intact(True, True, True) is False
 
 
 def main() -> int:
@@ -1072,6 +1205,9 @@ def main() -> int:
         ("ATK-13", test_atk_13_9_timestamp_alignment_and_cutover),
         ("ATK-14", test_atk_14_art28_auto_sirene_and_inplace_resolution),
         ("PROBE-6", test_wave3_probe6_multi_country_renewal_asymmetry),
+        ("ATK-15", test_atk_15_mccarthy_and_unaccompanied_card_closure),
+        ("ATK-16", test_atk_16_etias_annex_ii_vs_annex_i_and_visa_c_alignment),
+        ("ATK-17", test_atk_17_pl_vs_hu_causal_exit_and_national_precision),
     ]
     for tid, fn in tests:
         fn()

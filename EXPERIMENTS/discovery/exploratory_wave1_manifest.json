@@ -1,7 +1,7 @@
 {
   "manifest_schema_version": "1.1.0-wave1-exploratory",
   "run_id": "wave1-exploratory-002",
-  "created_at_utc": "2026-12-03T17:10:53.129786+00:00",
+  "created_at_utc": "2026-12-04T02:29:44.725924+00:00",
   "governance_track": "TRACK_1_EXPLORATORY_MODEL",
   "rule_approval_status": "HYPOTHETICAL_PENDING_REVIEW",
   "epistemic_disclaimer": "EXPLORATORY_HYPOTHESIS_ONLY \u2014 NOT A CONFIRMED LEGAL FINDING",
@@ -19,13 +19,13 @@
   },
   "aggregate_counts": {
     "probe_count": 6,
-    "total_distinct_queries": 51,
-    "total_solver_calls": 57,
+    "total_distinct_queries": 88,
+    "total_solver_calls": 94,
     "primary_sat": 6,
-    "control_sat": 4,
+    "control_sat": 6,
     "optimize_passes": 6,
-    "total_sat": 19,
-    "total_unsat": 32,
+    "total_sat": 31,
+    "total_unsat": 57,
     "total_unknown": 0,
     "all_differential_oracle_checks_passed": true
   },
@@ -133,7 +133,7 @@
       "unsat_count": 3,
       "unknown_count": 0,
       "unexplored_space_disclosure": "Bounded to single short-stay entry, integer day ticks in [0, 150], and 1 Member State (MS_A). Rolling 90/180 multi-entry calculation is implemented in SchengenOracle; Z3 Probe 1 models single-entry timing.",
-      "solver_runtime_ms": 45.404,
+      "solver_runtime_ms": 156.312,
       "primary_query_result": "SAT",
       "control_queries": [
         {
@@ -141,28 +141,28 @@
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 0.117
+          "runtime_ms": 0.327
         },
         {
           "query_name": "within_90_day_window_no_overstayer_flag",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 0.118
+          "runtime_ms": 0.184
         },
         {
           "query_name": "art35_6_erasure_lag_gt_7_days_unlawful",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 0.092
+          "runtime_ms": 0.142
         },
         {
           "query_name": "actual_overstay_satisfiable_without_valid_stay_basis",
           "expected": "SAT",
           "actual": "SAT",
           "passed": true,
-          "runtime_ms": 2.734
+          "runtime_ms": 18.057
         }
       ],
       "minimized_witness": {
@@ -305,7 +305,7 @@
       "unsat_count": 3,
       "unknown_count": 0,
       "unexplored_space_disclosure": "Bounded to 3 Member States (MS_A, MS_B, MS_C) and 1 SIS Art. 24 alert cycle. Models ordinary non-transit MS-C entry vs SBC Art. 6(5)(a) transit override; does not exhaustively model Art. 25/27-30 SIRENE deadline expiry outcomes.",
-      "solver_runtime_ms": 29.556,
+      "solver_runtime_ms": 25.056,
       "primary_query_result": "SAT",
       "control_queries": [
         {
@@ -313,21 +313,21 @@
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 0.097
+          "runtime_ms": 0.102
         },
         {
           "query_name": "approach_before_service_no_active_suspension",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 1.845
+          "runtime_ms": 1.824
         },
         {
           "query_name": "sbc_art6_5a_transit_to_issuing_ms_prevents_sis_refusal",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 0.963
+          "runtime_ms": 0.986
         }
       ],
       "minimized_witness": {
@@ -456,7 +456,7 @@
       "unsat_count": 4,
       "unknown_count": 0,
       "unexplored_space_disclosure": "Bounded to 2 biographical profiles (BIO_V1, BIO_V2) and Annex II short-stay ETIAS context. Separates Reg 2019/817 Arts. 1(2) & 29 manual-verification hold from formal SBC Art. 14 refusal.",
-      "solver_runtime_ms": 14.623,
+      "solver_runtime_ms": 14.261,
       "primary_query_result": "SAT",
       "control_queries": [
         {
@@ -464,7 +464,7 @@
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 0.089
+          "runtime_ms": 0.104
         },
         {
           "query_name": "new_etias_and_no_bio_change_with_entitlement_no_lockout",
@@ -478,14 +478,14 @@
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 0.087
+          "runtime_ms": 0.109
         },
         {
           "query_name": "mid_yellow_alone_with_valid_new_etias_cannot_issue_formal_refusal",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 0.988
+          "runtime_ms": 0.915
         }
       ],
       "minimized_witness": {
@@ -615,7 +615,7 @@
       "unsat_count": 6,
       "unknown_count": 0,
       "unexplored_space_disclosure": "Exhaustively checks all 6 unordered pairs (12 ordered pairs) in the 4-action subset at clock=10 and discovers all 3 non-commuting pairs: (Revoke, Synchronize), (Revoke, ChangeResidenceStatus), and (Synchronize, Delete). Does not check the remaining 11 of 15 actions (15x14/2 = 105 pairs) or multi-step POR diamonds.",
-      "solver_runtime_ms": 115.383,
+      "solver_runtime_ms": 117.981,
       "primary_query_result": "SAT",
       "control_queries": [
         {
@@ -623,21 +623,21 @@
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 1.289
+          "runtime_ms": 1.521
         },
         {
           "query_name": "sync_and_change_residence_status_never_diverge",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 1.274
+          "runtime_ms": 1.426
         },
         {
           "query_name": "revoke_and_delete_never_both_ok_in_both_orders",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 1.091
+          "runtime_ms": 1.088
         }
       ],
       "minimized_witness": {
@@ -817,7 +817,7 @@
         "card_legally_valid_and_bound == (has_eu_family_card AND t_card_valid_from <= t_pre_boarding_check <= t_card_valid_until AND card_linked_to_active_passport AND card_bio_matches_passport AND card_scope_covers_dest)",
         "dir_2004_38_derived == (has_valid_passport AND host_ms != eu_sponsor_nationality_ms AND accompanying_or_joining AND Or(card_legally_valid_and_bound, family_link_proven))",
         "substantive_eu_right == ((is_eu_citizen OR dir_2004_38_derived) AND Implies(has_sis_art24_alert, Not(art27_public_policy_genuine_present_threat)))",
-        "carrier_clears_boarding == (has_valid_passport AND (is_eu_citizen OR has_valid_etias_or_visa OR (card_legally_valid_and_bound AND (sbc_art39_notified OR Not(carrier_strict_art39_gate))) OR (dir_2004_38_derived AND Not(carrier_strict_art39_gate))))",
+        "carrier_clears_boarding == (has_valid_passport AND (is_eu_citizen OR has_valid_etias_or_visa OR (card_legally_valid_and_bound AND sbc_art39_notified) OR (dir_2004_38_derived AND Not(carrier_strict_art39_gate))))",
         "denied_boarding_carrier_liability == (has_valid_passport AND Not(carrier_clears_boarding))",
         "sbc_art14_decision_issued == False AND ees_refusal_recorded == False"
       ],
@@ -827,12 +827,12 @@
         "Optimization minimizes t_pre_boarding_check, card_issuing_ms, and eu_sponsor_nationality_ms"
       ],
       "timeout_cap_ms": 5000,
-      "searched_combinations": 9,
+      "searched_combinations": 11,
       "sat_count": 3,
-      "unsat_count": 6,
+      "unsat_count": 8,
       "unknown_count": 0,
       "unexplored_space_disclosure": "Bounded to single pre-boarding check against 3 card-issuing MS classes (IE, CY, MS_A) and 4 route modes; derives Dir 2004/38 Art. 3(1) entitlement and Art. 27 proportionality without modeling multi-leg itineraries.",
-      "solver_runtime_ms": 53.133,
+      "solver_runtime_ms": 64.895,
       "primary_query_result": "SAT",
       "control_queries": [
         {
@@ -840,63 +840,77 @@
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 1.03
+          "runtime_ms": 1.104
         },
         {
           "query_name": "unnotified_ms_a_card_still_denied_under_strict_art39_gate",
           "expected": "SAT",
           "actual": "SAT",
           "passed": true,
-          "runtime_ms": 2.102
+          "runtime_ms": 2.162
         },
         {
           "query_name": "internal_schengen_coach_barred_by_touring_tours",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 1.009
+          "runtime_ms": 1.005
         },
         {
           "query_name": "internal_schengen_air_and_ferry_barred_by_touring_tours",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 1.025
+          "runtime_ms": 1.036
         },
         {
           "query_name": "touring_tours_control_non_tautological_without_statutory_ban",
           "expected": "SAT",
           "actual": "SAT",
           "passed": true,
-          "runtime_ms": 2.258
+          "runtime_ms": 2.377
         },
         {
           "query_name": "static_eu_sponsor_mccarthy_c434_09_no_dir2004_38_right",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 1.059
+          "runtime_ms": 0.989
         },
         {
           "query_name": "routine_sis_alert_without_art27_threat_preserves_dir2004_38_right",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 0.99
+          "runtime_ms": 3.269
         },
         {
           "query_name": "carrier_recognizing_ryanair_c754_18_clears_boarding",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 0.965
+          "runtime_ms": 1.039
+        },
+        {
+          "query_name": "mccarthy_static_sponsor_non_art39_card_cannot_clear_even_gate_relaxed",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.016
+        },
+        {
+          "query_name": "unaccompanied_non_art39_card_cannot_clear_even_gate_relaxed",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.016
         }
       ],
       "minimized_witness": {
         "t_card_valid_from": 0,
         "t_pre_boarding_check": 1,
         "t_card_valid_until": 1,
-        "t_execution": 1,
+        "t_execution": 5,
         "card_issuing_ms": "IE",
         "eu_sponsor_nationality_ms": "IE",
         "host_ms": "MS_A",
@@ -942,11 +956,11 @@
       "primary_sat": 1,
       "control_sat": 2,
       "optimize_passes": 1,
-      "total_solver_calls": 10
+      "total_solver_calls": 12
     },
     {
       "probe_id": "PROBE_6_MULTI_COUNTRY_RENEWAL_ASYMMETRY",
-      "title": "Multi-Country Provisional Renewal & Territorial Asymmetry (DE \u00a781(4)/\u00a781(3), FR R\u00e9c\u00e9piss\u00e9, IT Ricevuta, ES Regreso, PL Stempel / HU ITJI)",
+      "title": "Multi-Country Provisional Renewal & Territorial Asymmetry (DE \u00a781(4)/\u00a781(3), FR R\u00e9c\u00e9piss\u00e9, IT Ricevuta, ES Regreso, PL Stempel, HU ITJI)",
       "engines": [
         "C_CROSS_BORDER",
         "E_RIGHTS_LOSS"
@@ -987,37 +1001,46 @@
         }
       ],
       "raw_variable_domains": {
-        "regime_a": "{0: DE_81_4, 1: DE_81_3, 2: FR_RECEPISSE_RENEWAL, 3: IT_RICEVUTA, 4: ES_AUTORIZACION_REGRESO, 5: PL_STEMPEL_OR_HU_ITJI}",
-        "regime_b": "{0: DE_81_4, 1: DE_81_3, 2: FR_RECEPISSE_RENEWAL, 3: IT_RICEVUTA, 4: ES_AUTORIZACION_REGRESO, 5: PL_STEMPEL_OR_HU_ITJI}",
+        "regime_a": "{0: DE_81_4, 1: DE_81_3, 2: FR_RECEPISSE_RENEWAL, 3: IT_RICEVUTA, 4: ES_AUTORIZACION_REGRESO, 5: PL_STEMPEL, 6: HU_ITJI}",
+        "regime_b": "{0: DE_81_4, 1: DE_81_3, 2: FR_RECEPISSE_RENEWAL, 3: IT_RICEVUTA, 4: ES_AUTORIZACION_REGRESO, 5: PL_STEMPEL, 6: HU_ITJI}",
         "timely_renewal_filed": "Bool",
         "has_valid_passport": "Bool",
         "has_expired_card_in_hand": "Bool",
         "no_sis_alert": "Bool",
-        "has_separate_visa_or_etias": "Bool",
+        "is_annex_ii_visa_exempt": "Bool",
+        "has_separate_uniform_visa": "Bool",
+        "has_valid_etias": "Bool",
+        "within_90_180_budget": "Bool",
         "direct_issuing_ms_border": "Bool",
-        "traveled_outside_issuing_ms": "Bool"
+        "same_italian_bcp_reentry": "Bool",
+        "traveled_outside_issuing_ms": "Bool",
+        "days_since_receipt_issued": "[0, 180]"
       },
       "exact_encoded_constraints": [
-        "Each regime is parameterized purely by statutory booleans: (lawful_domestic_stay, annex22_notified, direct_national_reentry_exception, exit_extinguishes_return_right, requires_expired_card_pairing)",
-        "doc_valid_after_exit == Implies(traveled_outside_issuing_ms, Not(exit_extinguishes_return_right))",
-        "pairing_ok == Implies(requires_expired_card_pairing, has_expired_card_in_hand)",
-        "schengen_annex22_ok == (annex22_notified AND pairing_ok AND doc_valid_after_exit)",
-        "direct_only_ok == (direct_issuing_ms_border AND direct_national_reentry_exception AND pairing_ok AND doc_valid_after_exit)",
-        "external_schengen_reentry_allowed == (has_valid_passport AND no_sis_alert AND lawful_domestic_stay AND (has_separate_visa_or_etias OR schengen_annex22_ok OR direct_only_ok))",
-        "PRIMARY 6A: timely_renewal_filed AND has_valid_passport AND has_expired_card_in_hand AND no_sis_alert AND Not(has_separate_visa_or_etias) AND traveled_outside_issuing_ms AND reentry_allowed_a AND Not(reentry_allowed_b)"
+        "Each regime is parameterized by statutory flags: (lawful_domestic_stay, annex22_notified, direct_national_reentry_exception, exit_extinguishes_return_right, requires_expired_card_pairing, has_prior_expired_permit, requires_same_bcp, max_validity_days)",
+        "has_valid_etias_annex_ii == (has_valid_etias AND is_annex_ii_visa_exempt AND within_90_180_budget)",
+        "has_separate_short_stay_basis == (has_separate_uniform_visa OR has_valid_etias_annex_ii)",
+        "post_exit_domestic_certificate_intact == (lawful_domestic_stay AND Not(traveled_outside_issuing_ms AND exit_extinguishes_return_right))",
+        "receipt_within_validity == (days_since_receipt_issued <= max_validity_days) (ES_AUTORIZACION_REGRESO capped at 90d per RD 1155/2024 Art. 5)",
+        "pairing_ok == Implies(requires_expired_card_pairing, (has_expired_card_in_hand AND has_prior_expired_permit))",
+        "same_bcp_ok == Implies(requires_same_bcp, same_italian_bcp_reentry) (IT Nota Min. Interno 400/C/2006)",
+        "schengen_annex22_ok == (annex22_notified AND pairing_ok AND receipt_within_validity AND doc_valid_after_exit)",
+        "direct_only_ok == (direct_issuing_ms_border AND direct_national_reentry_exception AND same_bcp_ok AND pairing_ok AND receipt_within_validity AND doc_valid_after_exit)",
+        "external_schengen_reentry_allowed == (has_valid_passport AND no_sis_alert AND lawful_domestic_stay AND (has_separate_short_stay_basis OR schengen_annex22_ok OR direct_only_ok))",
+        "PRIMARY 6A: timely_renewal_filed AND has_valid_passport AND has_expired_card_in_hand AND no_sis_alert AND Not(has_separate_uniform_visa) AND Not(has_valid_etias) AND same_italian_bcp_reentry AND days_since_receipt_issued == 20 AND traveled_outside_issuing_ms AND reentry_allowed_a AND Not(reentry_allowed_b)"
       ],
       "pruning_symmetry_blocking_clauses": [
-        "6 audited national renewal regimes grounded in LEGAL/NATIONAL/ and DG HOME Annex 22 (11/08/2026)",
+        "7 audited national renewal regimes grounded in LEGAL/NATIONAL/ and DG HOME Annex 22 (11/08/2026)",
         "Track-1 restriction: ActProvenance == LAWFUL_STATUTORY_ACT only",
-        "Exhaustive 12-cell regime x route_topology scan verified 100% against SchengenOracle"
+        "Exhaustive 14-cell regime x route_topology scan + 20 ETIAS/Visa alignment cells + 4 precision cells verified 100% against SchengenOracle"
       ],
       "timeout_cap_ms": 5000,
-      "searched_combinations": 18,
-      "sat_count": 8,
-      "unsat_count": 10,
+      "searched_combinations": 53,
+      "sat_count": 20,
+      "unsat_count": 33,
       "unknown_count": 0,
-      "unexplored_space_disclosure": "Bounded to 6 audited European provisional-renewal regimes (DE \u00a781(4), DE \u00a781(3), FR r\u00e9c\u00e9piss\u00e9, IT ricevuta, ES autorizaci\u00f3n de regreso, PL Art. 108 / HU Bt\u00e1tv. 20. \u00a7 (5) ITJI) across 2 external border topologies (direct national entry vs third-MS Schengen hub transit); does not exhaustively encode all 30 Annex 22 states or bilateral local border traffic / enclave exceptions.",
-      "solver_runtime_ms": 141.36,
+      "unexplored_space_disclosure": "Bounded to 7 audited European provisional-renewal regimes (DE \u00a781(4), DE \u00a781(3), FR r\u00e9c\u00e9piss\u00e9, IT ricevuta, ES autorizaci\u00f3n de regreso, PL Art. 108 stamp, HU Bt\u00e1tv. 20. \u00a7 (5) ITJI) across 2 external border topologies (direct national entry vs third-MS Schengen hub transit); does not exhaustively encode all 30 Annex 22 states or bilateral local border traffic / enclave exceptions.",
+      "solver_runtime_ms": 628.666,
       "primary_query_result": "SAT",
       "control_queries": [
         {
@@ -1025,35 +1048,98 @@
           "expected": "SAT",
           "actual": "SAT",
           "passed": true,
-          "runtime_ms": 6.484
+          "runtime_ms": 57.434
         },
         {
           "query_name": "query_6b_it_es_fail_third_ms_hub_transit",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 1.879
+          "runtime_ms": 2.153
         },
         {
           "query_name": "query_6b_de81_4_fr_recepisse_succeed_both_direct_and_hub",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 1.852
+          "runtime_ms": 2.212
         },
         {
-          "query_name": "query_6b_pl_hu_fails_both_direct_and_hub",
+          "query_name": "query_6b_de81_3_initial_no_expired_card_fails",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 1.007
+          "runtime_ms": 1.049
+        },
+        {
+          "query_name": "query_6b_pl_stempel_fails_reentry_without_visa_or_etias",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.076
+        },
+        {
+          "query_name": "query_6b_hu_itji_fails_reentry_without_visa_or_etias",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.032
         },
         {
           "query_name": "query_6c_uniform_annex22_counterfactual_eliminates_asymmetry",
           "expected": "UNSAT",
           "actual": "UNSAT",
           "passed": true,
-          "runtime_ms": 0.996
+          "runtime_ms": 1.443
+        },
+        {
+          "query_name": "query_6d_pl_stempel_preserves_certificate_post_exit",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 0.978
+        },
+        {
+          "query_name": "query_6d_hu_itji_extinguishes_certificate_on_exit",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.022
+        },
+        {
+          "query_name": "query_6e_it_ricevuta_different_bcp_fails",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.051
+        },
+        {
+          "query_name": "query_6f_es_regreso_exceeding_90_day_cap_fails",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.037
+        },
+        {
+          "query_name": "query_6g_etias_alone_annex_i_cannot_reenter",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 2.597
+        },
+        {
+          "query_name": "query_6h_etias_alone_annex_ii_within_budget_admits",
+          "expected": "SAT",
+          "actual": "SAT",
+          "passed": true,
+          "runtime_ms": 1.838
+        },
+        {
+          "query_name": "query_6i_uniform_visa_c_alone_annex_i_admits",
+          "expected": "SAT",
+          "actual": "SAT",
+          "passed": true,
+          "runtime_ms": 1.787
         }
       ],
       "minimized_witness": {
@@ -1065,15 +1151,21 @@
         "has_valid_passport": true,
         "has_expired_card_in_hand": true,
         "no_sis_alert": true,
-        "has_separate_visa_or_etias": false,
+        "has_separate_uniform_visa": false,
+        "has_valid_etias": false,
+        "is_annex_ii_visa_exempt": false,
+        "within_90_180_budget": false,
         "direct_issuing_ms_border": false,
+        "same_italian_bcp_reentry": true,
+        "days_since_receipt_issued": 20,
         "traveled_outside_issuing_ms": true,
         "external_schengen_reentry_allowed_a": true,
         "external_schengen_reentry_allowed_b": false,
-        "regime_matrix_12_cells": [
+        "regime_matrix_14_cells": [
           {
             "regime": "DE_81_4",
             "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": true,
             "oracle_reentry_allowed": true,
             "oracle_outcome": "ADMITTED",
@@ -1082,6 +1174,7 @@
           {
             "regime": "DE_81_4",
             "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": true,
             "oracle_reentry_allowed": true,
             "oracle_outcome": "ADMITTED_TRANSIT_SBC_ART6_5_A",
@@ -1090,6 +1183,7 @@
           {
             "regime": "DE_81_3",
             "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": false,
             "z3_reentry_allowed": false,
             "oracle_reentry_allowed": false,
             "oracle_outcome": "REFUSED_BORDER_CHECK",
@@ -1098,6 +1192,7 @@
           {
             "regime": "DE_81_3",
             "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": false,
             "z3_reentry_allowed": false,
             "oracle_reentry_allowed": false,
             "oracle_outcome": "REFUSED_BORDER_CHECK",
@@ -1106,6 +1201,7 @@
           {
             "regime": "FR_RECEPISSE_RENEWAL",
             "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": true,
             "oracle_reentry_allowed": true,
             "oracle_outcome": "ADMITTED",
@@ -1114,6 +1210,7 @@
           {
             "regime": "FR_RECEPISSE_RENEWAL",
             "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": true,
             "oracle_reentry_allowed": true,
             "oracle_outcome": "ADMITTED_TRANSIT_SBC_ART6_5_A",
@@ -1122,6 +1219,7 @@
           {
             "regime": "IT_RICEVUTA",
             "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": true,
             "oracle_reentry_allowed": true,
             "oracle_outcome": "ADMITTED",
@@ -1130,6 +1228,7 @@
           {
             "regime": "IT_RICEVUTA",
             "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": false,
             "oracle_reentry_allowed": false,
             "oracle_outcome": "REFUSED_BORDER_CHECK",
@@ -1138,6 +1237,7 @@
           {
             "regime": "ES_AUTORIZACION_REGRESO",
             "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": true,
             "oracle_reentry_allowed": true,
             "oracle_outcome": "ADMITTED",
@@ -1146,25 +1246,260 @@
           {
             "regime": "ES_AUTORIZACION_REGRESO",
             "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": false,
             "oracle_reentry_allowed": false,
             "oracle_outcome": "REFUSED_BORDER_CHECK",
             "agreed": true
           },
           {
-            "regime": "PL_STEMPEL_OR_HU_ITJI",
+            "regime": "PL_STEMPEL",
             "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": false,
             "oracle_reentry_allowed": false,
             "oracle_outcome": "REFUSED_BORDER_CHECK",
             "agreed": true
           },
           {
-            "regime": "PL_STEMPEL_OR_HU_ITJI",
+            "regime": "PL_STEMPEL",
             "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": false,
             "oracle_reentry_allowed": false,
             "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          }
+        ],
+        "etias_visa_alignment_cells": [
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "VISA_C_UNIFORM_ANNEX_I",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_WITHIN_90_180",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_I_FORBIDDEN",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_OVER_90_180",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "NEITHER_VISA_NOR_ETIAS",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "VISA_C_UNIFORM_ANNEX_I",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "ETIAS_AUTH_ANNEX_II_WITHIN_90_180",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "ETIAS_AUTH_ANNEX_I_FORBIDDEN",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "ETIAS_AUTH_ANNEX_II_OVER_90_180",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "NEITHER_VISA_NOR_ETIAS",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "VISA_C_UNIFORM_ANNEX_I",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_WITHIN_90_180",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_I_FORBIDDEN",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_OVER_90_180",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "NEITHER_VISA_NOR_ETIAS",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "VISA_C_UNIFORM_ANNEX_I",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_WITHIN_90_180",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_I_FORBIDDEN",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_OVER_90_180",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "NEITHER_VISA_NOR_ETIAS",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          }
+        ],
+        "precision_differential_cells": [
+          {
+            "check": "IT_RICEVUTA_DIFFERENT_BCP",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "check": "ES_AUTORIZACION_REGRESO_DAY_95_EXPIRED",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "check": "PL_STEMPEL_POST_EXIT_CERTIFICATE_INTACT",
+            "z3_expected_intact": true,
+            "z3_query_sat": true,
+            "oracle_certificate_intact": true,
+            "oracle_doc_status": "VALID",
+            "agreed": true
+          },
+          {
+            "check": "HU_ITJI_POST_EXIT_CERTIFICATE_INTACT",
+            "z3_expected_intact": false,
+            "z3_query_sat": true,
+            "oracle_certificate_intact": false,
+            "oracle_doc_status": "REVOKED_EX_NUNC",
             "agreed": true
           }
         ]
@@ -1185,19 +1520,24 @@
         "z3_expected": {
           "regime_a_reentry_allowed": true,
           "regime_b_reentry_allowed": false,
-          "all_12_matrix_cells_agreed": true
+          "all_14_matrix_cells_agreed": true,
+          "all_etias_visa_cells_agreed": true,
+          "all_precision_cells_agreed": true
         },
         "oracle_actual": {
           "regime_a_reentry_allowed": true,
           "regime_b_reentry_allowed": false,
-          "all_12_matrix_cells_agreed": true
+          "all_14_matrix_cells_agreed": true,
+          "all_etias_visa_cells_agreed": true,
+          "all_precision_cells_agreed": true
         },
         "regime_a_outcome": "ADMITTED_TRANSIT_SBC_ART6_5_A",
         "regime_b_outcome": "REFUSED_BORDER_CHECK",
-        "regime_matrix_12_cells": [
+        "regime_matrix_14_cells": [
           {
             "regime": "DE_81_4",
             "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": true,
             "oracle_reentry_allowed": true,
             "oracle_outcome": "ADMITTED",
@@ -1206,6 +1546,7 @@
           {
             "regime": "DE_81_4",
             "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": true,
             "oracle_reentry_allowed": true,
             "oracle_outcome": "ADMITTED_TRANSIT_SBC_ART6_5_A",
@@ -1214,6 +1555,7 @@
           {
             "regime": "DE_81_3",
             "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": false,
             "z3_reentry_allowed": false,
             "oracle_reentry_allowed": false,
             "oracle_outcome": "REFUSED_BORDER_CHECK",
@@ -1222,6 +1564,7 @@
           {
             "regime": "DE_81_3",
             "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": false,
             "z3_reentry_allowed": false,
             "oracle_reentry_allowed": false,
             "oracle_outcome": "REFUSED_BORDER_CHECK",
@@ -1230,6 +1573,7 @@
           {
             "regime": "FR_RECEPISSE_RENEWAL",
             "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": true,
             "oracle_reentry_allowed": true,
             "oracle_outcome": "ADMITTED",
@@ -1238,6 +1582,7 @@
           {
             "regime": "FR_RECEPISSE_RENEWAL",
             "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": true,
             "oracle_reentry_allowed": true,
             "oracle_outcome": "ADMITTED_TRANSIT_SBC_ART6_5_A",
@@ -1246,6 +1591,7 @@
           {
             "regime": "IT_RICEVUTA",
             "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": true,
             "oracle_reentry_allowed": true,
             "oracle_outcome": "ADMITTED",
@@ -1254,6 +1600,7 @@
           {
             "regime": "IT_RICEVUTA",
             "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": false,
             "oracle_reentry_allowed": false,
             "oracle_outcome": "REFUSED_BORDER_CHECK",
@@ -1262,6 +1609,7 @@
           {
             "regime": "ES_AUTORIZACION_REGRESO",
             "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": true,
             "oracle_reentry_allowed": true,
             "oracle_outcome": "ADMITTED",
@@ -1270,39 +1618,274 @@
           {
             "regime": "ES_AUTORIZACION_REGRESO",
             "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": false,
             "oracle_reentry_allowed": false,
             "oracle_outcome": "REFUSED_BORDER_CHECK",
             "agreed": true
           },
           {
-            "regime": "PL_STEMPEL_OR_HU_ITJI",
+            "regime": "PL_STEMPEL",
             "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": false,
             "oracle_reentry_allowed": false,
             "oracle_outcome": "REFUSED_BORDER_CHECK",
             "agreed": true
           },
           {
-            "regime": "PL_STEMPEL_OR_HU_ITJI",
+            "regime": "PL_STEMPEL",
             "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
             "z3_reentry_allowed": false,
             "oracle_reentry_allowed": false,
             "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          }
+        ],
+        "etias_visa_alignment_cells": [
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "VISA_C_UNIFORM_ANNEX_I",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_WITHIN_90_180",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_I_FORBIDDEN",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_OVER_90_180",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "NEITHER_VISA_NOR_ETIAS",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "VISA_C_UNIFORM_ANNEX_I",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "ETIAS_AUTH_ANNEX_II_WITHIN_90_180",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "ETIAS_AUTH_ANNEX_I_FORBIDDEN",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "ETIAS_AUTH_ANNEX_II_OVER_90_180",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "NEITHER_VISA_NOR_ETIAS",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "VISA_C_UNIFORM_ANNEX_I",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_WITHIN_90_180",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_I_FORBIDDEN",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_OVER_90_180",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "NEITHER_VISA_NOR_ETIAS",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "VISA_C_UNIFORM_ANNEX_I",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_WITHIN_90_180",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_I_FORBIDDEN",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_OVER_90_180",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "NEITHER_VISA_NOR_ETIAS",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          }
+        ],
+        "precision_differential_cells": [
+          {
+            "check": "IT_RICEVUTA_DIFFERENT_BCP",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "check": "ES_AUTORIZACION_REGRESO_DAY_95_EXPIRED",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "check": "PL_STEMPEL_POST_EXIT_CERTIFICATE_INTACT",
+            "z3_expected_intact": true,
+            "z3_query_sat": true,
+            "oracle_certificate_intact": true,
+            "oracle_doc_status": "VALID",
+            "agreed": true
+          },
+          {
+            "check": "HU_ITJI_POST_EXIT_CERTIFICATE_INTACT",
+            "z3_expected_intact": false,
+            "z3_query_sat": true,
+            "oracle_certificate_intact": false,
+            "oracle_doc_status": "REVOKED_EX_NUNC",
             "agreed": true
           }
         ]
       },
       "cluster_signature": "2a2b057eb5d11b0b",
       "research_questions_for_legal_team": [
-        "Under SBC Art. 2(16)(b) and Art. 39 Annex 22, when an identically situated timely-renewing TCN holds a domestically lawful provisional document (e.g., IT ricevuta under TUI Art. 5(9-bis) or ES autorizaci\u00f3n de regreso under RD 1155/2024 Art. 5), does lack of Annex 22 notification lawfully expose the traveler to hub-airport transit refusal in MS-B (and enclave containment traps in Campione d'Italia / Ll\u00edvia)?",
-        "Under PL Art. 108 / HU Bt\u00e1tv. 20. \u00a7 (5) (exit extinguishes validity / border surrender of ITJI), how does EES exit registration interact with domestic renewal continuity if the TCN inadvertently exits Schengen or transits a juxtaposed border?",
+        "Under SBC Art. 2(16)(b) and Art. 39 Annex 22, when an identically situated timely-renewing TCN holds a domestically lawful provisional document (e.g., IT ricevuta under TUI Art. 5(9-bis) / Nota 400/C/2006 same-BCP rule or ES autorizaci\u00f3n de regreso under RD 1155/2024 Art. 5 90-day cap), does lack of Annex 22 notification lawfully expose the traveler to hub-airport transit refusal in MS-B (and enclave containment traps in Campione d'Italia / Ll\u00edvia)?",
+        "Under PL Art. 108 (domestic stay preserved post-exit, no re-entry right) vs HU Bt\u00e1tv. 20. \u00a7 (5) (exit extinguishes validity / border surrender of ITJI), how does EES exit registration interact with domestic renewal continuity if the TCN inadvertently exits Schengen or transits a juxtaposed border?",
         "Would uniform EU-wide Annex 22 notification of timely-renewal receipts (without exit-surrender rules) eliminate cross-border renewal asymmetry under CISA Art. 21 and SBC Art. 6(5)(a)?"
       ],
       "primary_sat": 1,
-      "control_sat": 1,
+      "control_sat": 3,
       "optimize_passes": 1,
-      "total_solver_calls": 19
+      "total_solver_calls": 54
     }
   ]
 }

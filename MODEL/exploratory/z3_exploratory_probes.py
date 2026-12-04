@@ -46,6 +46,7 @@ from core_kernel import (
 from schengen_oracle import (
     ActionType,
     AdminProcState,
+    BorderEvent,
     CIRIdentity,
     CountryCode,
     CountryEntitlement,
@@ -1932,10 +1933,7 @@ def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             z3.Or(
                 v["is_eu_citizen"],
                 v["has_valid_etias_or_visa"],
-                z3.And(
-                    card_legally_valid_and_bound,
-                    z3.Or(v["sbc_art39_notified"], z3.Not(v["carrier_strict_art39_gate"])),
-                ),
+                z3.And(card_legally_valid_and_bound, v["sbc_art39_notified"]),
                 z3.And(dir_2004_38_derived, z3.Not(v["carrier_strict_art39_gate"])),
             ),
         )
@@ -2113,8 +2111,37 @@ def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             lambda s, v: s.add(
                 v["carrier_strict_art39_gate"] == False,
                 v["has_valid_passport"] == True,
+                v["dir_2004_38_derived"] == True,
                 v["card_legally_valid_and_bound"] == True,
                 v["denied_boarding_carrier_liability"] == True,
+            ),
+            "UNSAT",
+            True,
+        ),
+        (
+            "mccarthy_static_sponsor_non_art39_card_cannot_clear_even_gate_relaxed",
+            lambda s, v: s.add(
+                v["is_eu_citizen"] == False,
+                v["host_ms"] == v["eu_sponsor_nationality_ms"],
+                v["sbc_art39_notified"] == False,
+                v["has_valid_etias_or_visa"] == False,
+                v["carrier_strict_art39_gate"] == False,
+                v["card_legally_valid_and_bound"] == True,
+                v["carrier_clears_boarding"] == True,
+            ),
+            "UNSAT",
+            True,
+        ),
+        (
+            "unaccompanied_non_art39_card_cannot_clear_even_gate_relaxed",
+            lambda s, v: s.add(
+                v["is_eu_citizen"] == False,
+                v["accompanying_or_joining"] == False,
+                v["sbc_art39_notified"] == False,
+                v["has_valid_etias_or_visa"] == False,
+                v["carrier_strict_art39_gate"] == False,
+                v["card_legally_valid_and_bound"] == True,
+                v["carrier_clears_boarding"] == True,
             ),
             "UNSAT",
             True,
@@ -2266,7 +2293,7 @@ def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             "card_legally_valid_and_bound == (has_eu_family_card AND t_card_valid_from <= t_pre_boarding_check <= t_card_valid_until AND card_linked_to_active_passport AND card_bio_matches_passport AND card_scope_covers_dest)",
             "dir_2004_38_derived == (has_valid_passport AND host_ms != eu_sponsor_nationality_ms AND accompanying_or_joining AND Or(card_legally_valid_and_bound, family_link_proven))",
             "substantive_eu_right == ((is_eu_citizen OR dir_2004_38_derived) AND Implies(has_sis_art24_alert, Not(art27_public_policy_genuine_present_threat)))",
-            "carrier_clears_boarding == (has_valid_passport AND (is_eu_citizen OR has_valid_etias_or_visa OR (card_legally_valid_and_bound AND (sbc_art39_notified OR Not(carrier_strict_art39_gate))) OR (dir_2004_38_derived AND Not(carrier_strict_art39_gate))))",
+            "carrier_clears_boarding == (has_valid_passport AND (is_eu_citizen OR has_valid_etias_or_visa OR (card_legally_valid_and_bound AND sbc_art39_notified) OR (dir_2004_38_derived AND Not(carrier_strict_art39_gate))))",
             "denied_boarding_carrier_liability == (has_valid_passport AND Not(carrier_clears_boarding))",
             "sbc_art14_decision_issued == False AND ees_refusal_recorded == False",
         ],
@@ -2311,16 +2338,18 @@ def run_probe_5(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
 def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
     """
     Probe 6 (Engine C/E — Multi-Country Provisional Renewal & Territorial Asymmetry):
-    Parameterizes 6 audited EU/Schengen renewal regimes grounded in LEGAL/NATIONAL/
+    Parameterizes 7 audited EU/Schengen renewal regimes grounded in LEGAL/NATIONAL/
     and DG HOME Annex 22 (11/08/2026) using explicit statutory booleans:
-      0: DE_81_4 (Germany § 81(4) AufenthG Fiktionsbescheinigung)
-      1: DE_81_3 (Germany § 81(3) AufenthG first-application fiction)
+      0: DE_81_4 (Germany § 81(4) AufenthG Fiktionsbescheinigung — timely renewal + expired card)
+      1: DE_81_3 (Germany § 81(3) AufenthG initial / late application — no prior expired permit)
       2: FR_RECEPISSE_RENEWAL (France récépissé de renouvellement + expired card)
-      3: IT_RICEVUTA (Italy TUI Art. 5(9-bis) postal receipt — direct IT border only)
-      4: ES_AUTORIZACION_REGRESO (Spain RD 1155/2024 Art. 5 — direct ES border only)
-      5: PL_STEMPEL_OR_HU_ITJI (Poland Art. 108 stamp / Hungary Btátv. 20. § (5) ITJI)
+      3: IT_RICEVUTA (Italy TUI Art. 5(9-bis) + Nota Min. Interno 400/C/2006 — direct same Italian BCP only)
+      4: ES_AUTORIZACION_REGRESO (Spain RD 1155/2024 Art. 5 — direct ES border only, max 90-day validity)
+      5: PL_STEMPEL (Poland Ustawa o cudzoziemcach Art. 108 — domestic stay preserved on exit, no re-entry right)
+      6: HU_ITJI (Hungary Btátv. 20. § (5) ITJI — border surrender extinguishes certificate on exit)
     Proves identically situated renewing TCN diverges across regimes and route topologies,
-    verified 100% against SchengenOracle across all 12 regime x route combinations.
+    verified 100% against SchengenOracle across all 14 regime x route combinations plus
+    ETIAS/Uniform-Visa alignment and national-law precision differential cells.
     """
     t_start = time.perf_counter()
 
@@ -2333,6 +2362,9 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             "direct_national_reentry_exception": False,
             "exit_extinguishes_return_right": False,
             "requires_expired_card_pairing": True,
+            "has_prior_expired_permit": True,
+            "requires_same_bcp": False,
+            "max_validity_days": 180,
             "ees_overstay_exempt": True,
         },
         {
@@ -2343,6 +2375,9 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             "direct_national_reentry_exception": False,
             "exit_extinguishes_return_right": False,
             "requires_expired_card_pairing": False,
+            "has_prior_expired_permit": False,
+            "requires_same_bcp": False,
+            "max_validity_days": 180,
             "ees_overstay_exempt": True,
         },
         {
@@ -2353,6 +2388,9 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             "direct_national_reentry_exception": False,
             "exit_extinguishes_return_right": False,
             "requires_expired_card_pairing": True,
+            "has_prior_expired_permit": True,
+            "requires_same_bcp": False,
+            "max_validity_days": 180,
             "ees_overstay_exempt": True,
         },
         {
@@ -2363,6 +2401,9 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             "direct_national_reentry_exception": True,
             "exit_extinguishes_return_right": False,
             "requires_expired_card_pairing": True,
+            "has_prior_expired_permit": True,
+            "requires_same_bcp": True,
+            "max_validity_days": 180,
             "ees_overstay_exempt": True,
         },
         {
@@ -2373,16 +2414,35 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             "direct_national_reentry_exception": True,
             "exit_extinguishes_return_right": False,
             "requires_expired_card_pairing": False,
+            "has_prior_expired_permit": True,
+            "requires_same_bcp": False,
+            "max_validity_days": 90,
             "ees_overstay_exempt": True,
         },
         {
             "code": 5,
-            "name": "PL_STEMPEL_OR_HU_ITJI",
+            "name": "PL_STEMPEL",
+            "lawful_domestic_stay": True,
+            "annex22_notified": False,
+            "direct_national_reentry_exception": False,
+            "exit_extinguishes_return_right": False,
+            "requires_expired_card_pairing": False,
+            "has_prior_expired_permit": True,
+            "requires_same_bcp": False,
+            "max_validity_days": 180,
+            "ees_overstay_exempt": True,
+        },
+        {
+            "code": 6,
+            "name": "HU_ITJI",
             "lawful_domestic_stay": True,
             "annex22_notified": False,
             "direct_national_reentry_exception": False,
             "exit_extinguishes_return_right": True,
             "requires_expired_card_pairing": False,
+            "has_prior_expired_permit": True,
+            "requires_same_bcp": False,
+            "max_validity_days": 180,
             "ees_overstay_exempt": True,
         },
     ]
@@ -2391,6 +2451,12 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         expr: z3.BoolRef = z3.BoolVal(bool(regime_specs[-1][key]))
         for spec in reversed(regime_specs[:-1]):
             expr = z3.If(regime_var == spec["code"], z3.BoolVal(bool(spec[key])), expr)
+        return expr
+
+    def _regime_int(regime_var: z3.ArithRef, key: str) -> z3.ArithRef:
+        expr: z3.ArithRef = z3.IntVal(int(regime_specs[-1][key]))
+        for spec in reversed(regime_specs[:-1]):
+            expr = z3.If(regime_var == spec["code"], z3.IntVal(int(spec[key])), expr)
         return expr
 
     def build_base(
@@ -2406,14 +2472,32 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             "has_valid_passport": z3.Bool("has_valid_passport"),
             "has_expired_card_in_hand": z3.Bool("has_expired_card_in_hand"),
             "no_sis_alert": z3.Bool("no_sis_alert"),
-            "has_separate_visa_or_etias": z3.Bool("has_separate_visa_or_etias"),
+            "is_annex_ii_visa_exempt": z3.Bool("is_annex_ii_visa_exempt"),
+            "has_separate_uniform_visa": z3.Bool("has_separate_uniform_visa"),
+            "has_valid_etias": z3.Bool("has_valid_etias"),
+            "within_90_180_budget": z3.Bool("within_90_180_budget"),
             "direct_issuing_ms_border": z3.Bool("direct_issuing_ms_border"),
+            "same_italian_bcp_reentry": z3.Bool("same_italian_bcp_reentry"),
             "traveled_outside_issuing_ms": z3.Bool("traveled_outside_issuing_ms"),
+            "days_since_receipt_issued": z3.Int("days_since_receipt_issued"),
         }
-        s.add(v["regime_a"] >= 0, v["regime_a"] <= 5)
-        s.add(v["regime_b"] >= 0, v["regime_b"] <= 5)
+        s.add(v["regime_a"] >= 0, v["regime_a"] <= 6)
+        s.add(v["regime_b"] >= 0, v["regime_b"] <= 6)
+        s.add(v["days_since_receipt_issued"] >= 0, v["days_since_receipt_issued"] <= 180)
 
-        def _derive_reentry(reg_var: z3.ArithRef) -> Tuple[z3.BoolRef, z3.BoolRef]:
+        has_valid_etias_annex_ii = z3.And(
+            v["has_valid_etias"],
+            v["is_annex_ii_visa_exempt"],
+            v["within_90_180_budget"],
+        )
+        has_separate_short_stay_basis = z3.Or(
+            v["has_separate_uniform_visa"],
+            has_valid_etias_annex_ii,
+        )
+        v["has_valid_etias_annex_ii"] = has_valid_etias_annex_ii
+        v["has_separate_short_stay_basis"] = has_separate_short_stay_basis
+
+        def _derive_reentry(reg_var: z3.ArithRef) -> Tuple[z3.BoolRef, z3.BoolRef, z3.BoolRef]:
             law_dom = _regime_flag(reg_var, "lawful_domestic_stay")
             annex22 = (
                 z3.BoolVal(True)
@@ -2427,17 +2511,34 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 else _regime_flag(reg_var, "exit_extinguishes_return_right")
             )
             req_pair = _regime_flag(reg_var, "requires_expired_card_pairing")
+            has_prior_exp = _regime_flag(reg_var, "has_prior_expired_permit")
+            req_same_bcp = _regime_flag(reg_var, "requires_same_bcp")
+            max_validity = _regime_int(reg_var, "max_validity_days")
 
             lawful_dom_stay = z3.And(v["timely_renewal_filed"], law_dom)
+            post_exit_cert_intact = z3.And(
+                lawful_dom_stay,
+                z3.Not(z3.And(v["traveled_outside_issuing_ms"], exit_ext)),
+            )
             doc_valid_after_exit = z3.Implies(
                 v["traveled_outside_issuing_ms"], z3.Not(exit_ext)
             )
-            pairing_ok = z3.Implies(req_pair, v["has_expired_card_in_hand"])
-            schengen_annex22_ok = z3.And(annex22, pairing_ok, doc_valid_after_exit)
+            receipt_within_validity = v["days_since_receipt_issued"] <= max_validity
+            effective_expired_card = z3.And(v["has_expired_card_in_hand"], has_prior_exp)
+            pairing_ok = z3.Implies(req_pair, effective_expired_card)
+            same_bcp_ok = z3.Implies(req_same_bcp, v["same_italian_bcp_reentry"])
+            schengen_annex22_ok = z3.And(
+                annex22,
+                pairing_ok,
+                receipt_within_validity,
+                doc_valid_after_exit,
+            )
             direct_only_ok = z3.And(
                 v["direct_issuing_ms_border"],
                 direct_exc,
+                same_bcp_ok,
                 pairing_ok,
+                receipt_within_validity,
                 doc_valid_after_exit,
             )
             reentry_ok = z3.And(
@@ -2445,17 +2546,19 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 v["no_sis_alert"],
                 lawful_dom_stay,
                 z3.Or(
-                    v["has_separate_visa_or_etias"],
+                    has_separate_short_stay_basis,
                     schengen_annex22_ok,
                     direct_only_ok,
                 ),
             )
-            return lawful_dom_stay, reentry_ok
+            return lawful_dom_stay, post_exit_cert_intact, reentry_ok
 
-        dom_a, reentry_a = _derive_reentry(v["regime_a"])
-        dom_b, reentry_b = _derive_reentry(v["regime_b"])
+        dom_a, intact_a, reentry_a = _derive_reentry(v["regime_a"])
+        dom_b, intact_b, reentry_b = _derive_reentry(v["regime_b"])
         v["lawful_domestic_stay_a"] = dom_a
         v["lawful_domestic_stay_b"] = dom_b
+        v["post_exit_domestic_certificate_intact_a"] = intact_a
+        v["post_exit_domestic_certificate_intact_b"] = intact_b
         v["external_schengen_reentry_allowed_a"] = reentry_a
         v["external_schengen_reentry_allowed_b"] = reentry_b
 
@@ -2468,7 +2571,10 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 v["has_valid_passport"] == True,
                 v["has_expired_card_in_hand"] == True,
                 v["no_sis_alert"] == True,
-                v["has_separate_visa_or_etias"] == False,
+                v["has_separate_uniform_visa"] == False,
+                v["has_valid_etias"] == False,
+                v["same_italian_bcp_reentry"] == True,
+                v["days_since_receipt_issued"] == 20,
                 v["traveled_outside_issuing_ms"] == True,
                 dom_a == True,
                 dom_b == True,
@@ -2504,8 +2610,13 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         "has_valid_passport": z3.is_true(m[vars_map["has_valid_passport"]]),
         "has_expired_card_in_hand": z3.is_true(m[vars_map["has_expired_card_in_hand"]]),
         "no_sis_alert": z3.is_true(m[vars_map["no_sis_alert"]]),
-        "has_separate_visa_or_etias": z3.is_true(m[vars_map["has_separate_visa_or_etias"]]),
+        "has_separate_uniform_visa": z3.is_true(m[vars_map["has_separate_uniform_visa"]]),
+        "has_valid_etias": z3.is_true(m[vars_map["has_valid_etias"]]),
+        "is_annex_ii_visa_exempt": z3.is_true(m.eval(vars_map["is_annex_ii_visa_exempt"], model_completion=True)),
+        "within_90_180_budget": z3.is_true(m.eval(vars_map["within_90_180_budget"], model_completion=True)),
         "direct_issuing_ms_border": direct_border,
+        "same_italian_bcp_reentry": z3.is_true(m[vars_map["same_italian_bcp_reentry"]]),
+        "days_since_receipt_issued": m[vars_map["days_since_receipt_issued"]].as_long(),
         "traveled_outside_issuing_ms": z3.is_true(m[vars_map["traveled_outside_issuing_ms"]]),
         "external_schengen_reentry_allowed_a": z3.is_true(
             m.eval(vars_map["external_schengen_reentry_allowed_a"], model_completion=True)
@@ -2526,7 +2637,10 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 v["has_valid_passport"] == True,
                 v["has_expired_card_in_hand"] == True,
                 v["no_sis_alert"] == True,
-                v["has_separate_visa_or_etias"] == False,
+                v["has_separate_uniform_visa"] == False,
+                v["has_valid_etias"] == False,
+                v["same_italian_bcp_reentry"] == True,
+                v["days_since_receipt_issued"] == 20,
                 v["traveled_outside_issuing_ms"] == True,
                 v["direct_issuing_ms_border"] == True,
                 v["external_schengen_reentry_allowed_b"] == True,
@@ -2542,7 +2656,9 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 v["has_valid_passport"] == True,
                 v["has_expired_card_in_hand"] == True,
                 v["no_sis_alert"] == True,
-                v["has_separate_visa_or_etias"] == False,
+                v["has_separate_uniform_visa"] == False,
+                v["has_valid_etias"] == False,
+                v["days_since_receipt_issued"] == 20,
                 v["traveled_outside_issuing_ms"] == True,
                 v["direct_issuing_ms_border"] == False,
                 v["external_schengen_reentry_allowed_b"] == True,
@@ -2558,6 +2674,7 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 v["has_valid_passport"] == True,
                 v["has_expired_card_in_hand"] == True,
                 v["no_sis_alert"] == True,
+                v["days_since_receipt_issued"] == 20,
                 v["traveled_outside_issuing_ms"] == True,
                 v["external_schengen_reentry_allowed_a"] == False,
             ),
@@ -2565,14 +2682,50 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             False,
         ),
         (
-            "query_6b_pl_hu_fails_both_direct_and_hub",
+            "query_6b_de81_3_initial_no_expired_card_fails",
+            lambda s, v: s.add(
+                v["regime_b"] == 1,
+                v["timely_renewal_filed"] == True,
+                v["has_valid_passport"] == True,
+                v["has_expired_card_in_hand"] == False,
+                v["no_sis_alert"] == True,
+                v["has_separate_uniform_visa"] == False,
+                v["has_valid_etias"] == False,
+                v["days_since_receipt_issued"] == 20,
+                v["traveled_outside_issuing_ms"] == True,
+                v["external_schengen_reentry_allowed_b"] == True,
+            ),
+            "UNSAT",
+            False,
+        ),
+        (
+            "query_6b_pl_stempel_fails_reentry_without_visa_or_etias",
             lambda s, v: s.add(
                 v["regime_b"] == 5,
                 v["timely_renewal_filed"] == True,
                 v["has_valid_passport"] == True,
                 v["has_expired_card_in_hand"] == True,
                 v["no_sis_alert"] == True,
-                v["has_separate_visa_or_etias"] == False,
+                v["has_separate_uniform_visa"] == False,
+                v["has_valid_etias"] == False,
+                v["days_since_receipt_issued"] == 20,
+                v["traveled_outside_issuing_ms"] == True,
+                v["external_schengen_reentry_allowed_b"] == True,
+            ),
+            "UNSAT",
+            False,
+        ),
+        (
+            "query_6b_hu_itji_fails_reentry_without_visa_or_etias",
+            lambda s, v: s.add(
+                v["regime_b"] == 6,
+                v["timely_renewal_filed"] == True,
+                v["has_valid_passport"] == True,
+                v["has_expired_card_in_hand"] == True,
+                v["no_sis_alert"] == True,
+                v["has_separate_uniform_visa"] == False,
+                v["has_valid_etias"] == False,
+                v["days_since_receipt_issued"] == 20,
                 v["traveled_outside_issuing_ms"] == True,
                 v["external_schengen_reentry_allowed_b"] == True,
             ),
@@ -2586,12 +2739,122 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 v["has_valid_passport"] == True,
                 v["has_expired_card_in_hand"] == True,
                 v["no_sis_alert"] == True,
-                v["has_separate_visa_or_etias"] == False,
+                v["has_separate_uniform_visa"] == False,
+                v["has_valid_etias"] == False,
+                v["days_since_receipt_issued"] == 20,
                 v["traveled_outside_issuing_ms"] == True,
                 v["external_schengen_reentry_allowed_a"] != v["external_schengen_reentry_allowed_b"],
             ),
             "UNSAT",
             True,
+        ),
+        (
+            "query_6d_pl_stempel_preserves_certificate_post_exit",
+            lambda s, v: s.add(
+                v["regime_a"] == 5,
+                v["timely_renewal_filed"] == True,
+                v["traveled_outside_issuing_ms"] == True,
+                v["post_exit_domestic_certificate_intact_a"] == False,
+            ),
+            "UNSAT",
+            False,
+        ),
+        (
+            "query_6d_hu_itji_extinguishes_certificate_on_exit",
+            lambda s, v: s.add(
+                v["regime_b"] == 6,
+                v["timely_renewal_filed"] == True,
+                v["traveled_outside_issuing_ms"] == True,
+                v["post_exit_domestic_certificate_intact_b"] == True,
+            ),
+            "UNSAT",
+            False,
+        ),
+        (
+            "query_6e_it_ricevuta_different_bcp_fails",
+            lambda s, v: s.add(
+                v["regime_b"] == 3,
+                v["timely_renewal_filed"] == True,
+                v["has_valid_passport"] == True,
+                v["has_expired_card_in_hand"] == True,
+                v["no_sis_alert"] == True,
+                v["has_separate_uniform_visa"] == False,
+                v["has_valid_etias"] == False,
+                v["days_since_receipt_issued"] == 20,
+                v["traveled_outside_issuing_ms"] == True,
+                v["direct_issuing_ms_border"] == True,
+                v["same_italian_bcp_reentry"] == False,
+                v["external_schengen_reentry_allowed_b"] == True,
+            ),
+            "UNSAT",
+            False,
+        ),
+        (
+            "query_6f_es_regreso_exceeding_90_day_cap_fails",
+            lambda s, v: s.add(
+                v["regime_b"] == 4,
+                v["timely_renewal_filed"] == True,
+                v["has_valid_passport"] == True,
+                v["no_sis_alert"] == True,
+                v["has_separate_uniform_visa"] == False,
+                v["has_valid_etias"] == False,
+                v["days_since_receipt_issued"] > 90,
+                v["traveled_outside_issuing_ms"] == True,
+                v["direct_issuing_ms_border"] == True,
+                v["external_schengen_reentry_allowed_b"] == True,
+            ),
+            "UNSAT",
+            False,
+        ),
+        (
+            "query_6g_etias_alone_annex_i_cannot_reenter",
+            lambda s, v: s.add(
+                z3.Or(v["regime_b"] == 1, v["regime_b"] == 5, v["regime_b"] == 6),
+                v["timely_renewal_filed"] == True,
+                v["has_valid_passport"] == True,
+                v["no_sis_alert"] == True,
+                v["has_separate_uniform_visa"] == False,
+                v["has_valid_etias"] == True,
+                v["is_annex_ii_visa_exempt"] == False,
+                v["within_90_180_budget"] == True,
+                v["traveled_outside_issuing_ms"] == True,
+                v["external_schengen_reentry_allowed_b"] == True,
+            ),
+            "UNSAT",
+            False,
+        ),
+        (
+            "query_6h_etias_alone_annex_ii_within_budget_admits",
+            lambda s, v: s.add(
+                v["regime_b"] == 6,
+                v["timely_renewal_filed"] == True,
+                v["has_valid_passport"] == True,
+                v["no_sis_alert"] == True,
+                v["has_separate_uniform_visa"] == False,
+                v["has_valid_etias"] == True,
+                v["is_annex_ii_visa_exempt"] == True,
+                v["within_90_180_budget"] == True,
+                v["traveled_outside_issuing_ms"] == True,
+                v["external_schengen_reentry_allowed_b"] == True,
+            ),
+            "SAT",
+            False,
+        ),
+        (
+            "query_6i_uniform_visa_c_alone_annex_i_admits",
+            lambda s, v: s.add(
+                v["regime_b"] == 6,
+                v["timely_renewal_filed"] == True,
+                v["has_valid_passport"] == True,
+                v["no_sis_alert"] == True,
+                v["has_separate_uniform_visa"] == True,
+                v["has_valid_etias"] == False,
+                v["is_annex_ii_visa_exempt"] == False,
+                v["traveled_outside_issuing_ms"] == True,
+                v["external_schengen_reentry_allowed_b"] == True,
+            ),
+            "SAT",
+            False,
         ),
     ]:
         ctrl, ctrl_res = _run_control_query(
@@ -2603,55 +2866,112 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         controls.append(ctrl)
         control_res_list.append(ctrl_res)
 
-    def _build_regime_oracle_state(spec: Dict[str, Any]) -> SchengenState:
+    def _build_regime_oracle_state(
+        spec: Dict[str, Any],
+        *,
+        is_annex_ii: bool = False,
+        add_uniform_visa: bool = False,
+        add_etias: bool = False,
+        exhausted_90_180: bool = False,
+    ) -> SchengenState:
+        docs: List[DocumentRecord] = [
+            DocumentRecord(
+                doc_id="PP_6",
+                doc_type=DocType.PASSPORT,
+                issuing_state=CountryCode.THIRD_COUNTRY,
+                linked_passport_id=None,
+                territorial_scope=(CountryCode.MS_A, CountryCode.MS_B, CountryCode.MS_C),
+                valid_from=0,
+                valid_until=3650,
+                sbc_art39_notified=False,
+                legal_status=DocLegalStatus.VALID,
+                physical_possession=True,
+                bio_profile="BIO_V1",
+                timestamps=_base_ts(0),
+            ),
+            DocumentRecord(
+                doc_id=f"PROV_{spec['name']}",
+                doc_type=DocType.RENEWAL_RECEIPT,
+                issuing_state=CountryCode.MS_A,
+                linked_passport_id="PP_6",
+                territorial_scope=(
+                    (CountryCode.MS_A, CountryCode.MS_B, CountryCode.MS_C)
+                    if spec["annex22_notified"]
+                    else (CountryCode.MS_A,)
+                ),
+                valid_from=0,
+                valid_until=spec["max_validity_days"],
+                sbc_art39_notified=spec["annex22_notified"],
+                legal_status=DocLegalStatus.VALID,
+                physical_possession=True,
+                bio_profile="BIO_V1",
+                timestamps=_base_ts(0),
+                direct_issuing_ms_reentry_only=spec["direct_national_reentry_exception"],
+                exit_extinguishes_validity=spec["exit_extinguishes_return_right"],
+                requires_expired_card_pairing=spec["requires_expired_card_pairing"],
+                paired_expired_card_present=spec["has_prior_expired_permit"],
+                requires_same_bcp_reentry=spec["requires_same_bcp"],
+            ),
+        ]
+        if add_uniform_visa:
+            docs.append(
+                DocumentRecord(
+                    doc_id="VISA_C_6",
+                    doc_type=DocType.VISA_C_UNIFORM,
+                    issuing_state=CountryCode.MS_A,
+                    linked_passport_id="PP_6",
+                    territorial_scope=(CountryCode.MS_A, CountryCode.MS_B, CountryCode.MS_C),
+                    valid_from=0,
+                    valid_until=365,
+                    sbc_art39_notified=False,
+                    legal_status=DocLegalStatus.VALID,
+                    physical_possession=True,
+                    bio_profile="BIO_V1",
+                    timestamps=_base_ts(0),
+                )
+            )
+        etias_rec: Optional[ETIASRecord] = None
+        if add_etias:
+            docs.append(
+                DocumentRecord(
+                    doc_id="ETIAS_6",
+                    doc_type=DocType.ETIAS_AUTH,
+                    issuing_state=CountryCode.MS_A,
+                    linked_passport_id="PP_6",
+                    territorial_scope=(CountryCode.MS_A, CountryCode.MS_B, CountryCode.MS_C),
+                    valid_from=0,
+                    valid_until=1095,
+                    sbc_art39_notified=False,
+                    legal_status=DocLegalStatus.VALID,
+                    physical_possession=True,
+                    bio_profile="BIO_V1",
+                    timestamps=_base_ts(0),
+                )
+            )
+            etias_rec = ETIASRecord(
+                doc_id="ETIAS_6",
+                linked_passport_id="PP_6",
+                status=DocLegalStatus.VALID,
+                bio_profile="BIO_V1",
+                visible_at=0,
+            )
+
+        prior_history: Tuple[BorderEvent, ...] = ()
+        if exhausted_90_180:
+            prior_history = (
+                BorderEvent("EV_PRIOR_IN", "ENTER", CountryCode.MS_A, 0, _base_ts(0)),
+                BorderEvent("EV_PRIOR_OUT", "EXIT", CountryCode.MS_A, 89, _base_ts(89)),
+            )
+
         return SchengenState(
             identity=IdentityState(
                 person_id=f"PERSON_P6_{spec['name']}",
-                nationalities=("ANNEX_I_TCN",),
+                nationalities=("ANNEX_II_TCN",) if is_annex_ii else ("ANNEX_I_TCN",),
                 biographical_variants=("BIO_V1",),
                 active_bio_profile="BIO_V1",
                 identity_categories=(LegalCategory.TCN_RESIDENT,),
             ),
-            documents=DocumentState(
-                documents=(
-                    DocumentRecord(
-                        doc_id="PP_6",
-                        doc_type=DocType.PASSPORT,
-                        issuing_state=CountryCode.THIRD_COUNTRY,
-                        linked_passport_id=None,
-                        territorial_scope=(CountryCode.MS_A, CountryCode.MS_B, CountryCode.MS_C),
-                        valid_from=0,
-                        valid_until=3650,
-                        sbc_art39_notified=False,
-                        legal_status=DocLegalStatus.VALID,
-                        physical_possession=True,
-                        bio_profile="BIO_V1",
-                        timestamps=_base_ts(0),
-                    ),
-                    DocumentRecord(
-                        doc_id=f"PROV_{spec['name']}",
-                        doc_type=DocType.RENEWAL_RECEIPT,
-                        issuing_state=CountryCode.MS_A,
-                        linked_passport_id="PP_6",
-                        territorial_scope=(
-                            (CountryCode.MS_A, CountryCode.MS_B, CountryCode.MS_C)
-                            if spec["annex22_notified"]
-                            else (CountryCode.MS_A,)
-                        ),
-                        valid_from=0,
-                        valid_until=180,
-                        sbc_art39_notified=spec["annex22_notified"],
-                        legal_status=DocLegalStatus.VALID,
-                        physical_possession=True,
-                        bio_profile="BIO_V1",
-                        timestamps=_base_ts(0),
-                        direct_issuing_ms_reentry_only=spec["direct_national_reentry_exception"],
-                        exit_extinguishes_validity=spec["exit_extinguishes_return_right"],
-                        requires_expired_card_pairing=spec["requires_expired_card_pairing"],
-                        paired_expired_card_present=True,
-                    ),
-                )
-            ),
+            documents=DocumentState(documents=tuple(docs)),
             entitlements=EntitlementState(
                 by_country=(
                     CountryEntitlement(
@@ -2667,13 +2987,21 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             spatial=SpatialState(
                 physical_country=CountryCode.MS_A,
                 zone_type=ZoneType.INSIDE_TERRITORY,
+                crossing_history=prior_history,
             ),
             admin_proc=AdminProcState(),
-            databases=DatabaseState(),
-            clock=0,
+            databases=DatabaseState(etias_record=etias_rec),
+            clock=89 if exhausted_90_180 else 0,
         )
 
-    def _build_regime_trace(direct_entry: bool, reg_name: str) -> List[TransitionStep[SchengenAction]]:
+    def _build_regime_trace(
+        direct_entry: bool,
+        reg_name: str,
+        *,
+        exit_day: int = 10,
+        enter_day: int = 20,
+        same_italian_bcp: bool = True,
+    ) -> List[TransitionStep[SchengenAction]]:
         entry_ms = CountryCode.MS_A if direct_entry else CountryCode.MS_B
         return [
             TransitionStep(
@@ -2681,7 +3009,7 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 action=SchengenAction(ActionType.EXIT, country=CountryCode.MS_A),
                 actor="BORDER_MS_A",
                 provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
-                timestamps=_base_ts(10),
+                timestamps=_base_ts(exit_day),
                 invoked_rules=("HYP_SBC_ART8_EXIT", "HYP_NAT_PROVISIONAL_RENEWAL_ANNEX22"),
                 note=f"[{reg_name}] Renewing TCN exits issuing MS_A outside Schengen.",
             ),
@@ -2691,17 +3019,19 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                     ActionType.ENTER,
                     country=entry_ms,
                     transit_to_issuing_ms=(not direct_entry),
+                    same_italian_bcp_reentry=same_italian_bcp,
                 ),
                 actor=f"BORDER_{entry_ms.value}",
                 provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
-                timestamps=_base_ts(20),
+                timestamps=_base_ts(enter_day),
                 invoked_rules=("HYP_SBC_ART6_ENTER", "HYP_NAT_PROVISIONAL_RENEWAL_ANNEX22"),
                 note=f"[{reg_name}] Attempts re-entry at {entry_ms.value} ({'direct issuing MS' if direct_entry else 'third-MS hub transit'}).",
             ),
         ]
 
-    # Verify all 12 (6 regimes x 2 route topologies) cells between Z3 and SchengenOracle
+    # 1. Verify all 14 (7 regimes x 2 route topologies) cells between Z3 and SchengenOracle
     oracle = SchengenOracle()
+    admitted_outcomes = ("ADMITTED", "ADMITTED_TRANSIT_SBC_ART6_5_A")
     regime_matrix_verifications: List[Dict[str, Any]] = []
     matrix_sat_cnt = 0
     matrix_unsat_cnt = 0
@@ -2709,13 +3039,16 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
     for spec in regime_specs:
         for direct_opt in (True, False):
             qs, _ = build_base(
-                lambda s, v, rc=spec["code"], d_opt=direct_opt: s.add(
+                lambda s, v, rc=spec["code"], d_opt=direct_opt, has_exp=spec["has_prior_expired_permit"]: s.add(
                     v["regime_b"] == rc,
                     v["timely_renewal_filed"] == True,
                     v["has_valid_passport"] == True,
-                    v["has_expired_card_in_hand"] == True,
+                    v["has_expired_card_in_hand"] == has_exp,
                     v["no_sis_alert"] == True,
-                    v["has_separate_visa_or_etias"] == False,
+                    v["has_separate_uniform_visa"] == False,
+                    v["has_valid_etias"] == False,
+                    v["same_italian_bcp_reentry"] == True,
+                    v["days_since_receipt_issued"] == 20,
                     v["traveled_outside_issuing_ms"] == True,
                     v["direct_issuing_ms_border"] == d_opt,
                     v["external_schengen_reentry_allowed_b"] == True,
@@ -2733,11 +3066,12 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             st_init = _build_regime_oracle_state(spec)
             ok_r, st_r, _ = oracle.replay_trace(st_init, _build_regime_trace(direct_opt, spec["name"]))
             oracle_outcome = st_r[-1].spatial.last_border_outcome
-            oracle_allows = ok_r and oracle_outcome in ("ADMITTED", "ADMITTED_TRANSIT_SBC_ART6_5_A")
+            oracle_allows = ok_r and oracle_outcome in admitted_outcomes
             regime_matrix_verifications.append(
                 {
                     "regime": spec["name"],
                     "direct_issuing_ms_border": direct_opt,
+                    "has_prior_expired_permit": spec["has_prior_expired_permit"],
                     "z3_reentry_allowed": z3_allows,
                     "oracle_reentry_allowed": oracle_allows,
                     "oracle_outcome": oracle_outcome,
@@ -2745,7 +3079,188 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 }
             )
 
-    witness["regime_matrix_12_cells"] = regime_matrix_verifications
+    # 2. Verify ETIAS / Uniform-Visa alignment cells across non-reentry regimes/topologies (ATK-16)
+    etias_visa_alignment_cells: List[Dict[str, Any]] = []
+    etias_cases = [
+        ("VISA_C_UNIFORM_ANNEX_I", False, True, False, True),
+        ("ETIAS_AUTH_ANNEX_II_WITHIN_90_180", True, False, True, True),
+        ("ETIAS_AUTH_ANNEX_I_FORBIDDEN", False, False, True, True),
+        ("ETIAS_AUTH_ANNEX_II_OVER_90_180", True, False, True, False),
+        ("NEITHER_VISA_NOR_ETIAS", True, False, False, True),
+    ]
+    for reg_code, direct_opt in ((1, True), (3, False), (5, True), (6, True)):
+        spec = regime_specs[reg_code]
+        for label, is_annex_ii, has_visa, has_etias, within_90 in etias_cases:
+            qs, _ = build_base(
+                lambda s, v, rc=reg_code, d_opt=direct_opt, has_exp=spec["has_prior_expired_permit"], a2=is_annex_ii, hv=has_visa, he=has_etias, w90=within_90: s.add(
+                    v["regime_b"] == rc,
+                    v["timely_renewal_filed"] == True,
+                    v["has_valid_passport"] == True,
+                    v["has_expired_card_in_hand"] == has_exp,
+                    v["no_sis_alert"] == True,
+                    v["is_annex_ii_visa_exempt"] == a2,
+                    v["has_separate_uniform_visa"] == hv,
+                    v["has_valid_etias"] == he,
+                    v["within_90_180_budget"] == w90,
+                    v["same_italian_bcp_reentry"] == True,
+                    v["days_since_receipt_issued"] == 20,
+                    v["traveled_outside_issuing_ms"] == True,
+                    v["direct_issuing_ms_border"] == d_opt,
+                    v["external_schengen_reentry_allowed_b"] == True,
+                )
+            )
+            qres = str(qs.check()).upper()
+            if qres == "SAT":
+                matrix_sat_cnt += 1
+            elif qres == "UNSAT":
+                matrix_unsat_cnt += 1
+            else:
+                matrix_unk_cnt += 1
+            z3_allows = qres == "SAT"
+
+            st_init = _build_regime_oracle_state(
+                spec,
+                is_annex_ii=is_annex_ii,
+                add_uniform_visa=has_visa,
+                add_etias=has_etias,
+                exhausted_90_180=(not within_90),
+            )
+            exit_d = 95 if not within_90 else 10
+            enter_d = 100 if not within_90 else 20
+            ok_r, st_r, _ = oracle.replay_trace(
+                st_init,
+                _build_regime_trace(direct_opt, spec["name"], exit_day=exit_d, enter_day=enter_d),
+            )
+            oracle_outcome = st_r[-1].spatial.last_border_outcome
+            oracle_allows = ok_r and oracle_outcome in admitted_outcomes
+            etias_visa_alignment_cells.append(
+                {
+                    "regime": spec["name"],
+                    "direct_issuing_ms_border": direct_opt,
+                    "case": label,
+                    "z3_reentry_allowed": z3_allows,
+                    "oracle_reentry_allowed": oracle_allows,
+                    "oracle_outcome": oracle_outcome,
+                    "agreed": (z3_allows == oracle_allows),
+                }
+            )
+
+    # 3. Verify national-law precision differential cells (ATK-17)
+    precision_differential_cells: List[Dict[str, Any]] = []
+
+    # 3a. IT_RICEVUTA crossing a DIFFERENT Italian BCP (same_italian_bcp_reentry=False)
+    qs_it_bcp, _ = build_base(
+        lambda s, v: s.add(
+            v["regime_b"] == 3,
+            v["timely_renewal_filed"] == True,
+            v["has_valid_passport"] == True,
+            v["has_expired_card_in_hand"] == True,
+            v["no_sis_alert"] == True,
+            v["has_separate_uniform_visa"] == False,
+            v["has_valid_etias"] == False,
+            v["same_italian_bcp_reentry"] == False,
+            v["days_since_receipt_issued"] == 20,
+            v["traveled_outside_issuing_ms"] == True,
+            v["direct_issuing_ms_border"] == True,
+            v["external_schengen_reentry_allowed_b"] == True,
+        )
+    )
+    qres_it_bcp = str(qs_it_bcp.check()).upper()
+    matrix_sat_cnt += 1 if qres_it_bcp == "SAT" else 0
+    matrix_unsat_cnt += 1 if qres_it_bcp == "UNSAT" else 0
+    matrix_unk_cnt += 1 if qres_it_bcp == "UNKNOWN" else 0
+    ok_it_bcp, st_it_bcp, _ = oracle.replay_trace(
+        _build_regime_oracle_state(regime_specs[3]),
+        _build_regime_trace(True, "IT_RICEVUTA", same_italian_bcp=False),
+    )
+    it_bcp_allows = ok_it_bcp and st_it_bcp[-1].spatial.last_border_outcome in admitted_outcomes
+    precision_differential_cells.append(
+        {
+            "check": "IT_RICEVUTA_DIFFERENT_BCP",
+            "z3_reentry_allowed": (qres_it_bcp == "SAT"),
+            "oracle_reentry_allowed": it_bcp_allows,
+            "oracle_outcome": st_it_bcp[-1].spatial.last_border_outcome,
+            "agreed": ((qres_it_bcp == "SAT") == it_bcp_allows and not it_bcp_allows),
+        }
+    )
+
+    # 3b. ES_AUTORIZACION_REGRESO exceeding 90-day RD 1155/2024 Art. 5 validity cap (day 95)
+    qs_es_95, _ = build_base(
+        lambda s, v: s.add(
+            v["regime_b"] == 4,
+            v["timely_renewal_filed"] == True,
+            v["has_valid_passport"] == True,
+            v["has_expired_card_in_hand"] == True,
+            v["no_sis_alert"] == True,
+            v["has_separate_uniform_visa"] == False,
+            v["has_valid_etias"] == False,
+            v["days_since_receipt_issued"] == 95,
+            v["traveled_outside_issuing_ms"] == True,
+            v["direct_issuing_ms_border"] == True,
+            v["external_schengen_reentry_allowed_b"] == True,
+        )
+    )
+    qres_es_95 = str(qs_es_95.check()).upper()
+    matrix_sat_cnt += 1 if qres_es_95 == "SAT" else 0
+    matrix_unsat_cnt += 1 if qres_es_95 == "UNSAT" else 0
+    matrix_unk_cnt += 1 if qres_es_95 == "UNKNOWN" else 0
+    ok_es_95, st_es_95, _ = oracle.replay_trace(
+        _build_regime_oracle_state(regime_specs[4]),
+        _build_regime_trace(True, "ES_AUTORIZACION_REGRESO", exit_day=10, enter_day=95),
+    )
+    es_95_allows = ok_es_95 and st_es_95[-1].spatial.last_border_outcome in admitted_outcomes
+    precision_differential_cells.append(
+        {
+            "check": "ES_AUTORIZACION_REGRESO_DAY_95_EXPIRED",
+            "z3_reentry_allowed": (qres_es_95 == "SAT"),
+            "oracle_reentry_allowed": es_95_allows,
+            "oracle_outcome": st_es_95[-1].spatial.last_border_outcome,
+            "agreed": ((qres_es_95 == "SAT") == es_95_allows and not es_95_allows),
+        }
+    )
+
+    # 3c. PL_STEMPEL preserves post-exit domestic certificate vs HU_ITJI extinguishes on exit
+    for rc_code, rc_name, expected_intact in ((5, "PL_STEMPEL", True), (6, "HU_ITJI", False)):
+        qs_ext, _ = build_base(
+            lambda s, v, rc=rc_code, exp_i=expected_intact: s.add(
+                v["regime_b"] == rc,
+                v["timely_renewal_filed"] == True,
+                v["traveled_outside_issuing_ms"] == True,
+                v["post_exit_domestic_certificate_intact_b"] == exp_i,
+            )
+        )
+        qres_ext = str(qs_ext.check()).upper()
+        matrix_sat_cnt += 1 if qres_ext == "SAT" else 0
+        matrix_unsat_cnt += 1 if qres_ext == "UNSAT" else 0
+        matrix_unk_cnt += 1 if qres_ext == "UNKNOWN" else 0
+
+        ok_ext, st_ext, _ = oracle.replay_trace(
+            _build_regime_oracle_state(regime_specs[rc_code]),
+            [_build_regime_trace(True, rc_name)[0]],
+        )
+        post_exit_state = st_ext[-1]
+        prov_doc = next(d for d in post_exit_state.documents.documents if d.doc_type == DocType.RENEWAL_RECEIPT)
+        ent_msa = post_exit_state.entitlements.get(CountryCode.MS_A)
+        oracle_intact = (
+            ok_ext
+            and prov_doc.legal_status == DocLegalStatus.VALID
+            and ent_msa is not None
+            and StayBasis.PENDING_RENEWAL_DOMESTIC in ent_msa.stay_basis
+        )
+        precision_differential_cells.append(
+            {
+                "check": f"{rc_name}_POST_EXIT_CERTIFICATE_INTACT",
+                "z3_expected_intact": expected_intact,
+                "z3_query_sat": (qres_ext == "SAT"),
+                "oracle_certificate_intact": oracle_intact,
+                "oracle_doc_status": prov_doc.legal_status.value,
+                "agreed": (qres_ext == "SAT") and (oracle_intact == expected_intact),
+            }
+        )
+
+    witness["regime_matrix_14_cells"] = regime_matrix_verifications
+    witness["etias_visa_alignment_cells"] = etias_visa_alignment_cells
+    witness["precision_differential_cells"] = precision_differential_cells
     counts = _tally_counts(
         primary_res,
         opt_res,
@@ -2765,7 +3280,7 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
     runtime_ms = round((time.perf_counter() - t_start) * 1000.0, 3)
     return ProbeRunResult(
         probe_id="PROBE_6_MULTI_COUNTRY_RENEWAL_ASYMMETRY",
-        title="Multi-Country Provisional Renewal & Territorial Asymmetry (DE §81(4)/§81(3), FR Récépissé, IT Ricevuta, ES Regreso, PL Stempel / HU ITJI)",
+        title="Multi-Country Provisional Renewal & Territorial Asymmetry (DE §81(4)/§81(3), FR Récépissé, IT Ricevuta, ES Regreso, PL Stempel, HU ITJI)",
         engines=[AnomalyEngine.C_CROSS_BORDER.value, AnomalyEngine.E_RIGHTS_LOSS.value],
         invoked_rule_ids=["HYP_SBC_ART8_EXIT", "HYP_SBC_ART6_ENTER", "HYP_NAT_PROVISIONAL_RENEWAL_ANNEX22"],
         action_skeleton=["Exit(MS_A)", "Enter(MS_B_hub_or_MS_A_direct)"],
@@ -2774,29 +3289,38 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             "external_schengen_reentry_allowed(RegimeA) AND NOT external_schengen_reentry_allowed(RegimeB)"
         ),
         raw_variable_domains={
-            "regime_a": "{0: DE_81_4, 1: DE_81_3, 2: FR_RECEPISSE_RENEWAL, 3: IT_RICEVUTA, 4: ES_AUTORIZACION_REGRESO, 5: PL_STEMPEL_OR_HU_ITJI}",
-            "regime_b": "{0: DE_81_4, 1: DE_81_3, 2: FR_RECEPISSE_RENEWAL, 3: IT_RICEVUTA, 4: ES_AUTORIZACION_REGRESO, 5: PL_STEMPEL_OR_HU_ITJI}",
+            "regime_a": "{0: DE_81_4, 1: DE_81_3, 2: FR_RECEPISSE_RENEWAL, 3: IT_RICEVUTA, 4: ES_AUTORIZACION_REGRESO, 5: PL_STEMPEL, 6: HU_ITJI}",
+            "regime_b": "{0: DE_81_4, 1: DE_81_3, 2: FR_RECEPISSE_RENEWAL, 3: IT_RICEVUTA, 4: ES_AUTORIZACION_REGRESO, 5: PL_STEMPEL, 6: HU_ITJI}",
             "timely_renewal_filed": "Bool",
             "has_valid_passport": "Bool",
             "has_expired_card_in_hand": "Bool",
             "no_sis_alert": "Bool",
-            "has_separate_visa_or_etias": "Bool",
+            "is_annex_ii_visa_exempt": "Bool",
+            "has_separate_uniform_visa": "Bool",
+            "has_valid_etias": "Bool",
+            "within_90_180_budget": "Bool",
             "direct_issuing_ms_border": "Bool",
+            "same_italian_bcp_reentry": "Bool",
             "traveled_outside_issuing_ms": "Bool",
+            "days_since_receipt_issued": "[0, 180]",
         },
         exact_encoded_constraints=[
-            "Each regime is parameterized purely by statutory booleans: (lawful_domestic_stay, annex22_notified, direct_national_reentry_exception, exit_extinguishes_return_right, requires_expired_card_pairing)",
-            "doc_valid_after_exit == Implies(traveled_outside_issuing_ms, Not(exit_extinguishes_return_right))",
-            "pairing_ok == Implies(requires_expired_card_pairing, has_expired_card_in_hand)",
-            "schengen_annex22_ok == (annex22_notified AND pairing_ok AND doc_valid_after_exit)",
-            "direct_only_ok == (direct_issuing_ms_border AND direct_national_reentry_exception AND pairing_ok AND doc_valid_after_exit)",
-            "external_schengen_reentry_allowed == (has_valid_passport AND no_sis_alert AND lawful_domestic_stay AND (has_separate_visa_or_etias OR schengen_annex22_ok OR direct_only_ok))",
-            "PRIMARY 6A: timely_renewal_filed AND has_valid_passport AND has_expired_card_in_hand AND no_sis_alert AND Not(has_separate_visa_or_etias) AND traveled_outside_issuing_ms AND reentry_allowed_a AND Not(reentry_allowed_b)",
+            "Each regime is parameterized by statutory flags: (lawful_domestic_stay, annex22_notified, direct_national_reentry_exception, exit_extinguishes_return_right, requires_expired_card_pairing, has_prior_expired_permit, requires_same_bcp, max_validity_days)",
+            "has_valid_etias_annex_ii == (has_valid_etias AND is_annex_ii_visa_exempt AND within_90_180_budget)",
+            "has_separate_short_stay_basis == (has_separate_uniform_visa OR has_valid_etias_annex_ii)",
+            "post_exit_domestic_certificate_intact == (lawful_domestic_stay AND Not(traveled_outside_issuing_ms AND exit_extinguishes_return_right))",
+            "receipt_within_validity == (days_since_receipt_issued <= max_validity_days) (ES_AUTORIZACION_REGRESO capped at 90d per RD 1155/2024 Art. 5)",
+            "pairing_ok == Implies(requires_expired_card_pairing, (has_expired_card_in_hand AND has_prior_expired_permit))",
+            "same_bcp_ok == Implies(requires_same_bcp, same_italian_bcp_reentry) (IT Nota Min. Interno 400/C/2006)",
+            "schengen_annex22_ok == (annex22_notified AND pairing_ok AND receipt_within_validity AND doc_valid_after_exit)",
+            "direct_only_ok == (direct_issuing_ms_border AND direct_national_reentry_exception AND same_bcp_ok AND pairing_ok AND receipt_within_validity AND doc_valid_after_exit)",
+            "external_schengen_reentry_allowed == (has_valid_passport AND no_sis_alert AND lawful_domestic_stay AND (has_separate_short_stay_basis OR schengen_annex22_ok OR direct_only_ok))",
+            "PRIMARY 6A: timely_renewal_filed AND has_valid_passport AND has_expired_card_in_hand AND no_sis_alert AND Not(has_separate_uniform_visa) AND Not(has_valid_etias) AND same_italian_bcp_reentry AND days_since_receipt_issued == 20 AND traveled_outside_issuing_ms AND reentry_allowed_a AND Not(reentry_allowed_b)",
         ],
         pruning_symmetry_blocking_clauses=[
-            "6 audited national renewal regimes grounded in LEGAL/NATIONAL/ and DG HOME Annex 22 (11/08/2026)",
+            "7 audited national renewal regimes grounded in LEGAL/NATIONAL/ and DG HOME Annex 22 (11/08/2026)",
             "Track-1 restriction: ActProvenance == LAWFUL_STATUTORY_ACT only",
-            "Exhaustive 12-cell regime x route_topology scan verified 100% against SchengenOracle",
+            "Exhaustive 14-cell regime x route_topology scan + 20 ETIAS/Visa alignment cells + 4 precision cells verified 100% against SchengenOracle",
         ],
         timeout_cap_ms=timeout_ms,
         searched_combinations=counts["distinct_queries"],
@@ -2808,8 +3332,8 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         optimize_passes=counts["optimize_passes"],
         total_solver_calls=counts["total_solver_calls"],
         unexplored_space_disclosure=(
-            "Bounded to 6 audited European provisional-renewal regimes (DE §81(4), DE §81(3), FR récépissé, "
-            "IT ricevuta, ES autorización de regreso, PL Art. 108 / HU Btátv. 20. § (5) ITJI) across 2 external "
+            "Bounded to 7 audited European provisional-renewal regimes (DE §81(4), DE §81(3), FR récépissé, "
+            "IT ricevuta, ES autorización de regreso, PL Art. 108 stamp, HU Btátv. 20. § (5) ITJI) across 2 external "
             "border topologies (direct national entry vs third-MS Schengen hub transit); does not exhaustively "
             "encode all 30 Annex 22 states or bilateral local border traffic / enclave exceptions."
         ),
@@ -2818,8 +3342,8 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         control_queries=controls,
         minimized_witness=witness,
         research_questions_for_legal_team=[
-            "Under SBC Art. 2(16)(b) and Art. 39 Annex 22, when an identically situated timely-renewing TCN holds a domestically lawful provisional document (e.g., IT ricevuta under TUI Art. 5(9-bis) or ES autorización de regreso under RD 1155/2024 Art. 5), does lack of Annex 22 notification lawfully expose the traveler to hub-airport transit refusal in MS-B (and enclave containment traps in Campione d'Italia / Llívia)?",
-            "Under PL Art. 108 / HU Btátv. 20. § (5) (exit extinguishes validity / border surrender of ITJI), how does EES exit registration interact with domestic renewal continuity if the TCN inadvertently exits Schengen or transits a juxtaposed border?",
+            "Under SBC Art. 2(16)(b) and Art. 39 Annex 22, when an identically situated timely-renewing TCN holds a domestically lawful provisional document (e.g., IT ricevuta under TUI Art. 5(9-bis) / Nota 400/C/2006 same-BCP rule or ES autorización de regreso under RD 1155/2024 Art. 5 90-day cap), does lack of Annex 22 notification lawfully expose the traveler to hub-airport transit refusal in MS-B (and enclave containment traps in Campione d'Italia / Llívia)?",
+            "Under PL Art. 108 (domestic stay preserved post-exit, no re-entry right) vs HU Btátv. 20. § (5) (exit extinguishes validity / border surrender of ITJI), how does EES exit registration interact with domestic renewal continuity if the TCN inadvertently exits Schengen or transits a juxtaposed border?",
             "Would uniform EU-wide Annex 22 notification of timely-renewal receipts (without exit-surrender rules) eliminate cross-border renewal asymmetry under CISA Art. 21 and SBC Art. 6(5)(a)?",
         ],
         initial_state=init_state_a,
@@ -2829,7 +3353,9 @@ def run_probe_6(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         z3_expected_outcome={
             "regime_a_reentry_allowed": True,
             "regime_b_reentry_allowed": False,
-            "all_12_matrix_cells_agreed": True,
+            "all_14_matrix_cells_agreed": True,
+            "all_etias_visa_cells_agreed": True,
+            "all_precision_cells_agreed": True,
         },
         additional_pair_verifications=regime_matrix_verifications,
     )

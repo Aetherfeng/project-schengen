@@ -209,13 +209,23 @@ def _verify_probe_against_oracle(
         a_allowed = ok_a and (final_a.spatial.last_border_outcome in admitted_outcomes)
         b_allowed = ok_b and (final_b.spatial.last_border_outcome in admitted_outcomes)
         matrix_cells = probe.additional_pair_verifications or []
-        all_12_agreed = len(matrix_cells) == 12 and all(
+        all_14_agreed = len(matrix_cells) == 14 and all(
             cell.get("agreed", False) for cell in matrix_cells
+        )
+        etias_cells = probe.minimized_witness.get("etias_visa_alignment_cells", [])
+        all_etias_agreed = len(etias_cells) == 20 and all(
+            cell.get("agreed", False) for cell in etias_cells
+        )
+        precision_cells = probe.minimized_witness.get("precision_differential_cells", [])
+        all_precision_agreed = len(precision_cells) == 4 and all(
+            cell.get("agreed", False) for cell in precision_cells
         )
         oracle_outcome = {
             "regime_a_reentry_allowed": a_allowed,
             "regime_b_reentry_allowed": b_allowed,
-            "all_12_matrix_cells_agreed": all_12_agreed,
+            "all_14_matrix_cells_agreed": all_14_agreed,
+            "all_etias_visa_cells_agreed": all_etias_agreed,
+            "all_precision_cells_agreed": all_precision_agreed,
         }
         agreed = (
             ok_a
@@ -237,7 +247,9 @@ def _verify_probe_against_oracle(
             "oracle_actual": oracle_outcome,
             "regime_a_outcome": final_a.spatial.last_border_outcome,
             "regime_b_outcome": final_b.spatial.last_border_outcome,
-            "regime_matrix_12_cells": matrix_cells,
+            "regime_matrix_14_cells": matrix_cells,
+            "etias_visa_alignment_cells": etias_cells,
+            "precision_differential_cells": precision_cells,
         }
 
     raise ValueError(f"Unknown probe_id: {probe.probe_id}")
@@ -310,7 +322,7 @@ def _write_questions_markdown(
                 lines.append(
                     f"- **Divergence Observed in Oracle**: "
                     f"Regime A=`{rep['regime_a_outcome']}` vs "
-                    f"Regime B=`{rep['regime_b_outcome']}` (12/12 matrix cells agreed)"
+                    f"Regime B=`{rep['regime_b_outcome']}` (14/14 regime matrix + 20/20 ETIAS/Visa + 4/4 precision cells agreed)"
                 )
 
         lines.extend(["", "### Formal Research Questions for Agents 01 & 02"])

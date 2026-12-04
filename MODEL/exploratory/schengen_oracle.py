@@ -263,6 +263,7 @@ class SchengenAction:
     consultation_resolved: bool = False
     reintroduced_sbc_art25_controls: bool = False
     art27_public_policy_genuine_present_threat: bool = False
+    same_italian_bcp_reentry: bool = True
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -282,6 +283,7 @@ class SchengenAction:
             "consultation_resolved": self.consultation_resolved,
             "reintroduced_sbc_art25_controls": self.reintroduced_sbc_art25_controls,
             "art27_public_policy_genuine_present_threat": self.art27_public_policy_genuine_present_threat,
+            "same_italian_bcp_reentry": self.same_italian_bcp_reentry,
         }
 
 
@@ -320,6 +322,7 @@ class DocumentRecord:
     exit_extinguishes_validity: bool = False
     requires_expired_card_pairing: bool = False
     paired_expired_card_present: bool = True
+    requires_same_bcp_reentry: bool = False
 
 
 @dataclass(frozen=True)
@@ -615,10 +618,19 @@ def _has_sbc_art6_5a_transit_permit(
     return False
 
 
+def _is_annex_ii_visa_exempt(state: SchengenState) -> bool:
+    """Return True iff traveler holds an Annex II visa-exempt nationality (or EU citizenship)."""
+    return any(
+        "ANNEX_II" in nat.upper() or nat.upper() == "EU_CITIZEN"
+        for nat in state.identity.nationalities
+    )
+
+
 def _has_provisional_reentry_right(
     state: SchengenState,
     entry_country: CountryCode,
     at_clock: int,
+    same_bcp: bool = True,
 ) -> bool:
     """
     Derive whether a provisional renewal document (`RENEWAL_RECEIPT`) confers
@@ -626,9 +638,11 @@ def _has_provisional_reentry_right(
       - Annex 22 / SBC Art. 39 notified (`sbc_art39_notified=True`) -> Schengen-wide
         re-entry and third-MS hub transit (subject to expired-card pairing if required).
       - Direct national exception (`direct_issuing_ms_reentry_only=True`) -> re-entry
-        only directly at `d.issuing_state`'s own external border, never third-MS transit.
-      - Exit-extinguished documents (e.g. HU ITJI / PL Art. 108) have already been
-        invalidated on exit and fail `_is_doc_currently_valid`.
+        only directly at `d.issuing_state`'s own external border (and same BCP when
+        `requires_same_bcp_reentry=True`, e.g. IT Nota Min. Interno 400/C/2006),
+        never third-MS transit.
+      - Exit-extinguished documents (e.g. HU ITJI) have already been invalidated on
+        exit and fail `_is_doc_currently_valid`.
     """
     pp = _active_valid_passport(state, at_clock=at_clock)
     for d in state.documents.documents:
@@ -642,6 +656,31 @@ def _has_provisional_reentry_right(
             if (not d.territorial_scope) or (entry_country in d.territorial_scope):
                 return True
         elif d.direct_issuing_ms_reentry_only and entry_country == d.issuing_state:
+            if (not d.requires_same_bcp_reentry) or same_bcp:
+                return True
+    return False
+
+
+def _has_valid_art39_eu_family_card(
+    state: SchengenState,
+    at_clock: Optional[int] = None,
+    target_country: Optional[CountryCode] = None,
+) -> bool:
+    """
+    Return True iff traveler holds a valid, passport-bound Art. 10/20 EU family card
+    that IS notified under SBC Art. 39 (ordinary Schengen residence-permit exemption
+    under SBC Art. 6(1)(b) / Art. 2(16), WITHOUT conferring Dir 2004/38 SIS override).
+    """
+    clk = state.clock if at_clock is None else at_clock
+    pp = _active_valid_passport(state, at_clock=clk)
+    for d in state.documents.documents:
+        if (
+            d.doc_type == DocType.EU_FAMILY_CARD_10_20
+            and d.sbc_art39_notified
+            and _doc_bound_and_valid(
+                d, pp, target_country, clk, check_scope=(target_country is not None)
+            )
+        ):
             return True
     return False
 
@@ -1139,7 +1178,7 @@ class SchengenOracle(
             and (not on_national_alert)
             and _has_sbc_art6_5a_transit_permit(tmp_state, act.country, new_clock)
         )
-        has_eu_family_card = _has_valid_eu_family_card(
+        has_art39_eu_family_card = _has_valid_art39_eu_family_card(
             tmp_state, at_clock=new_clock, target_country=act.country
         )
         has_valid_uniform_visa = any(
@@ -1147,7 +1186,26 @@ class SchengenOracle(
             and _doc_bound_and_valid(d, pp, act.country, new_clock, check_scope=True)
             for d in tmp_state.documents.documents
         )
-        provisional_reentry_ok = _has_provisional_reentry_right(tmp_state, act.country, new_clock)
+        is_annex_ii_visa_exempt = _is_annex_ii_visa_exempt(tmp_state)
+        ees_f = tmp_state.databases.ees_file
+        base_intervals = (
+            _ees_stay_intervals(ees_f)
+            if (ees_f.present and not ees_f.erased)
+            else _history_stay_intervals(tmp_state.spatial.crossing_history)
+        )
+        projected_short_stay_days = compute_rolling_180_days(
+            base_intervals + ((ts.t_execution, None),),
+            ts.t_execution,
+        )
+        within_90_180_budget = projected_short_stay_days <= 90
+        etias_short_stay_ok = (
+            _etias_valid_for_active_passport(tmp_state)
+            and is_annex_ii_visa_exempt
+            and within_90_180_budget
+        )
+        provisional_reentry_ok = _has_provisional_reentry_right(
+            tmp_state, act.country, new_clock, same_bcp=act.same_italian_bcp_reentry
+        )
         pending_renewal_only = (
             ent is not None
             and StayBasis.PENDING_RENEWAL_DOMESTIC in ent.stay_basis
@@ -1162,32 +1220,37 @@ class SchengenOracle(
         )
         has_yellow_mid = _has_unverified_yellow_mid(tmp_state)
         if pending_renewal_only and not (
-            is_eu_citizen or transit_override or dir_2004_38_derived or has_eu_family_card
+            is_eu_citizen or transit_override or dir_2004_38_derived or has_art39_eu_family_card
         ):
             etias_ok = (
                 provisional_reentry_ok
                 or has_valid_uniform_visa
-                or _etias_valid_for_active_passport(tmp_state)
+                or etias_short_stay_ok
             )
-            substantive_ok = provisional_reentry_ok or has_valid_uniform_visa
+            substantive_ok = (
+                provisional_reentry_ok
+                or has_valid_uniform_visa
+                or etias_short_stay_ok
+            )
         else:
             etias_ok = (
                 is_eu_citizen
                 or transit_override
                 or dir_2004_38_derived
-                or has_eu_family_card
+                or has_art39_eu_family_card
                 or provisional_reentry_ok
                 or has_valid_uniform_visa
                 or (ent is not None and ent.etias_exempt)
-                or _etias_valid_for_active_passport(tmp_state)
+                or etias_short_stay_ok
             )
             substantive_ok = (
                 is_eu_citizen
                 or transit_override
                 or dir_2004_38_derived
-                or has_eu_family_card
+                or has_art39_eu_family_card
                 or provisional_reentry_ok
                 or has_valid_uniform_visa
+                or etias_short_stay_ok
                 or (
                     ent is not None
                     and ent.entry_right in (EntryRight.PERMITTED, EntryRight.OVERRIDDEN_EU_FREE_MOVEMENT)
@@ -1199,7 +1262,7 @@ class SchengenOracle(
             outcome = "ADMITTED_NON_REFOULEMENT_OVERRIDE"
         elif is_eu_citizen:
             outcome = "ADMITTED_EU_CITIZEN_OVERRIDE"
-        elif has_sis_hit and (dir_2004_38_derived or has_eu_family_card):
+        elif has_sis_hit and dir_2004_38_derived:
             # Dir 2004/38 Art. 27 & Commission v Spain (C-503/03): routine SIS Art. 24 alert
             # cannot automatically refuse a Dir 2004/38 beneficiary absent individualized Art. 27 threat.
             if act.art27_public_policy_genuine_present_threat:
@@ -1307,7 +1370,7 @@ class SchengenOracle(
             and (not is_eu_citizen)
             and (not transit_override)
             and (not dir_2004_38_derived)
-            and (not has_eu_family_card)
+            and (not has_art39_eu_family_card)
             and (not provisional_reentry_ok)
             and ent is not None
             and not ent.ees_exempt
@@ -1353,11 +1416,37 @@ class SchengenOracle(
             last_border_outcome="EXITED",
         )
         updated_docs: List[DocumentRecord] = []
+        extinguished_states: set[CountryCode] = set()
         for d in state.documents.documents:
             if d.exit_extinguishes_validity and d.legal_status == DocLegalStatus.VALID:
                 updated_docs.append(replace(d, legal_status=DocLegalStatus.REVOKED_EX_NUNC, timestamps=ts))
+                extinguished_states.add(d.issuing_state)
             else:
                 updated_docs.append(d)
+
+        new_ent = state.entitlements
+        for ext_ms in extinguished_states:
+            still_has_valid_renewal = any(
+                d.doc_type == DocType.RENEWAL_RECEIPT
+                and d.issuing_state == ext_ms
+                and d.legal_status == DocLegalStatus.VALID
+                for d in updated_docs
+            )
+            if not still_has_valid_renewal:
+                cur_ent = new_ent.get(ext_ms)
+                if cur_ent is not None and StayBasis.PENDING_RENEWAL_DOMESTIC in cur_ent.stay_basis:
+                    remaining_bases = tuple(
+                        b for b in cur_ent.stay_basis if b != StayBasis.PENDING_RENEWAL_DOMESTIC
+                    )
+                    if remaining_bases:
+                        new_ent = _upsert_entitlement(
+                            new_ent,
+                            replace(cur_ent, stay_basis=remaining_bases),
+                        )
+                    else:
+                        new_ent = EntitlementState(
+                            by_country=tuple(c for c in new_ent.by_country if c.country != ext_ms)
+                        )
 
         effective_cutover = ts.t_cutover if ts.t_cutover is not None else state.databases.ees_cutover_tick
         ees_op = True if effective_cutover is None else (ts.t_execution >= effective_cutover)
@@ -1388,6 +1477,7 @@ class SchengenOracle(
             state,
             clock=new_clock,
             documents=DocumentState(documents=tuple(updated_docs)),
+            entitlements=new_ent,
             spatial=new_spatial,
             databases=new_db,
         )
@@ -1979,12 +2069,9 @@ class SchengenOracle(
             and _doc_bound_and_valid(d, pp, act.country, check_clock, check_scope=True)
             for d in state.documents.documents
         )
-        has_valid_etias = _etias_valid_for_active_passport(tmp_state, at_clock=check_clock)
-        has_non_art39_eu_family_card = any(
-            d.doc_type == DocType.EU_FAMILY_CARD_10_20
-            and (not d.sbc_art39_notified)
-            and _doc_bound_and_valid(d, pp, act.country, check_clock, check_scope=True)
-            for d in state.documents.documents
+        has_valid_etias = (
+            _etias_valid_for_active_passport(tmp_state, at_clock=check_clock)
+            and _is_annex_ii_visa_exempt(tmp_state)
         )
         has_dir_2004_38_unblocked = dir_2004_38_derived and (not act.carrier_strict_art39_gate)
 
@@ -1993,7 +2080,6 @@ class SchengenOracle(
             or has_art39_doc
             or has_valid_uniform_visa
             or has_valid_etias
-            or (has_non_art39_eu_family_card and not act.carrier_strict_art39_gate)
             or has_dir_2004_38_unblocked
         ):
             outcome = "CLEARED_BOARDING"
