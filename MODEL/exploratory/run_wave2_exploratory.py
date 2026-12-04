@@ -71,6 +71,24 @@ def _verify_wave2_probe_against_oracle(
         )
         fin_b = states_b[-1]
 
+    sub_reports: Dict[str, Dict[str, Any]] = {}
+    sub_final_states: Dict[str, Any] = {}
+    all_sub_ok = True
+    all_sub_inv_ok = True
+    if probe.subprobe_traces:
+        for sub_name, (sub_init, sub_steps) in probe.subprobe_traces.items():
+            ok_s, states_s, rep_s = oracle.replay_trace(sub_init, sub_steps)
+            sub_final_states[sub_name] = states_s[-1]
+            sub_reports[sub_name] = {k: v for k, v in rep_s.items() if k != "steps"}
+            if not ok_s:
+                all_sub_ok = False
+            if not (
+                rep_s["p1_precondition_soundness"]
+                and rep_s["p3_history_immutability"]
+                and rep_s["p4_sync_non_creation"]
+            ):
+                all_sub_inv_ok = False
+
     matrix_cells = probe.oracle_matrix_verifications
     all_matrix_agreed = len(matrix_cells) > 0 and all(
         c.get("agreed", False) for c in matrix_cells
@@ -80,12 +98,14 @@ def _verify_wave2_probe_against_oracle(
         assert fin_b is not None
         oracle_outcome = {
             "cy_admitted": bool(fin_a.cy_admitted),
+            "entries_used_final": fin_a.entries_used,
             "schengen_reentry_allowed": bool(fin_a.schengen_reentry_allowed),
             "refused_visa_entries_exhausted": (
                 fin_a.last_outcome == "REFUSED_VISA_ENTRIES_EXHAUSTED"
             ),
-            "comparison_ms_b_reentry_allowed": bool(fin_b.schengen_reentry_allowed),
-            "all_24_matrix_cells_agreed": (len(matrix_cells) == 24 and all_matrix_agreed),
+            "last_outcome": fin_a.last_outcome,
+            "comparison_gr_reentry_allowed": bool(fin_b.schengen_reentry_allowed),
+            "all_96_matrix_cells_agreed": (len(matrix_cells) == 96 and all_matrix_agreed),
         }
     elif probe.probe_id == "PROBE_8_MICROSTATE_AND_FAROE_MISSING_EES_EXIT_OVERSTAY":
         assert fin_b is not None
@@ -93,7 +113,7 @@ def _verify_wave2_probe_against_oracle(
             "pre_rebuttal_ees_automated_flag": fin_a.pre_rebuttal_ees_automated_flag,
             "actual_schengen_overstay": fin_a.actual_schengen_overstay,
             "greenland_manual_control_flag": fin_b.pre_rebuttal_ees_automated_flag,
-            "all_32_matrix_cells_agreed": (len(matrix_cells) == 32 and all_matrix_agreed),
+            "all_256_matrix_cells_agreed": (len(matrix_cells) == 256 and all_matrix_agreed),
         }
     elif probe.probe_id == "PROBE_9_SCREENING_NON_ENTRY_FICTION_EURODAC_EES_SPLIT":
         oracle_outcome = {
@@ -108,14 +128,17 @@ def _verify_wave2_probe_against_oracle(
             "all_48_matrix_cells_agreed": (len(matrix_cells) == 48 and all_matrix_agreed),
         }
     elif probe.probe_id == "PROBE_10_UNIFORMITY_FRACTURES_ART6_3_SOYSAL_CISA20_2":
+        fin_10a = sub_final_states["10A_primary"]
+        fin_10b = sub_final_states["10B_primary"]
+        fin_10c = sub_final_states["10C_primary"]
         oracle_outcome = {
-            "external_entry_ms_a_lawful": fin_a.external_entry_ms_a_lawful,
-            "lawful_activity_in_ms_b": fin_a.lawful_activity_in_ms_b,
-            "substantive_visa_exemption_soysal": fin_a.substantive_visa_exemption_soysal,
-            "carrier_boarding_allowed": fin_a.carrier_boarding_allowed,
-            "bilateral_shield_valid": fin_a.bilateral_shield_valid,
-            "exit_lawful_no_overstay": fin_a.exit_lawful_no_overstay,
-            "ees_overstay_flag": fin_a.ees_overstay_flag,
+            "external_entry_ms_a_lawful": fin_10a.external_entry_ms_a_lawful,
+            "lawful_activity_in_ms_b": fin_10a.lawful_activity_in_ms_b,
+            "substantive_visa_exemption_soysal": fin_10b.substantive_visa_exemption_soysal,
+            "carrier_boarding_allowed": fin_10b.carrier_boarding_allowed,
+            "bilateral_shield_valid": fin_10c.bilateral_shield_valid,
+            "exit_lawful_no_overstay": fin_10c.exit_lawful_no_overstay,
+            "ees_overstay_flag": fin_10c.ees_overstay_flag,
             "all_40_matrix_cells_agreed": (len(matrix_cells) == 40 and all_matrix_agreed),
         }
     else:
@@ -138,18 +161,21 @@ def _verify_wave2_probe_against_oracle(
     agreed = (
         ok_a
         and ok_b
+        and all_sub_ok
         and inv_a_ok
         and inv_b_ok
+        and all_sub_inv_ok
         and oracle_outcome == probe.z3_expected_outcome
     )
 
     return {
         "agreed": agreed,
-        "replay_ok": ok_a and ok_b,
+        "replay_ok": ok_a and ok_b and all_sub_ok,
         "invariants_primary": {k: v for k, v in report_a.items() if k != "steps"},
         "invariants_comparison": (
             {k: v for k, v in report_b.items() if k != "steps"} if report_b else None
         ),
+        "invariants_subprobes": sub_reports if sub_reports else None,
         "z3_expected": probe.z3_expected_outcome,
         "oracle_actual": oracle_outcome,
         "matrix_cell_count": len(matrix_cells),
@@ -221,6 +247,15 @@ def _write_wave2_questions_markdown(
                     f"- **Step {st.step_index}** `{st.action.kind.value}` "
                     f"(`{st.action.jurisdiction}`): {st.note}"
                 )
+        if p.subprobe_traces:
+            lines.append("")
+            lines.append("**Separated Non-Multiplexed Sub-Probe Traces**:")
+            for sub_name, (_, sub_steps) in p.subprobe_traces.items():
+                lines.append(f"- `{sub_name}`:")
+                for st in sub_steps:
+                    lines.append(
+                        f"  - Step {st.step_index} `{st.action.kind.value}` (`{st.action.jurisdiction}`): {st.note}"
+                    )
 
         lines.extend(["", "### Formal Research Questions for Agents 01 & 02"])
         for q in p.research_questions_for_legal_team:

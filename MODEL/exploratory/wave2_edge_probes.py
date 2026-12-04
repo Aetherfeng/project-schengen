@@ -106,8 +106,8 @@ class Wave2OracleState:
     has_valid_passport: bool = True
     within_90_180_budget: bool = True
     ees_clock_running: bool = False
-    cy_admitted: Optional[bool] = None
-    schengen_reentry_allowed: Optional[bool] = None
+    cy_admitted: bool = False
+    schengen_reentry_allowed: bool = False
     last_outcome: str = "INIT"
     # Probe 8 fields
     regime_code: int = 0
@@ -324,14 +324,57 @@ class Wave2EdgeOracle(
 
         k = step.action.kind
         p = step.action.param_dict()
+
+        # Probe 8 domain bounds
+        if k == Wave2ActionKind.LOCAL_RESIDENCE_STAY:
+            days_sch = int(p.get("days_in_schengen", state.days_in_schengen))
+            days_loc = int(p.get("days_in_local_territory", state.days_in_local_territory))
+            if days_sch < 1:
+                return False, f"days_in_schengen ({days_sch}) must be >= 1"
+            if days_loc < 0:
+                return False, f"days_in_local_territory ({days_loc}) must be >= 0"
+
+        # Probe 9 Screening preconditions aligned with Z3
         if k == Wave2ActionKind.SCREENING_ENCOUNTER:
+            sdays = int(p.get("screening_days", 0))
+            if sdays < 0:
+                return False, f"Negative screening_days ({sdays}) invalid"
+            fulfills = bool(p.get("fulfills_sbc_art6", state.fulfills_sbc_art6))
+            fm = bool(p.get("dir_2004_38_beneficiary", state.dir_2004_38_beneficiary))
             pact_in_force = step.timestamps.t_execution >= state.t_pact_application
             cap = 7 if p.get("zone", state.zone) == 0 else 3
-            sdays = int(p.get("screening_days", 0))
-            if not pact_in_force:
-                return False, "Screening Reg 2024/1356 not yet applicable before t_pact_application"
-            if sdays < 1 or sdays > cap:
-                return False, f"Screening duration {sdays} outside statutory cap [1, {cap}]"
+            if step.provenance == ActProvenance.LAWFUL_STATUTORY_ACT:
+                if fulfills and sdays > 0:
+                    return (
+                        False,
+                        "Screening does not apply when SBC Art. 6 entry conditions are met (requires screening_days == 0)",
+                    )
+                if fm and sdays > 0:
+                    return (
+                        False,
+                        "Screening does not apply to Directive 2004/38 beneficiaries (requires screening_days == 0)",
+                    )
+                if (not fulfills) and (not fm) and (sdays > 0):
+                    if not pact_in_force:
+                        return False, "Screening Reg 2024/1356 not yet applicable before t_pact_application"
+                    if sdays > cap:
+                        return False, f"Screening duration {sdays} exceeds statutory cap [1, {cap}]"
+
+        # Probe 10 non-multiplexing & stay_days bounds
+        if (state.a_is_annex_ii or state.c_is_annex_ii) and state.b_is_turkish_national:
+            return (
+                False,
+                "Incompatible subject profiles: Annex II and Turkish Annex I cannot be multiplexed in one state",
+            )
+        if k == Wave2ActionKind.MS_B_GAINFUL_ACTIVITY:
+            a_days = int(p.get("a_stay_days", state.a_stay_days))
+            if a_days < 1 or a_days > 180:
+                return False, f"10A a_stay_days ({a_days}) outside statutory domain [1, 180]"
+        if k == Wave2ActionKind.EXIT_WITH_BILATERAL_EXT:
+            c_days = int(p.get("c_stay_days", state.c_stay_days))
+            if c_days < 1 or c_days > 180:
+                return False, f"10C c_stay_days ({c_days}) outside statutory domain [1, 180]"
+
         return True, "OK"
 
     def is_db_correction(self, action: Wave2Action) -> bool:
@@ -430,7 +473,7 @@ class Wave2EdgeOracle(
         if k == Wave2ActionKind.EXIT_SCHENGEN_TO_DEST:
             if state.last_outcome.startswith("REFUSED"):
                 return TransitionResult(ok=True, next_state=replace(state, clock=t))
-            # Crossing external Schengen border toward CY triggers EES exit and pauses 90/180 clock
+            # Crossing external Schengen border toward CY or third country triggers EES exit and pauses 90/180 clock
             return TransitionResult(
                 ok=True,
                 next_state=replace(
@@ -438,7 +481,7 @@ class Wave2EdgeOracle(
                     clock=t,
                     ees_clock_running=False,
                     crossing_history=state.crossing_history + ((t, "EXIT_SCHENGEN_EES", j),),
-                    last_outcome="EXITED_SCHENGEN_TO_CY",
+                    last_outcome=f"EXITED_SCHENGEN_TO_{j}",
                 ),
             )
 
@@ -531,7 +574,9 @@ class Wave2EdgeOracle(
             )
             pre_flag = ees_reg and (calc_days > 90)
             actual_over = (days_sch > 90) or (
-                (not state.lawful_local_permit) and (days_sch + days_loc > 90)
+                (not ees_exempt)
+                and (not state.lawful_local_permit)
+                and (days_sch + days_loc > 90)
             )
             subst_over = actual_over or (pre_flag and not state.sbc_art12_rebuttal_proof)
             hist_tag = "EES_EXIT_RECORDED" if ees_exit else "UNRECORDED_LOCAL_TRANSIT"
@@ -556,9 +601,8 @@ class Wave2EdgeOracle(
         if k == Wave2ActionKind.MANUAL_EES_EXIT_FORM:
             # DB correction / sync recording Greenland manual exit without mutating crossing_history
             processed = bool(p.get("processed", True))
-            ees_exit = state.auto_ees_exit_at_border or (
-                state.has_manual_ees_exit_workflow and processed
-            )
+            manual_recorded = state.has_manual_ees_exit_workflow and processed
+            ees_exit = state.auto_ees_exit_at_border or manual_recorded
             calc_days = (
                 0
                 if not state.ees_registered
@@ -578,6 +622,11 @@ class Wave2EdgeOracle(
                     ees_calculated_days=calc_days,
                     pre_rebuttal_ees_automated_flag=pre_flag,
                     substantive_overstay_after_rebuttal=subst_over,
+                    last_outcome=(
+                        "MANUAL_EES_EXIT_RECORDED"
+                        if manual_recorded
+                        else "MANUAL_EES_EXIT_UNAVAILABLE"
+                    ),
                 ),
             )
 
@@ -612,6 +661,18 @@ class Wave2EdgeOracle(
             legally_entered = fulfills
             ees_entry = fulfills and (not fm)
             gnandi_bar = asylum and appeal
+            if lawful_scr:
+                outcome = "SCREENING_NON_ENTRY_FICTION"
+            elif fulfills:
+                outcome = "ORDINARY_SBC_ART6_ENTRY"
+            elif fm:
+                outcome = "DIR_2004_38_EXEMPT_FROM_SCREENING"
+            elif not pact_ok:
+                outcome = "PRE_PACT_ENCOUNTER"
+            elif sdays > cap:
+                outcome = "UNLAWFUL_SCREENING_EXCESS"
+            else:
+                outcome = "OTHER_ENCOUNTER"
             return TransitionResult(
                 ok=True,
                 next_state=replace(
@@ -632,7 +693,7 @@ class Wave2EdgeOracle(
                         state.sis_art24_entry_ban_present and state.actual_departure_from_eu
                     ),
                     crossing_history=state.crossing_history + ((t, "PHYSICAL_PRESENCE_EU", j),),
-                    last_outcome="SCREENING_NON_ENTRY_FICTION" if lawful_scr else "OTHER_ENCOUNTER",
+                    last_outcome=outcome,
                 ),
             )
 
@@ -673,10 +734,17 @@ class Wave2EdgeOracle(
         if k == Wave2ActionKind.ACTUAL_EU_DEPARTURE:
             dep = bool(p.get("departed", True))
             clock_started = state.sis_art24_entry_ban_present and dep
+            phys_present = not dep
+            gnandi_bar = False if dep else (state.asylum_claim_lodged and state.asylum_appeal_pending)
             hist = (
                 state.crossing_history + ((t, "ACTUAL_EU_DEPARTURE", j),)
                 if dep
                 else state.crossing_history
+            )
+            outcome = (
+                ("DEPARTED_EU_OUHRAMI_CLOCK_STARTED" if clock_started else "DEPARTED_EU")
+                if dep
+                else state.last_outcome
             )
             return TransitionResult(
                 ok=True,
@@ -684,17 +752,21 @@ class Wave2EdgeOracle(
                     state,
                     clock=t,
                     actual_departure_from_eu=dep,
+                    physically_present_eu=phys_present,
+                    removal_barred_gnandi=gnandi_bar,
                     ouhrami_entry_ban_clock_started=clock_started,
                     crossing_history=hist,
+                    last_outcome=outcome,
                 ),
             )
 
         # --- PROBE 10 ACTIONS ---
         if k == Wave2ActionKind.MS_B_GAINFUL_ACTIVITY:
+            a_days = int(p.get("a_stay_days", state.a_stay_days))
             ext_ok = (
                 state.a_is_annex_ii
                 and state.a_has_valid_etias
-                and (state.a_stay_days <= 90)
+                and (a_days <= 90)
             )
             visa_req = state.a_gainful_activity and state.a_ms_b_art6_3_gainful_visa_required
             act_ok = ext_ok and ((not visa_req) or state.a_has_ms_b_national_visa)
@@ -703,6 +775,7 @@ class Wave2EdgeOracle(
                 next_state=replace(
                     state,
                     clock=t,
+                    a_stay_days=a_days,
                     external_entry_ms_a_lawful=ext_ok,
                     lawful_activity_in_ms_b=act_ok,
                     crossing_history=state.crossing_history + ((t, "MS_A_ENTER_AND_INTERNAL_MS_B", j),),
@@ -742,14 +815,15 @@ class Wave2EdgeOracle(
             )
 
         if k == Wave2ActionKind.EXIT_WITH_BILATERAL_EXT:
+            c_days = int(p.get("c_stay_days", state.c_stay_days))
             exit_ms_a = bool(p.get("exit_ms_is_ms_a", state.c_exit_ms_is_ms_a))
             shield = (
                 state.c_is_annex_ii
                 and state.c_bilateral_ext_ms_a
-                and (state.c_stay_days <= 180)
+                and (c_days <= 180)
             )
-            exit_lawful = (state.c_stay_days <= 90) or (shield and exit_ms_a)
-            ees_flag = (state.c_stay_days > 90) and not (
+            exit_lawful = (c_days <= 90) or (shield and exit_ms_a)
+            ees_flag = (c_days > 90) and not (
                 shield and state.c_bilateral_logged_in_ees and exit_ms_a
             )
             return TransitionResult(
@@ -757,6 +831,7 @@ class Wave2EdgeOracle(
                 next_state=replace(
                     state,
                     clock=t,
+                    c_stay_days=c_days,
                     c_exit_ms_is_ms_a=exit_ms_a,
                     bilateral_shield_valid=shield,
                     exit_lawful_no_overstay=exit_lawful,
@@ -801,6 +876,9 @@ class ProbeRunResult:
     oracle_matrix_verifications: List[Dict[str, Any]]
     branch_b_initial_state: Optional[Wave2OracleState] = None
     branch_b_steps: Optional[List[TransitionStep[Wave2Action]]] = None
+    subprobe_traces: Optional[
+        Dict[str, Tuple[Wave2OracleState, List[TransitionStep[Wave2Action]]]]
+    ] = None
     primary_sat: int = 0
     control_sat: int = 0
     optimize_passes: int = 0
@@ -892,10 +970,21 @@ def run_probe_7(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
     """
     Probe 7 (Engine C/E — Cyprus Decision 565/2014/EU Visa Exhaustion Trap):
     Models an Annex I TCN with visa_entries_allowed in {1 (SINGLE), 2 (DOUBLE), 99 (MEV)}
-    visiting Schengen MS_A, then taking 1 or 2 side trips to dest in {MS_B, CY} and
-    attempting to return to MS_A.
+    on a planned 1- or 2-entry Schengen itinerary:
+      - Entry 1: Third Country -> MS_A (entries_used = 1)
+      - Side trip 1: MS_A -> dest in {GR (full Schengen), CY (Decision 565/2014/EU)} -> MS_A
+      - If planned_schengen_entries == 2: MS_A -> UK_TR -> planned 2nd Schengen entry MS_B
     """
     t_start = time.perf_counter()
+
+    OUTCOME_CODE_TO_STR: Dict[int, str] = {
+        0: "REFUSED_AT_INITIAL_ENTRY",
+        1: "REFUSED_AT_CY_SINGLE_ENTRY_NOT_RECOGNIZED",
+        2: "REFUSED_AT_CY_VISA_EXHAUSTED",
+        3: "REFUSED_VISA_ENTRIES_EXHAUSTED",
+        4: "ADMITTED_SCHENGEN_REENTRY",
+        5: "INTRA_SCHENGEN_OK",
+    }
 
     def build_base(
         extra_fn: Optional[Callable[[z3.Solver, Dict[str, z3.ExprRef]], None]] = None,
@@ -904,26 +993,27 @@ def run_probe_7(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         s.set("timeout", timeout_ms)
         v: Dict[str, z3.ExprRef] = {
             "visa_entries_allowed": z3.Int("visa_entries_allowed"),
-            "side_trip_count": z3.Int("side_trip_count"),
+            "planned_schengen_entries": z3.Int("planned_schengen_entries"),
             "dest_is_cy": z3.Bool("dest_is_cy"),
             "has_separate_cy_visa": z3.Bool("has_separate_cy_visa"),
             "has_valid_passport": z3.Bool("has_valid_passport"),
             "within_90_180_budget": z3.Bool("within_90_180_budget"),
         }
         s.add(z3.Or(v["visa_entries_allowed"] == 1, v["visa_entries_allowed"] == 2, v["visa_entries_allowed"] == 99))
-        s.add(z3.Or(v["side_trip_count"] == 1, v["side_trip_count"] == 2))
+        s.add(z3.Or(v["planned_schengen_entries"] == 1, v["planned_schengen_entries"] == 2))
 
         base_docs_ok = z3.And(v["has_valid_passport"], v["within_90_180_budget"])
         # Step 0: Enter MS_A (entries_used becomes 1)
         init_enter_ok = z3.And(base_docs_ok, v["visa_entries_allowed"] >= 1)
         used_0 = z3.If(init_enter_ok, z3.IntVal(1), z3.IntVal(0))
 
-        # Trip 1: MS_A -> dest -> MS_A
+        # Phase 1: Side trip 1 (MS_A -> CY -> MS_A vs intra-Schengen MS_A -> GR -> MS_A)
         dec565_t1 = z3.And(v["visa_entries_allowed"] >= 2, used_0 < v["visa_entries_allowed"])
-        cy_admit_t1 = z3.If(
+        cy_admit_t1 = z3.And(
             v["dest_is_cy"],
-            z3.And(init_enter_ok, base_docs_ok, z3.Or(v["has_separate_cy_visa"], dec565_t1)),
             init_enter_ok,
+            base_docs_ok,
+            z3.Or(v["has_separate_cy_visa"], dec565_t1),
         )
         reenter_t1 = z3.If(
             v["dest_is_cy"],
@@ -932,65 +1022,77 @@ def run_probe_7(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         )
         used_1 = z3.If(z3.And(v["dest_is_cy"], reenter_t1), used_0 + 1, used_0)
 
-        # Trip 2 (only if side_trip_count == 2)
-        dec565_t2 = z3.And(v["visa_entries_allowed"] >= 2, used_1 < v["visa_entries_allowed"])
-        cy_admit_t2 = z3.If(
-            v["side_trip_count"] == 2,
-            z3.If(
-                v["dest_is_cy"],
-                z3.And(reenter_t1, base_docs_ok, z3.Or(v["has_separate_cy_visa"], dec565_t2)),
-                reenter_t1,
-            ),
-            cy_admit_t1,
-        )
+        # Phase 2: Planned 2nd Schengen entry from third country (MS_A -> UK_TR -> MS_B)
         reenter_t2 = z3.If(
-            v["side_trip_count"] == 2,
-            z3.If(
-                v["dest_is_cy"],
-                z3.And(cy_admit_t2, base_docs_ok, used_1 < v["visa_entries_allowed"]),
-                reenter_t1,
-            ),
+            v["planned_schengen_entries"] == 2,
+            z3.And(reenter_t1, base_docs_ok, used_1 < v["visa_entries_allowed"]),
             reenter_t1,
         )
         used_final = z3.If(
-            z3.And(v["side_trip_count"] == 2, v["dest_is_cy"], reenter_t2),
+            z3.And(v["planned_schengen_entries"] == 2, reenter_t2),
             used_1 + 1,
             used_1,
         )
 
-        # Outcomes
-        cy_admitted = z3.And(v["dest_is_cy"], z3.If(v["side_trip_count"] == 1, cy_admit_t1, cy_admit_t2))
+        # Outcomes aligned 1-to-1 with Wave2EdgeOracle
+        cy_admitted = cy_admit_t1
         schengen_reentry_allowed = reenter_t2
-        exhausted_at_cy_t1 = z3.And(v["dest_is_cy"], cy_admit_t1, base_docs_ok, used_0 >= v["visa_entries_allowed"])
-        exhausted_at_cy_t2 = z3.And(
-            v["side_trip_count"] == 2,
-            v["dest_is_cy"],
+        exhausted_phase1_cy = z3.And(
+            v["dest_is_cy"], cy_admit_t1, base_docs_ok, used_0 >= v["visa_entries_allowed"]
+        )
+        exhausted_phase2_planned2 = z3.And(
+            v["planned_schengen_entries"] == 2,
             reenter_t1,
-            cy_admit_t2,
             base_docs_ok,
             used_1 >= v["visa_entries_allowed"],
         )
-        refused_visa_entries_exhausted = z3.Or(exhausted_at_cy_t1, exhausted_at_cy_t2)
+        refused_visa_entries_exhausted = z3.Or(exhausted_phase1_cy, exhausted_phase2_planned2)
         triggers_ees_exit = z3.And(init_enter_ok, v["dest_is_cy"])
+
+        outcome_after_p1 = z3.If(
+            v["dest_is_cy"],
+            z3.If(
+                z3.Not(cy_admit_t1),
+                z3.If(
+                    z3.And(v["visa_entries_allowed"] == 1, z3.Not(v["has_separate_cy_visa"])),
+                    z3.IntVal(1),
+                    z3.IntVal(2),
+                ),
+                z3.If(reenter_t1, z3.IntVal(4), z3.IntVal(3)),
+            ),
+            z3.IntVal(5),
+        )
+        last_outcome_code = z3.If(
+            z3.Not(init_enter_ok),
+            z3.IntVal(0),
+            z3.If(
+                z3.And(v["planned_schengen_entries"] == 2, reenter_t1),
+                z3.If(reenter_t2, z3.IntVal(4), z3.IntVal(3)),
+                outcome_after_p1,
+            ),
+        )
 
         v["entries_used_final"] = used_final
         v["cy_admitted"] = cy_admitted
         v["schengen_reentry_allowed"] = schengen_reentry_allowed
         v["refused_visa_entries_exhausted"] = refused_visa_entries_exhausted
         v["triggers_ees_exit"] = triggers_ees_exit
+        v["last_outcome_code"] = last_outcome_code
         v["dec565_cy_admit_trip1_no_nat_visa"] = z3.And(v["dest_is_cy"], init_enter_ok, base_docs_ok, dec565_t1)
 
         if extra_fn is not None:
             extra_fn(s, v)
         else:
-            # Query 7A (Primary): Double-entry (2) C-visa takes 2nd CY trip (or Single+CY visa on trip 1)
-            # and is lawfully admitted to CY yet REFUSED Schengen re-entry (entries exhausted).
+            # Query 7A (Primary): Double-entry (2) C-visa WITHOUT separate CY visa (has_separate_cy_visa == False)
+            # on a planned 2-entry Schengen itinerary: admitted to CY under Decision 565/2014/EU Art. 2(1),
+            # burns Entry 2 returning CY -> MS_A, then REFUSED planned 2nd Schengen entry UK_TR -> MS_B.
             s.add(
                 v["has_valid_passport"] == True,
                 v["within_90_180_budget"] == True,
                 v["visa_entries_allowed"] == 2,
-                v["side_trip_count"] == 2,
+                v["planned_schengen_entries"] == 2,
                 v["dest_is_cy"] == True,
+                v["has_separate_cy_visa"] == False,
                 cy_admitted == True,
                 refused_visa_entries_exhausted == True,
                 schengen_reentry_allowed == False,
@@ -1008,32 +1110,34 @@ def run_probe_7(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
     assert m is not None, "Probe 7 primary query failed"
 
     w_entries = m[vars_map["visa_entries_allowed"]].as_long()
-    w_trips = m[vars_map["side_trip_count"]].as_long()
+    w_planned = m[vars_map["planned_schengen_entries"]].as_long()
     w_sep_cy = z3.is_true(m[vars_map["has_separate_cy_visa"]])
+    w_outcome_code = m.eval(vars_map["last_outcome_code"], model_completion=True).as_long()
     witness = {
         "visa_entries_allowed": w_entries,
-        "side_trip_count": w_trips,
+        "planned_schengen_entries": w_planned,
         "dest_is_cy": True,
         "has_separate_cy_visa": w_sep_cy,
         "has_valid_passport": True,
         "within_90_180_budget": True,
-        "entries_used_before_refusal": m.eval(vars_map["entries_used_final"], model_completion=True).as_long(),
+        "entries_used_final": m.eval(vars_map["entries_used_final"], model_completion=True).as_long(),
         "triggers_ees_exit": z3.is_true(m.eval(vars_map["triggers_ees_exit"], model_completion=True)),
         "cy_admitted": z3.is_true(m.eval(vars_map["cy_admitted"], model_completion=True)),
         "schengen_reentry_allowed": z3.is_true(m.eval(vars_map["schengen_reentry_allowed"], model_completion=True)),
         "refused_visa_entries_exhausted": z3.is_true(m.eval(vars_map["refused_visa_entries_exhausted"], model_completion=True)),
+        "last_outcome": OUTCOME_CODE_TO_STR[w_outcome_code],
     }
 
     controls: List[Dict[str, Any]] = []
     control_res: List[str] = []
     for name, fn, expected in [
         (
-            "query_7a_single_with_separate_cy_visa_exhausts_on_trip1",
+            "query_7a_single_with_separate_cy_visa_exhausts_on_cy_return",
             lambda s, v: s.add(
                 v["has_valid_passport"] == True,
                 v["within_90_180_budget"] == True,
                 v["visa_entries_allowed"] == 1,
-                v["side_trip_count"] == 1,
+                v["planned_schengen_entries"] == 1,
                 v["dest_is_cy"] == True,
                 v["has_separate_cy_visa"] == True,
                 v["cy_admitted"] == True,
@@ -1065,10 +1169,11 @@ def run_probe_7(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             "UNSAT",
         ),
         (
-            "query_7d_intra_schengen_ms_b_never_exhausts",
+            "query_7d_intra_schengen_gr_within_visa_entries_never_exhausts",
             lambda s, v: s.add(
                 v["has_valid_passport"] == True,
                 v["within_90_180_budget"] == True,
+                v["visa_entries_allowed"] >= v["planned_schengen_entries"],
                 v["dest_is_cy"] == False,
                 v["refused_visa_entries_exhausted"] == True,
             ),
@@ -1083,6 +1188,20 @@ def run_probe_7(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             ),
             "UNSAT",
         ),
+        (
+            "query_7f_double_entry_1_planned_entry_with_cy_sidetrip_succeeds",
+            lambda s, v: s.add(
+                v["has_valid_passport"] == True,
+                v["within_90_180_budget"] == True,
+                v["visa_entries_allowed"] == 2,
+                v["planned_schengen_entries"] == 1,
+                v["dest_is_cy"] == True,
+                v["has_separate_cy_visa"] == False,
+                v["cy_admitted"] == True,
+                v["schengen_reentry_allowed"] == True,
+            ),
+            "SAT",
+        ),
     ]:
         c_rep, c_r = _run_control_query(name, lambda f=fn: build_base(f)[0], expected, timeout_ms)
         controls.append(c_rep)
@@ -1090,17 +1209,19 @@ def run_probe_7(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
 
     def _make_probe7_trace(
         entries_allowed: int,
-        trips: int,
+        planned_entries: int,
         dest_is_cy: bool,
         sep_cy_visa: bool,
+        valid_passport: bool = True,
+        within_budget: bool = True,
     ) -> Tuple[Wave2OracleState, List[TransitionStep[Wave2Action]]]:
         init_st = Wave2OracleState(
             probe_domain="PROBE_7",
             clock=0,
             visa_entries_allowed=entries_allowed,
             has_separate_cy_visa=sep_cy_visa,
-            has_valid_passport=True,
-            within_90_180_budget=True,
+            has_valid_passport=valid_passport,
+            within_90_180_budget=within_budget,
         )
         steps: List[TransitionStep[Wave2Action]] = [
             TransitionStep(
@@ -1110,14 +1231,14 @@ def run_probe_7(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
                 timestamps=_base_ts(1),
                 invoked_rules=("HYP_VC_ART24_ENTRY_COUNT",),
-                note=f"Initial Schengen entry at MS_A (visa_entries={entries_allowed}).",
+                note=f"Entry 1: Schengen entry at MS_A (visa_entries={entries_allowed}).",
             )
         ]
         idx = 1
         t_tick = 2
-        for trip in range(1, trips + 1):
-            if dest_is_cy:
-                steps.append(
+        if dest_is_cy:
+            steps.extend(
+                [
                     TransitionStep(
                         step_index=idx,
                         action=Wave2Action(Wave2ActionKind.EXIT_SCHENGEN_TO_DEST, "CY"),
@@ -1125,10 +1246,8 @@ def run_probe_7(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                         provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
                         timestamps=_base_ts(t_tick),
                         invoked_rules=("HYP_EES_EXT_BORDER_EXIT",),
-                        note=f"Trip {trip}: external Schengen exit MS_A -> CY (EES clock paused).",
-                    )
-                )
-                steps.append(
+                        note="Side trip: external Schengen exit MS_A -> CY (EES clock paused).",
+                    ),
                     TransitionStep(
                         step_index=idx + 1,
                         action=Wave2Action(Wave2ActionKind.ENTER_NON_SCHENGEN_DEST, "CY"),
@@ -1136,10 +1255,8 @@ def run_probe_7(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                         provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
                         timestamps=_base_ts(t_tick + 1),
                         invoked_rules=("HYP_CY_DEC565_ART2_1",),
-                        note=f"Trip {trip}: CY entry check under Decision 565/2014/EU / national CY visa.",
-                    )
-                )
-                steps.append(
+                        note="Side trip: CY entry check under Decision 565/2014/EU Art. 2(1) / national CY visa.",
+                    ),
                     TransitionStep(
                         step_index=idx + 2,
                         action=Wave2Action(Wave2ActionKind.REENTER_SCHENGEN, "MS_A"),
@@ -1147,24 +1264,24 @@ def run_probe_7(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                         provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
                         timestamps=_base_ts(t_tick + 2),
                         invoked_rules=("HYP_VC_ART24_ENTRY_COUNT",),
-                        note=f"Trip {trip}: attempted external Schengen re-entry CY -> MS_A.",
-                    )
-                )
-                idx += 3
-                t_tick += 3
-            else:
-                steps.append(
+                        note="Side trip return: external Schengen re-entry CY -> MS_A (consumes Entry 2 if admitted).",
+                    ),
+                ]
+            )
+            idx += 3
+            t_tick += 3
+        else:
+            steps.extend(
+                [
                     TransitionStep(
                         step_index=idx,
-                        action=Wave2Action(Wave2ActionKind.INTRA_SCHENGEN_MOVE, "MS_B"),
-                        actor="AIRPORT_MS_B",
+                        action=Wave2Action(Wave2ActionKind.INTRA_SCHENGEN_MOVE, "GR"),
+                        actor="AIRPORT_GR",
                         provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
                         timestamps=_base_ts(t_tick),
                         invoked_rules=("HYP_EES_EXT_BORDER_EXIT",),
-                        note=f"Trip {trip}: intra-Schengen flight MS_A -> MS_B (no external border).",
-                    )
-                )
-                steps.append(
+                        note="Side trip: intra-Schengen flight MS_A -> GR (full Schengen, no external border).",
+                    ),
                     TransitionStep(
                         step_index=idx + 1,
                         action=Wave2Action(Wave2ActionKind.INTRA_SCHENGEN_MOVE, "MS_A"),
@@ -1172,101 +1289,159 @@ def run_probe_7(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                         provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
                         timestamps=_base_ts(t_tick + 1),
                         invoked_rules=("HYP_EES_EXT_BORDER_EXIT",),
-                        note=f"Trip {trip}: intra-Schengen return MS_B -> MS_A (entries_used unchanged).",
-                    )
-                )
-                idx += 2
-                t_tick += 2
+                        note="Side trip return: intra-Schengen return GR -> MS_A (entries_used unchanged).",
+                    ),
+                ]
+            )
+            idx += 2
+            t_tick += 2
+
+        if planned_entries == 2:
+            steps.extend(
+                [
+                    TransitionStep(
+                        step_index=idx,
+                        action=Wave2Action(Wave2ActionKind.EXIT_SCHENGEN_TO_DEST, "UK_TR"),
+                        actor="BORDER_MS_A",
+                        provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
+                        timestamps=_base_ts(t_tick),
+                        invoked_rules=("HYP_EES_EXT_BORDER_EXIT",),
+                        note="Exit Schengen MS_A -> UK/TR prior to planned 2nd Schengen entry.",
+                    ),
+                    TransitionStep(
+                        step_index=idx + 1,
+                        action=Wave2Action(Wave2ActionKind.REENTER_SCHENGEN, "MS_B"),
+                        actor="BORDER_MS_B",
+                        provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
+                        timestamps=_base_ts(t_tick + 1),
+                        invoked_rules=("HYP_VC_ART24_ENTRY_COUNT",),
+                        note="Planned 2nd Schengen entry UK/TR -> MS_B.",
+                    ),
+                ]
+            )
         return init_st, steps
 
-    # Exhaustive 24-cell parameter matrix: {1, 2, 99} x {1, 2} x {MS_B, CY} x {False, True}
+    # Exhaustive 96-cell parameter matrix:
+    # {1, 2, 99} x {1, 2} x {GR, CY} x {sep_cy: F,T} x {passport: F,T} x {budget: F,T}
     oracle = Wave2EdgeOracle()
     matrix_cells: List[Dict[str, Any]] = []
     m_sat = m_unsat = m_unk = 0
     for e_val in (1, 2, 99):
-        for tr_val in (1, 2):
+        for pl_val in (1, 2):
             for cy_flag in (False, True):
                 for sep_flag in (False, True):
-                    qs, vm = build_base(
-                        lambda s, v, ev=e_val, tv=tr_val, cf=cy_flag, sf=sep_flag: s.add(
-                            v["has_valid_passport"] == True,
-                            v["within_90_180_budget"] == True,
-                            v["visa_entries_allowed"] == ev,
-                            v["side_trip_count"] == tv,
-                            v["dest_is_cy"] == cf,
-                            v["has_separate_cy_visa"] == sf,
-                        )
-                    )
-                    qres = str(qs.check()).upper()
-                    if qres == "SAT":
-                        m_sat += 1
-                    elif qres == "UNSAT":
-                        m_unsat += 1
-                    else:
-                        m_unk += 1
-                    assert qres == "SAT", f"Probe 7 matrix cell failed unexpectedly: {(e_val, tr_val, cy_flag, sep_flag)}"
-                    zm = qs.model()
-                    z3_reenter = z3.is_true(zm.eval(vm["schengen_reentry_allowed"], model_completion=True))
-                    z3_exh = z3.is_true(zm.eval(vm["refused_visa_entries_exhausted"], model_completion=True))
+                    for pp_flag in (False, True):
+                        for b90_flag in (False, True):
+                            qs, vm = build_base(
+                                lambda s, v, ev=e_val, pv=pl_val, cf=cy_flag, sf=sep_flag, pp=pp_flag, b90=b90_flag: s.add(
+                                    v["visa_entries_allowed"] == ev,
+                                    v["planned_schengen_entries"] == pv,
+                                    v["dest_is_cy"] == cf,
+                                    v["has_separate_cy_visa"] == sf,
+                                    v["has_valid_passport"] == pp,
+                                    v["within_90_180_budget"] == b90,
+                                )
+                            )
+                            qres = str(qs.check()).upper()
+                            if qres == "SAT":
+                                m_sat += 1
+                            elif qres == "UNSAT":
+                                m_unsat += 1
+                            else:
+                                m_unk += 1
+                            assert qres == "SAT", (
+                                f"Probe 7 matrix cell failed unexpectedly: {(e_val, pl_val, cy_flag, sep_flag, pp_flag, b90_flag)}"
+                            )
+                            zm = qs.model()
+                            z3_cy = z3.is_true(zm.eval(vm["cy_admitted"], model_completion=True))
+                            z3_used = zm.eval(vm["entries_used_final"], model_completion=True).as_long()
+                            z3_reenter = z3.is_true(zm.eval(vm["schengen_reentry_allowed"], model_completion=True))
+                            z3_exh = z3.is_true(zm.eval(vm["refused_visa_entries_exhausted"], model_completion=True))
+                            z3_outcome = OUTCOME_CODE_TO_STR[
+                                zm.eval(vm["last_outcome_code"], model_completion=True).as_long()
+                            ]
 
-                    st0, tr_steps = _make_probe7_trace(e_val, tr_val, cy_flag, sep_flag)
-                    ok_r, states_r, rep_r = oracle.replay_trace(st0, tr_steps)
-                    fin = states_r[-1]
-                    or_reenter = bool(fin.schengen_reentry_allowed)
-                    or_exh = fin.last_outcome == "REFUSED_VISA_ENTRIES_EXHAUSTED"
-                    agreed = (
-                        ok_r
-                        and rep_r["p1_precondition_soundness"]
-                        and rep_r["p3_history_immutability"]
-                        and rep_r["p4_sync_non_creation"]
-                        and (z3_reenter == or_reenter)
-                        and (z3_exh == or_exh)
-                    )
-                    matrix_cells.append(
-                        {
-                            "visa_entries_allowed": e_val,
-                            "side_trip_count": tr_val,
-                            "dest": "CY" if cy_flag else "MS_B",
-                            "has_separate_cy_visa": sep_flag,
-                            "z3_reentry_allowed": z3_reenter,
-                            "oracle_reentry_allowed": or_reenter,
-                            "z3_exhausted": z3_exh,
-                            "oracle_exhausted": or_exh,
-                            "oracle_outcome": fin.last_outcome,
-                            "agreed": agreed,
-                        }
-                    )
+                            st0, tr_steps = _make_probe7_trace(
+                                e_val, pl_val, cy_flag, sep_flag, pp_flag, b90_flag
+                            )
+                            ok_r, states_r, rep_r = oracle.replay_trace(st0, tr_steps)
+                            fin = states_r[-1]
+                            or_cy = bool(fin.cy_admitted)
+                            or_used = fin.entries_used
+                            or_reenter = bool(fin.schengen_reentry_allowed)
+                            or_exh = fin.last_outcome == "REFUSED_VISA_ENTRIES_EXHAUSTED"
+                            or_outcome = fin.last_outcome
+                            agreed = (
+                                ok_r
+                                and rep_r["p1_precondition_soundness"]
+                                and rep_r["p3_history_immutability"]
+                                and rep_r["p4_sync_non_creation"]
+                                and (z3_cy == or_cy)
+                                and (z3_used == or_used)
+                                and (z3_reenter == or_reenter)
+                                and (z3_exh == or_exh)
+                                and (z3_outcome == or_outcome)
+                            )
+                            matrix_cells.append(
+                                {
+                                    "visa_entries_allowed": e_val,
+                                    "planned_schengen_entries": pl_val,
+                                    "dest": "CY" if cy_flag else "GR",
+                                    "has_separate_cy_visa": sep_flag,
+                                    "has_valid_passport": pp_flag,
+                                    "within_90_180_budget": b90_flag,
+                                    "z3_cy_admitted": z3_cy,
+                                    "oracle_cy_admitted": or_cy,
+                                    "z3_entries_used_final": z3_used,
+                                    "oracle_entries_used_final": or_used,
+                                    "z3_reentry_allowed": z3_reenter,
+                                    "oracle_reentry_allowed": or_reenter,
+                                    "z3_exhausted": z3_exh,
+                                    "oracle_exhausted": or_exh,
+                                    "z3_last_outcome": z3_outcome,
+                                    "oracle_last_outcome": or_outcome,
+                                    "agreed": agreed,
+                                }
+                            )
 
-    init_a, steps_a = _make_probe7_trace(w_entries, w_trips, True, w_sep_cy)
-    init_b, steps_b = _make_probe7_trace(w_entries, w_trips, False, w_sep_cy)
+    init_a, steps_a = _make_probe7_trace(w_entries, w_planned, True, w_sep_cy)
+    init_b, steps_b = _make_probe7_trace(w_entries, w_planned, False, w_sep_cy)
     counts = _tally_counts(primary_res, opt_res, control_res, m_sat, m_unsat, m_unk)
     runtime_ms = round((time.perf_counter() - t_start) * 1000.0, 3)
 
     return ProbeRunResult(
         probe_id="PROBE_7_CYPRUS_DEC565_VISA_EXHAUSTION",
-        title="Cyprus Decision 565/2014/EU External-Border EES Exit & Visa Entry-Count Exhaustion Trap",
+        title="Cyprus Decision 565/2014/EU External-Border EES Exit & Double-Entry Visa Exhaustion Trap",
         engines=[AnomalyEngine.C_CROSS_BORDER.value, AnomalyEngine.E_RIGHTS_LOSS.value],
         invoked_rule_ids=["HYP_CY_DEC565_ART2_1", "HYP_VC_ART24_ENTRY_COUNT", "HYP_EES_EXT_BORDER_EXIT"],
-        action_skeleton=["EnterSchengen(MS_A)", "ExitSchengenToDest(CY)", "EnterNonSchengenDest(CY)", "ReenterSchengen(MS_A)"],
-        violated_property="cy_admitted AND refused_visa_entries_exhausted AND NOT schengen_reentry_allowed (vs intra-Schengen MS_A <-> MS_B succeeding)",
+        action_skeleton=[
+            "EnterSchengen(MS_A)",
+            "ExitSchengenToDest(CY)",
+            "EnterNonSchengenDest(CY)",
+            "ReenterSchengen(MS_A)",
+            "ExitSchengenToDest(UK_TR)",
+            "ReenterSchengen(MS_B)",
+        ],
+        violated_property="cy_admitted AND refused_visa_entries_exhausted AND NOT schengen_reentry_allowed on Double-Entry C-visa without separate CY visa (vs intra-Schengen MS_A <-> GR succeeding)",
         raw_variable_domains={
             "visa_entries_allowed": "{1 (SINGLE), 2 (DOUBLE), 99 (MEV)}",
-            "side_trip_count": "{1, 2}",
-            "dest_is_cy": "Bool (False=MS_B, True=CY)",
+            "planned_schengen_entries": "{1, 2}",
+            "dest_is_cy": "Bool (False=GR, True=CY)",
             "has_separate_cy_visa": "Bool",
             "has_valid_passport": "Bool",
             "within_90_180_budget": "Bool",
         },
         exact_encoded_constraints=[
             "Enter MS_A requires has_valid_passport AND within_90_180_budget AND visa_entries_allowed >= 1 -> entries_used = 1",
-            "MS_A -> MS_B -> MS_A crosses no external Schengen border (triggers_ees_exit = False, entries_used unchanged)",
+            "MS_A -> GR -> MS_A crosses no external Schengen border (triggers_ees_exit = False, entries_used unchanged)",
             "MS_A -> CY crosses external Schengen border (triggers_ees_exit = True, pauses 90/180 clock)",
             "CY admission requires base_docs_ok AND (has_separate_cy_visa OR (visa_entries_allowed >= 2 AND entries_used < visa_entries_allowed)) [Decision 565/2014/EU Art. 2(1)]",
-            "CY -> MS_A Schengen re-entry requires base_docs_ok AND entries_used < visa_entries_allowed (else REFUSED_VISA_ENTRIES_EXHAUSTED)",
+            "CY -> MS_A return consumes 1 Schengen entry if entries_used < visa_entries_allowed (burning Entry 2 on double-entry C-visa)",
+            "Planned 2nd Schengen entry UK/TR -> MS_B requires base_docs_ok AND entries_used < visa_entries_allowed (else REFUSED_VISA_ENTRIES_EXHAUSTED)",
         ],
         pruning_symmetry_blocking_clauses=[
             "Grounded in LEGAL/NATIONAL/CY/evidence_card.md, Decision 565/2014/EU Arts. 2-3, Visa Code Art. 24",
-            "Exhaustive 24-cell matrix {1,2,99} x {1,2} x {MS_B,CY} x {False,True} verified 100% Z3 vs Wave2EdgeOracle",
+            "Exhaustive 96-cell matrix {1,2,99} x {1,2} x {GR,CY} x {sep_cy: F,T} x {passport: F,T} x {budget: F,T} verified 100% Z3 vs Wave2EdgeOracle across cy_admitted, entries_used_final, schengen_reentry_allowed, refused_visa_entries_exhausted, and last_outcome",
         ],
         timeout_cap_ms=timeout_ms,
         searched_combinations=counts["distinct_queries"],
@@ -1277,14 +1452,14 @@ def run_probe_7(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         control_sat=counts["control_sat"],
         optimize_passes=counts["optimize_passes"],
         total_solver_calls=counts["total_solver_calls"],
-        unexplored_space_disclosure="Bounded to Annex I C-visa entry counts {1,2,99}, 1-2 side trips, and EU non-Schengen CY vs full-Schengen MS_B; omits Bulgaria/Romania pre-2025 historical transitions and IE opt-out.",
+        unexplored_space_disclosure="Bounded to Annex I C-visa entry counts {1,2,99}, 1-2 planned Schengen entries with 1 EU side trip, and EU non-Schengen CY vs full-Schengen GR; omits Bulgaria/Romania pre-2025 historical transitions and IE opt-out.",
         solver_runtime_ms=runtime_ms,
         primary_query_result=primary_res,
         control_queries=controls,
         minimized_witness=witness,
         research_questions_for_legal_team=[
-            "When an Annex I TCN takes a 2nd side-trip to EU Member State CY on a double-entry C-visa (or 1st side-trip on a single-entry visa paired with a national CY visa), does EES external-border exit at MS_A -> CY lawfully exhaust Schengen re-entry under Visa Code Art. 24 despite intra-EU travel?",
-            "Under Decision 565/2014/EU Art. 2(1), because Cyprus lacks EES/VIS integration, can a CY border guard detect that a double-entry Schengen C-visa already consumed both entries upon prior CY -> MS_A return, creating an asymmetric admission-vs-return stranding trap?",
+            "When an Annex I TCN holding a double-entry Schengen C-visa (without a separate national CY visa) enters MS_A (Entry 1), takes a side trip MS_A -> CY (lawfully admitted under Decision 565/2014/EU Art. 2(1)), and returns CY -> MS_A, does that intra-EU leg consume Entry 2 under Visa Code Art. 24 so their planned 2nd Schengen entry from UK/TR -> MS_B is refused as entries-exhausted (unlike an identical MS_A -> GR -> MS_A trip)?",
+            "For single-entry Schengen C-visa holders, Decision 565/2014/EU Art. 2(1) does not cover CY admission (requiring a separate national CY visa), and even with a separate CY visa the CY -> MS_A return exhausts the single-entry Schengen visa; what operational guidance prevents travelers from conflating CY's unilateral recognition with full Schengen circulation?",
         ],
         initial_state=init_a,
         witness_steps=steps_a,
@@ -1292,10 +1467,12 @@ def run_probe_7(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         branch_b_steps=steps_b,
         z3_expected_outcome={
             "cy_admitted": True,
+            "entries_used_final": 2,
             "schengen_reentry_allowed": False,
             "refused_visa_entries_exhausted": True,
-            "comparison_ms_b_reentry_allowed": True,
-            "all_24_matrix_cells_agreed": True,
+            "last_outcome": "REFUSED_VISA_ENTRIES_EXHAUSTED",
+            "comparison_gr_reentry_allowed": True,
+            "all_96_matrix_cells_agreed": True,
         },
         oracle_matrix_verifications=matrix_cells,
     )
@@ -1352,7 +1529,11 @@ def run_probe_8(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         pre_flag = z3.And(ees_registered, ees_calculated_days > 90)
         actual_over = z3.Or(
             v["days_in_schengen"] > 90,
-            z3.And(z3.Not(v["lawful_local_permit"]), v["days_in_schengen"] + v["days_in_local_territory"] > 90),
+            z3.And(
+                z3.Not(ees_exempt_person),
+                z3.Not(v["lawful_local_permit"]),
+                v["days_in_schengen"] + v["days_in_local_territory"] > 90,
+            ),
         )
         subst_over = z3.Or(actual_over, z3.And(pre_flag, z3.Not(v["sbc_art12_rebuttal_proof"])))
 
@@ -1423,6 +1604,18 @@ def run_probe_8(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             "UNSAT",
         ),
         (
+            "query_8b_sammarinese_national_without_foreign_permit_not_overstayer",
+            lambda s, v: s.add(
+                v["regime"] == 1,
+                v["is_microstate_national"] == True,
+                v["lawful_local_permit"] == False,
+                v["days_in_schengen"] == 15,
+                v["days_in_local_territory"] == 100,
+                v["actual_schengen_overstay"] == True,
+            ),
+            "UNSAT",
+        ),
+        (
             "query_8c_standard_third_country_records_ees_exit",
             lambda s, v: s.add(
                 v["regime"] == 0,
@@ -1485,6 +1678,7 @@ def run_probe_8(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             "query_8e_no_lawful_local_permit_causes_actual_overstay",
             lambda s, v: s.add(
                 v["regime"] == 1,
+                v["is_microstate_national"] == False,
                 v["lawful_local_permit"] == False,
                 v["days_in_schengen"] == 15,
                 v["days_in_local_territory"] == 100,
@@ -1563,63 +1757,87 @@ def run_probe_8(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         ]
         return init_st, steps
 
-    # Exhaustive 32-cell parameter matrix: regime(4) x microstate_nat(2) x manual_form(2) x rebuttal(2)
+    # Exhaustive 256-cell parameter matrix:
+    # regime(4) x microstate_nat(2) x lawful_local_permit(2) x manual_form(2) x rebuttal(2) x day_pair(4)
     oracle = Wave2EdgeOracle()
     matrix_cells: List[Dict[str, Any]] = []
     m_sat = m_unsat = m_unk = 0
     for r_code in (0, 1, 2, 3):
         for nat_f in (False, True):
-            for man_f in (False, True):
-                for reb_f in (False, True):
-                    qs, vm = build_base(
-                        lambda s, v, rc=r_code, nf=nat_f, mf=man_f, rf=reb_f: s.add(
-                            v["regime"] == rc,
-                            v["is_microstate_national"] == nf,
-                            v["lawful_local_permit"] == True,
-                            v["manual_exit_form_processed"] == mf,
-                            v["sbc_art12_rebuttal_proof"] == rf,
-                            v["days_in_schengen"] == 15,
-                            v["days_in_local_territory"] == 100,
-                        )
-                    )
-                    qres = str(qs.check()).upper()
-                    if qres == "SAT":
-                        m_sat += 1
-                    elif qres == "UNSAT":
-                        m_unsat += 1
-                    else:
-                        m_unk += 1
-                    assert qres == "SAT"
-                    zm = qs.model()
-                    z_pre = z3.is_true(zm.eval(vm["pre_rebuttal_ees_automated_flag"], model_completion=True))
-                    z_act = z3.is_true(zm.eval(vm["actual_schengen_overstay"], model_completion=True))
-                    z_sub = z3.is_true(zm.eval(vm["substantive_overstay_after_rebuttal"], model_completion=True))
+            for perm_f in (False, True):
+                for man_f in (False, True):
+                    for reb_f in (False, True):
+                        for sch_d, loc_d in ((15, 100), (90, 0), (90, 1), (91, 0)):
+                            qs, vm = build_base(
+                                lambda s, v, rc=r_code, nf=nat_f, pf=perm_f, mf=man_f, rf=reb_f, sd=sch_d, ld=loc_d: s.add(
+                                    v["regime"] == rc,
+                                    v["is_microstate_national"] == nf,
+                                    v["lawful_local_permit"] == pf,
+                                    v["manual_exit_form_processed"] == mf,
+                                    v["sbc_art12_rebuttal_proof"] == rf,
+                                    v["days_in_schengen"] == sd,
+                                    v["days_in_local_territory"] == ld,
+                                )
+                            )
+                            qres = str(qs.check()).upper()
+                            if qres == "SAT":
+                                m_sat += 1
+                            elif qres == "UNSAT":
+                                m_unsat += 1
+                            else:
+                                m_unk += 1
+                            assert qres == "SAT"
+                            zm = qs.model()
+                            z_reg = z3.is_true(zm.eval(vm["ees_registered"], model_completion=True))
+                            z_calc = zm.eval(vm["ees_calculated_days"], model_completion=True).as_long()
+                            z_pre = z3.is_true(zm.eval(vm["pre_rebuttal_ees_automated_flag"], model_completion=True))
+                            z_act = z3.is_true(zm.eval(vm["actual_schengen_overstay"], model_completion=True))
+                            z_sub = z3.is_true(zm.eval(vm["substantive_overstay_after_rebuttal"], model_completion=True))
 
-                    st0, st_steps = _make_probe8_trace(r_code, nat_f, man_f, reb_f)
-                    ok_r, states_r, rep_r = oracle.replay_trace(st0, st_steps)
-                    fin = states_r[-1]
-                    agreed = (
-                        ok_r
-                        and rep_r["p1_precondition_soundness"]
-                        and rep_r["p3_history_immutability"]
-                        and rep_r["p4_sync_non_creation"]
-                        and (z_pre == fin.pre_rebuttal_ees_automated_flag)
-                        and (z_act == fin.actual_schengen_overstay)
-                        and (z_sub == fin.substantive_overstay_after_rebuttal)
-                    )
-                    matrix_cells.append(
-                        {
-                            "regime": PROBE8_REGIMES[r_code]["name"],
-                            "is_microstate_national": nat_f,
-                            "manual_exit_form_processed": man_f,
-                            "sbc_art12_rebuttal_proof": reb_f,
-                            "z3_pre_flag": z_pre,
-                            "oracle_pre_flag": fin.pre_rebuttal_ees_automated_flag,
-                            "z3_substantive_overstay": z_sub,
-                            "oracle_substantive_overstay": fin.substantive_overstay_after_rebuttal,
-                            "agreed": agreed,
-                        }
-                    )
+                            st0, st_steps = _make_probe8_trace(
+                                r_code, nat_f, man_f, reb_f, sch_days=sch_d, loc_days=loc_d, lawful_permit=perm_f
+                            )
+                            ok_r, states_r, rep_r = oracle.replay_trace(st0, st_steps)
+                            fin = states_r[-1]
+                            manual_step_outcome = states_r[2].last_outcome
+                            expected_manual_outcome = (
+                                "MANUAL_EES_EXIT_RECORDED"
+                                if (PROBE8_REGIMES[r_code]["has_manual_ees_exit_workflow"] and man_f)
+                                else "MANUAL_EES_EXIT_UNAVAILABLE"
+                            )
+                            agreed = (
+                                ok_r
+                                and rep_r["p1_precondition_soundness"]
+                                and rep_r["p3_history_immutability"]
+                                and rep_r["p4_sync_non_creation"]
+                                and (z_reg == fin.ees_registered)
+                                and (z_calc == fin.ees_calculated_days)
+                                and (z_pre == fin.pre_rebuttal_ees_automated_flag)
+                                and (z_act == fin.actual_schengen_overstay)
+                                and (z_sub == fin.substantive_overstay_after_rebuttal)
+                                and (manual_step_outcome == expected_manual_outcome)
+                            )
+                            matrix_cells.append(
+                                {
+                                    "regime": PROBE8_REGIMES[r_code]["name"],
+                                    "is_microstate_national": nat_f,
+                                    "lawful_local_permit": perm_f,
+                                    "manual_exit_form_processed": man_f,
+                                    "sbc_art12_rebuttal_proof": reb_f,
+                                    "days_in_schengen": sch_d,
+                                    "days_in_local_territory": loc_d,
+                                    "z3_ees_calculated_days": z_calc,
+                                    "oracle_ees_calculated_days": fin.ees_calculated_days,
+                                    "z3_pre_flag": z_pre,
+                                    "oracle_pre_flag": fin.pre_rebuttal_ees_automated_flag,
+                                    "z3_actual_overstay": z_act,
+                                    "oracle_actual_overstay": fin.actual_schengen_overstay,
+                                    "z3_substantive_overstay": z_sub,
+                                    "oracle_substantive_overstay": fin.substantive_overstay_after_rebuttal,
+                                    "manual_step_outcome": manual_step_outcome,
+                                    "agreed": agreed,
+                                }
+                            )
 
     init_a, steps_a = _make_probe8_trace(
         w_reg,
@@ -1659,12 +1877,12 @@ def run_probe_8(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             "ees_exit_recorded == (auto_ees_exit_at_border OR (has_manual_ees_exit_workflow AND manual_exit_form_processed))",
             "ees_calculated_days == (0 if ees_exempt_person else days_in_schengen + (0 if ees_exit_recorded else days_in_local_territory))",
             "pre_rebuttal_ees_automated_flag == (Not(ees_exempt_person) AND ees_calculated_days > 90)",
-            "actual_schengen_overstay == (days_in_schengen > 90 OR (Not(lawful_local_permit) AND days_in_schengen + days_in_local_territory > 90))",
+            "actual_schengen_overstay == (days_in_schengen > 90 OR (Not(ees_exempt_person) AND Not(lawful_local_permit) AND days_in_schengen + days_in_local_territory > 90))",
             "substantive_overstay_after_rebuttal == (actual_schengen_overstay OR (pre_rebuttal_ees_automated_flag AND Not(sbc_art12_rebuttal_proof)))",
         ],
         pruning_symmetry_blocking_clauses=[
             "Grounded in LEGAL/NATIONAL/SM/evidence_card.md and LEGAL/NATIONAL/DK-FO/evidence_card.md",
-            "Exhaustive 32-cell matrix regime(4) x microstate_nat(2) x manual_form(2) x rebuttal(2) verified 100% Z3 vs Wave2EdgeOracle",
+            "Exhaustive 256-cell matrix regime(4) x microstate_nat(2) x lawful_permit(2) x manual_form(2) x rebuttal(2) x day_pair(4) verified 100% Z3 vs Wave2EdgeOracle",
         ],
         timeout_cap_ms=timeout_ms,
         searched_combinations=counts["distinct_queries"],
@@ -1692,7 +1910,7 @@ def run_probe_8(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             "pre_rebuttal_ees_automated_flag": True,
             "actual_schengen_overstay": False,
             "greenland_manual_control_flag": False,
-            "all_32_matrix_cells_agreed": True,
+            "all_256_matrix_cells_agreed": True,
         },
         oracle_matrix_verifications=matrix_cells,
     )
@@ -1743,7 +1961,7 @@ def run_probe_9(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             z3.Not(v["dir_2004_38_beneficiary"]),
             within_cap,
         )
-        physically_present_eu = z3.BoolVal(True)
+        physically_present_eu = z3.Not(v["actual_departure_from_eu"])
         legally_entered_schengen = v["fulfills_sbc_art6"]
         ees_entry_record_present = z3.And(v["fulfills_sbc_art6"], z3.Not(v["dir_2004_38_beneficiary"]))
         eurodac_biometric_enrolled = z3.And(
@@ -1751,7 +1969,11 @@ def run_probe_9(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             v["age_years"] >= 6,
         )
         cir_mid_indexed = eurodac_biometric_enrolled
-        removal_barred_gnandi = z3.And(v["asylum_claim_lodged"], v["asylum_appeal_pending"])
+        removal_barred_gnandi = z3.And(
+            v["asylum_claim_lodged"],
+            v["asylum_appeal_pending"],
+            z3.Not(v["actual_departure_from_eu"]),
+        )
         ouhrami_clock_started = z3.And(v["sis_art24_entry_ban_present"], v["actual_departure_from_eu"])
         art23a_allowed = z3.And(
             v["zone"] == 1,
@@ -1897,6 +2119,36 @@ def run_probe_9(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             ),
             "SAT",
         ),
+        (
+            "query_9d_departure_clears_physical_presence_and_gnandi_bar",
+            lambda s, v: s.add(
+                v["actual_departure_from_eu"] == True,
+                z3.Or(v["physically_present_eu"] == True, v["removal_barred_gnandi"] == True),
+            ),
+            "UNSAT",
+        ),
+        (
+            "query_9e_fulfills_sbc_art6_ordinary_entry_skips_screening",
+            lambda s, v: s.add(
+                v["fulfills_sbc_art6"] == True,
+                v["screening_days"] == 0,
+                v["dir_2004_38_beneficiary"] == False,
+                v["lawful_screening_held"] == False,
+                v["legally_entered_schengen"] == True,
+                v["ees_entry_record_present"] == True,
+            ),
+            "SAT",
+        ),
+        (
+            "query_9e_pre_pact_baseline_skips_screening",
+            lambda s, v: s.add(
+                v["t_encounter"] < T_PACT_APP,
+                v["screening_days"] == 0,
+                v["fulfills_sbc_art6"] == False,
+                v["lawful_screening_held"] == False,
+            ),
+            "SAT",
+        ),
     ]:
         c_rep, c_r = _run_control_query(name, lambda f=fn: build_base(f)[0], expected, timeout_ms)
         controls.append(c_rep)
@@ -1910,6 +2162,8 @@ def run_probe_9(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         sdays: int,
         t_enc: int = T_PACT_APP,
         age: int = 18,
+        fulfills: bool = False,
+        step0_provenance: Optional[ActProvenance] = None,
     ) -> Tuple[Wave2OracleState, List[TransitionStep[Wave2Action]]]:
         init_st = Wave2OracleState(
             probe_domain="PROBE_9",
@@ -1920,6 +2174,16 @@ def run_probe_9(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             bilateral_coop_active=True,
         )
         zone_name = "EXT_BORDER" if zone == 0 else "INTERNAL_BORDER_ZONE"
+        cap = 7 if zone == 0 else 3
+        lawful_step0 = (
+            (sdays == 0)
+            or (t_enc >= T_PACT_APP and (not fulfills) and (not fm) and (1 <= sdays <= cap))
+        )
+        prov0 = (
+            step0_provenance
+            if step0_provenance is not None
+            else (ActProvenance.LAWFUL_STATUTORY_ACT if lawful_step0 else ActProvenance.UNLAWFUL_ADMIN_ACT)
+        )
         steps: List[TransitionStep[Wave2Action]] = [
             TransitionStep(
                 step_index=0,
@@ -1929,17 +2193,17 @@ def run_probe_9(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                     (
                         ("zone", zone),
                         ("screening_days", sdays),
-                        ("fulfills_sbc_art6", False),
+                        ("fulfills_sbc_art6", fulfills),
                         ("asylum_claim_lodged", asylum),
                         ("asylum_appeal_pending", asylum),
                         ("dir_2004_38_beneficiary", fm),
                     ),
                 ),
                 actor=f"SCREENING_{zone_name}",
-                provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
+                provenance=prov0,
                 timestamps=_base_ts(t_enc),
                 invoked_rules=("HYP_SCR_2024_1356_ART6",),
-                note=f"2024 Pact screening encounter at {zone_name} ({sdays}d).",
+                note=f"2024 Pact screening/border encounter at {zone_name} ({sdays}d, fulfills={fulfills}, fm={fm}).",
             ),
             TransitionStep(
                 step_index=1,
@@ -1978,12 +2242,13 @@ def run_probe_9(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
                 timestamps=_base_ts(t_enc + 3),
                 invoked_rules=("HYP_GNANDI_OUHRAMI_RET",),
-                note=f"Actual EU departure status={departed} (Ouhrami clock evaluation).",
+                note=f"Actual EU departure status={departed} (Gnandi/Ouhrami/physical presence evaluation).",
             ),
         ]
         return init_st, steps
 
     # Exhaustive 48-cell parameter matrix: zone(2) x asylum(2) x fm(2) x departed(2) x sdays(3,5,8)
+    # ALL 48/48 cells execute Steps 0-3 cleanly and match Z3 100% on every output field.
     oracle = Wave2EdgeOracle()
     matrix_cells: List[Dict[str, Any]] = []
     m_sat = m_unsat = m_unk = 0
@@ -2017,60 +2282,74 @@ def run_probe_9(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                         assert qres == "SAT"
                         zm = qs.model()
                         z_law_scr = z3.is_true(zm.eval(vm["lawful_screening_held"], model_completion=True))
+                        z_phys = z3.is_true(zm.eval(vm["physically_present_eu"], model_completion=True))
+                        z_leg_ent = z3.is_true(zm.eval(vm["legally_entered_schengen"], model_completion=True))
+                        z_ees_ent = z3.is_true(zm.eval(vm["ees_entry_record_present"], model_completion=True))
+                        z_euro = z3.is_true(zm.eval(vm["eurodac_biometric_enrolled"], model_completion=True))
+                        z_cir = z3.is_true(zm.eval(vm["cir_mid_indexed"], model_completion=True))
                         z_gnandi = z3.is_true(zm.eval(vm["removal_barred_gnandi"], model_completion=True))
                         z_ouhrami = z3.is_true(zm.eval(vm["ouhrami_entry_ban_clock_started"], model_completion=True))
                         z_art23a = z3.is_true(zm.eval(vm["art23a_rapid_transfer_allowed"], model_completion=True))
 
                         st0, st_steps = _make_probe9_trace(z_val, asy_f, fm_f, dep_f, sd_val)
                         ok_r, states_r, rep_r = oracle.replay_trace(st0, st_steps)
-                        cap_ok = sd_val <= (7 if z_val == 0 else 3)
-                        if not cap_ok:
-                            # Precondition rejects over-cap screening under LAWFUL_STATUTORY_ACT
-                            agreed = (
-                                (not ok_r)
-                                and rep_r["p1_precondition_soundness"]
-                                and (not z_law_scr)
-                            )
-                            matrix_cells.append(
-                                {
-                                    "zone": z_val,
-                                    "asylum": asy_f,
-                                    "dir_2004_38": fm_f,
-                                    "departed": dep_f,
-                                    "screening_days": sd_val,
-                                    "z3_lawful_screening": z_law_scr,
-                                    "oracle_step0_rejected_over_cap": (not ok_r),
-                                    "agreed": agreed,
-                                }
-                            )
-                        else:
-                            fin = states_r[-1]
-                            agreed = (
-                                ok_r
-                                and rep_r["p1_precondition_soundness"]
-                                and rep_r["p3_history_immutability"]
-                                and rep_r["p4_sync_non_creation"]
-                                and (z_law_scr == fin.lawful_screening_held)
-                                and (z_gnandi == fin.removal_barred_gnandi)
-                                and (z_ouhrami == fin.ouhrami_entry_ban_clock_started)
-                                and (z_art23a == fin.art23a_rapid_transfer_allowed)
-                            )
-                            matrix_cells.append(
-                                {
-                                    "zone": z_val,
-                                    "asylum": asy_f,
-                                    "dir_2004_38": fm_f,
-                                    "departed": dep_f,
-                                    "screening_days": sd_val,
-                                    "z3_lawful_screening": z_law_scr,
-                                    "oracle_lawful_screening": fin.lawful_screening_held,
-                                    "z3_art23a": z_art23a,
-                                    "oracle_art23a": fin.art23a_rapid_transfer_allowed,
-                                    "z3_ouhrami_started": z_ouhrami,
-                                    "oracle_ouhrami_started": fin.ouhrami_entry_ban_clock_started,
-                                    "agreed": agreed,
-                                }
-                            )
+                        fin = states_r[-1]
+                        agreed = (
+                            ok_r
+                            and len(states_r) == 5
+                            and rep_r["p1_precondition_soundness"]
+                            and rep_r["p3_history_immutability"]
+                            and rep_r["p4_sync_non_creation"]
+                            and (z_law_scr == fin.lawful_screening_held)
+                            and (z_phys == fin.physically_present_eu)
+                            and (z_leg_ent == fin.legally_entered_schengen)
+                            and (z_ees_ent == fin.ees_entry_record_present)
+                            and (z_euro == fin.eurodac_biometric_enrolled)
+                            and (z_cir == fin.cir_mid_indexed)
+                            and (z_gnandi == fin.removal_barred_gnandi)
+                            and (z_ouhrami == fin.ouhrami_entry_ban_clock_started)
+                            and (z_art23a == fin.art23a_rapid_transfer_allowed)
+                        )
+                        matrix_cells.append(
+                            {
+                                "zone": z_val,
+                                "asylum": asy_f,
+                                "dir_2004_38": fm_f,
+                                "departed": dep_f,
+                                "screening_days": sd_val,
+                                "step0_provenance": st_steps[0].provenance.value,
+                                "z3_lawful_screening": z_law_scr,
+                                "oracle_lawful_screening": fin.lawful_screening_held,
+                                "z3_physically_present_eu": z_phys,
+                                "oracle_physically_present_eu": fin.physically_present_eu,
+                                "z3_gnandi": z_gnandi,
+                                "oracle_gnandi": fin.removal_barred_gnandi,
+                                "z3_art23a": z_art23a,
+                                "oracle_art23a": fin.art23a_rapid_transfer_allowed,
+                                "z3_ouhrami_started": z_ouhrami,
+                                "oracle_ouhrami_started": fin.ouhrami_entry_ban_clock_started,
+                                "z3_eurodac_enrolled": z_euro,
+                                "oracle_eurodac_enrolled": fin.eurodac_biometric_enrolled,
+                                "agreed": agreed,
+                            }
+                        )
+
+    # Verify precondition alignment on fulfills_sbc_art6=True (sdays=0), pre-Pact baseline (t=5, sdays=0),
+    # and LAWFUL_STATUTORY_ACT rejection of over-cap screening excess (sdays=8).
+    st_art6, steps_art6 = _make_probe9_trace(0, False, False, False, 0, t_enc=T_PACT_APP, fulfills=True)
+    ok_art6, states_art6, rep_art6 = oracle.replay_trace(st_art6, steps_art6)
+    assert ok_art6 and rep_art6["p1_precondition_soundness"]
+    assert states_art6[-1].legally_entered_schengen and (not states_art6[-1].lawful_screening_held)
+
+    st_pre, steps_pre = _make_probe9_trace(0, False, False, False, 0, t_enc=5, fulfills=False)
+    ok_pre, states_pre, rep_pre = oracle.replay_trace(st_pre, steps_pre)
+    assert ok_pre and rep_pre["p1_precondition_soundness"] and (not states_pre[-1].lawful_screening_held)
+
+    st_over, steps_over = _make_probe9_trace(
+        0, False, False, False, 8, t_enc=T_PACT_APP, fulfills=False, step0_provenance=ActProvenance.LAWFUL_STATUTORY_ACT
+    )
+    ok_over, _, rep_over = oracle.replay_trace(st_over, steps_over)
+    assert (not ok_over) and rep_over["p1_precondition_soundness"]
 
     init_a, steps_a = _make_probe9_trace(0, True, False, False, w_sdays, t_enc=w_t, age=w_age)
     init_b, steps_b = _make_probe9_trace(1, False, False, True, 2, t_enc=T_PACT_APP, age=w_age)
@@ -2112,7 +2391,8 @@ def run_probe_9(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             "lawful_screening_held == (pact_in_force AND Not(fulfills_sbc_art6) AND Not(dir_2004_38_beneficiary) AND 1 <= screening_days <= cap)",
             "legally_entered_schengen == fulfills_sbc_art6; ees_entry_record_present == (fulfills_sbc_art6 AND Not(dir_2004_38_beneficiary))",
             "eurodac_biometric_enrolled == ((lawful_screening_held OR asylum_claim_lodged) AND age_years >= 6)",
-            "removal_barred_gnandi == (asylum_claim_lodged AND asylum_appeal_pending)",
+            "physically_present_eu == Not(actual_departure_from_eu)",
+            "removal_barred_gnandi == (asylum_claim_lodged AND asylum_appeal_pending AND Not(actual_departure_from_eu))",
             "ouhrami_entry_ban_clock_started == (sis_art24_entry_ban_present AND actual_departure_from_eu)",
             "art23a_rapid_transfer_allowed == (zone == 1 AND bilateral_coop_active AND Not(fulfills_sbc_art6) AND Not(asylum_claim_lodged) AND Not(dir_2004_38_beneficiary))",
         ],
@@ -2409,39 +2689,24 @@ def run_probe_10(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         controls.append(c_rep)
         control_res.append(c_r)
 
-    def _make_probe10_trace(
+    def _make_probe10a_trace(
         *,
+        a_stay_days: int = 10,
         a_gainful: bool = True,
         a_art6_3_req: bool = True,
         a_nat_visa: bool = False,
-        b_standstill: bool = True,
-        b_active_svc: bool = True,
-        b_carrier_gate: bool = True,
-        b_visa_c: bool = False,
-        c_bilat: bool = True,
-        c_logged: bool = True,
-        c_exit_ms_a: bool = False,
-        c_days: int = 105,
     ) -> Tuple[Wave2OracleState, List[TransitionStep[Wave2Action]]]:
         init_st = Wave2OracleState(
-            probe_domain="PROBE_10",
+            probe_domain="PROBE_10A",
             clock=0,
             a_is_annex_ii=True,
             a_has_valid_etias=True,
-            a_stay_days=w_a_days,
+            a_stay_days=a_stay_days,
             a_gainful_activity=a_gainful,
             a_ms_b_art6_3_gainful_visa_required=a_art6_3_req,
             a_has_ms_b_national_visa=a_nat_visa,
-            b_is_turkish_national=True,
-            b_ms_standstill_bound=b_standstill,
-            b_active_service_provision=b_active_svc,
-            b_has_schengen_visa_c=b_visa_c,
-            b_carrier_uniform_annex1_gate=b_carrier_gate,
-            c_is_annex_ii=True,
-            c_bilateral_ext_ms_a=c_bilat,
-            c_bilateral_logged_in_ees=False,
-            c_stay_days=c_days,
-            c_exit_ms_is_ms_a=c_exit_ms_a,
+            b_is_turkish_national=False,
+            c_is_annex_ii=False,
         )
         steps: List[TransitionStep[Wave2Action]] = [
             TransitionStep(
@@ -2451,19 +2716,69 @@ def run_probe_10(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
                 timestamps=_base_ts(1),
                 invoked_rules=("HYP_VL_2018_1806_ART6_3",),
-                note=f"10A: Annex II ETIAS traveler performs gainful={a_gainful} in MS_B (art6_3={a_art6_3_req}, nat_visa={a_nat_visa}).",
-            ),
+                note=(
+                    f"10A: Pure Annex II ETIAS traveler (day={a_stay_days}) performs gainful={a_gainful} "
+                    f"in MS_B (art6_3={a_art6_3_req}, nat_visa={a_nat_visa})."
+                ),
+            )
+        ]
+        return init_st, steps
+
+    def _make_probe10b_trace(
+        *,
+        b_standstill: bool = True,
+        b_active_svc: bool = True,
+        b_carrier_gate: bool = True,
+        b_visa_c: bool = False,
+    ) -> Tuple[Wave2OracleState, List[TransitionStep[Wave2Action]]]:
+        init_st = Wave2OracleState(
+            probe_domain="PROBE_10B",
+            clock=0,
+            a_is_annex_ii=False,
+            b_is_turkish_national=True,
+            b_ms_standstill_bound=b_standstill,
+            b_active_service_provision=b_active_svc,
+            b_has_schengen_visa_c=b_visa_c,
+            b_carrier_uniform_annex1_gate=b_carrier_gate,
+            c_is_annex_ii=False,
+        )
+        steps: List[TransitionStep[Wave2Action]] = [
             TransitionStep(
-                step_index=1,
+                step_index=0,
                 action=Wave2Action(Wave2ActionKind.CARRIER_PREBOARD_CHECK, "MS_A"),
                 actor="PRIVATE_CARRIER",
                 provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
-                timestamps=_base_ts(2, t_pbc=2),
+                timestamps=_base_ts(1, t_pbc=1),
                 invoked_rules=("HYP_TUR_ART41_SOYSAL_DEMIRKAN",),
-                note=f"10B: Carrier check for Turkish national (standstill={b_standstill}, active_svc={b_active_svc}, gate={b_carrier_gate}).",
-            ),
+                note=(
+                    f"10B: Pure Turkish Annex I national carrier check (standstill={b_standstill}, "
+                    f"active_svc={b_active_svc}, gate={b_carrier_gate}, visa_c={b_visa_c})."
+                ),
+            )
+        ]
+        return init_st, steps
+
+    def _make_probe10c_trace(
+        *,
+        c_bilat: bool = True,
+        c_logged: bool = True,
+        c_exit_ms_a: bool = False,
+        c_days: int = 105,
+    ) -> Tuple[Wave2OracleState, List[TransitionStep[Wave2Action]]]:
+        init_st = Wave2OracleState(
+            probe_domain="PROBE_10C",
+            clock=0,
+            a_is_annex_ii=False,
+            b_is_turkish_national=False,
+            c_is_annex_ii=True,
+            c_bilateral_ext_ms_a=c_bilat,
+            c_bilateral_logged_in_ees=False,
+            c_stay_days=c_days,
+            c_exit_ms_is_ms_a=c_exit_ms_a,
+        )
+        steps: List[TransitionStep[Wave2Action]] = [
             TransitionStep(
-                step_index=2,
+                step_index=0,
                 action=Wave2Action(
                     Wave2ActionKind.LOG_BILATERAL_IN_EES,
                     "MS_A",
@@ -2471,12 +2786,12 @@ def run_probe_10(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 ),
                 actor="IMMIGRATION_MS_A",
                 provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
-                timestamps=_base_ts(3),
+                timestamps=_base_ts(1),
                 invoked_rules=("HYP_CISA_ART20_2C_EES_ART60_2",),
-                note=f"10C: CISA Art. 20(2b) EES bilateral logging status={c_logged}.",
+                note=f"10C: Pure Annex II traveler CISA Art. 20(2b) EES bilateral logging status={c_logged}.",
             ),
             TransitionStep(
-                step_index=3,
+                step_index=1,
                 action=Wave2Action(
                     Wave2ActionKind.EXIT_WITH_BILATERAL_EXT,
                     "MS_A" if c_exit_ms_a else "MS_B",
@@ -2484,7 +2799,7 @@ def run_probe_10(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 ),
                 actor="BORDER_EXIT",
                 provenance=ActProvenance.LAWFUL_STATUTORY_ACT,
-                timestamps=_base_ts(4),
+                timestamps=_base_ts(2),
                 invoked_rules=("HYP_CISA_ART20_2C_EES_ART60_2",),
                 note=f"10C: Day {c_days} external exit via {'MS_A' if c_exit_ms_a else 'MS_B'}.",
             ),
@@ -2496,7 +2811,7 @@ def run_probe_10(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
     matrix_cells: List[Dict[str, Any]] = []
     m_sat = m_unsat = m_unk = 0
 
-    # 10A: 8 cells
+    # 10A: 8 cells (Z3 and Oracle both evaluated at a_stay_days=10)
     for g_f in (False, True):
         for r_f in (False, True):
             for nv_f in (False, True):
@@ -2516,19 +2831,30 @@ def run_probe_10(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                 m_unk += 1 if qres == "UNKNOWN" else 0
                 assert qres == "SAT"
                 zm = qs.model()
+                z_ext = z3.is_true(zm.eval(vm["external_entry_ms_a_lawful"], model_completion=True))
                 z_ok = z3.is_true(zm.eval(vm["lawful_activity_in_ms_b"], model_completion=True))
-                st0, st_steps = _make_probe10_trace(a_gainful=g_f, a_art6_3_req=r_f, a_nat_visa=nv_f)
+                st0, st_steps = _make_probe10a_trace(
+                    a_stay_days=10, a_gainful=g_f, a_art6_3_req=r_f, a_nat_visa=nv_f
+                )
                 ok_r, states_r, rep_r = oracle.replay_trace(st0, st_steps)
                 fin = states_r[-1]
                 matrix_cells.append(
                     {
                         "subprobe": "10A_ART6_3",
+                        "stay_days": 10,
                         "gainful": g_f,
                         "ms_b_art6_3_req": r_f,
                         "ms_b_nat_visa": nv_f,
+                        "z3_external_entry_lawful": z_ext,
+                        "oracle_external_entry_lawful": fin.external_entry_ms_a_lawful,
                         "z3_lawful_ms_b": z_ok,
                         "oracle_lawful_ms_b": fin.lawful_activity_in_ms_b,
-                        "agreed": ok_r and rep_r["p1_precondition_soundness"] and (z_ok == fin.lawful_activity_in_ms_b),
+                        "agreed": (
+                            ok_r
+                            and rep_r["p1_precondition_soundness"]
+                            and (z_ext == fin.external_entry_ms_a_lawful)
+                            and (z_ok == fin.lawful_activity_in_ms_b)
+                        ),
                     }
                 )
 
@@ -2554,7 +2880,7 @@ def run_probe_10(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                     zm = qs.model()
                     z_soy = z3.is_true(zm.eval(vm["substantive_visa_exemption_soysal"], model_completion=True))
                     z_brd = z3.is_true(zm.eval(vm["carrier_boarding_allowed"], model_completion=True))
-                    st0, st_steps = _make_probe10_trace(
+                    st0, st_steps = _make_probe10b_trace(
                         b_standstill=ss_f, b_active_svc=svc_f, b_carrier_gate=gate_f, b_visa_c=vc_f
                     )
                     ok_r, states_r, rep_r = oracle.replay_trace(st0, st_steps)
@@ -2599,9 +2925,10 @@ def run_probe_10(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                     m_unk += 1 if qres == "UNKNOWN" else 0
                     assert qres == "SAT"
                     zm = qs.model()
+                    z_sh = z3.is_true(zm.eval(vm["bilateral_shield_valid"], model_completion=True))
                     z_ex_ok = z3.is_true(zm.eval(vm["exit_lawful_no_overstay"], model_completion=True))
                     z_ees = z3.is_true(zm.eval(vm["ees_overstay_flag"], model_completion=True))
-                    st0, st_steps = _make_probe10_trace(
+                    st0, st_steps = _make_probe10c_trace(
                         c_bilat=bil_f, c_logged=log_f, c_exit_ms_a=ex_a_f, c_days=d_val
                     )
                     ok_r, states_r, rep_r = oracle.replay_trace(st0, st_steps)
@@ -2613,6 +2940,8 @@ def run_probe_10(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                             "logged_in_ees": log_f,
                             "exit_ms_a": ex_a_f,
                             "stay_days": d_val,
+                            "z3_bilateral_shield": z_sh,
+                            "oracle_bilateral_shield": fin.bilateral_shield_valid,
                             "z3_exit_lawful": z_ex_ok,
                             "oracle_exit_lawful": fin.exit_lawful_no_overstay,
                             "z3_ees_flag": z_ees,
@@ -2622,37 +2951,44 @@ def run_probe_10(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
                                 and rep_r["p1_precondition_soundness"]
                                 and rep_r["p3_history_immutability"]
                                 and rep_r["p4_sync_non_creation"]
+                                and (z_sh == fin.bilateral_shield_valid)
                                 and (z_ex_ok == fin.exit_lawful_no_overstay)
                                 and (z_ees == fin.ees_overstay_flag)
                             ),
                         }
                     )
 
-    init_a, steps_a = _make_probe10_trace(
-        a_gainful=True,
-        a_art6_3_req=True,
-        a_nat_visa=False,
-        b_standstill=True,
-        b_active_svc=True,
-        b_carrier_gate=True,
-        b_visa_c=False,
-        c_bilat=True,
-        c_logged=True,
-        c_exit_ms_a=False,
-        c_days=w_c_days,
+    # Verify stay_days bounds [1, 180] and non-multiplexing guard in Wave2EdgeOracle.precondition
+    for bad_days in (0, 181):
+        st_bad_a, steps_bad_a = _make_probe10a_trace(a_stay_days=bad_days)
+        ok_bad_a, _, rep_bad_a = oracle.replay_trace(st_bad_a, steps_bad_a)
+        assert (not ok_bad_a) and rep_bad_a["p1_precondition_soundness"]
+        st_bad_c, steps_bad_c = _make_probe10c_trace(c_days=bad_days)
+        ok_bad_c, _, rep_bad_c = oracle.replay_trace(st_bad_c, steps_bad_c)
+        assert (not ok_bad_c) and rep_bad_c["p1_precondition_soundness"]
+    ok_mux, _, rep_mux = oracle.replay_trace(
+        Wave2OracleState(probe_domain="INVALID_MUX", clock=0, a_is_annex_ii=True, b_is_turkish_national=True, a_stay_days=10),
+        [TransitionStep(0, Wave2Action(Wave2ActionKind.MS_B_GAINFUL_ACTIVITY, "MS_B"), "INSP", ActProvenance.LAWFUL_STATUTORY_ACT, _base_ts(1))],
     )
-    init_b, steps_b = _make_probe10_trace(
-        a_gainful=False,
-        a_art6_3_req=True,
-        a_nat_visa=False,
-        b_standstill=True,
-        b_active_svc=True,
-        b_carrier_gate=False,
-        b_visa_c=False,
-        c_bilat=True,
-        c_logged=True,
-        c_exit_ms_a=True,
-        c_days=w_c_days,
+    assert (not ok_mux) and rep_mux["p1_precondition_soundness"]
+
+    init_10a, steps_10a = _make_probe10a_trace(
+        a_stay_days=w_a_days, a_gainful=True, a_art6_3_req=True, a_nat_visa=False
+    )
+    init_10b, steps_10b = _make_probe10b_trace(
+        b_standstill=True, b_active_svc=True, b_carrier_gate=True, b_visa_c=False
+    )
+    init_10c, steps_10c = _make_probe10c_trace(
+        c_bilat=True, c_logged=True, c_exit_ms_a=False, c_days=w_c_days
+    )
+    init_10a_ctrl, steps_10a_ctrl = _make_probe10a_trace(
+        a_stay_days=w_a_days, a_gainful=False, a_art6_3_req=True, a_nat_visa=False
+    )
+    init_10b_ctrl, steps_10b_ctrl = _make_probe10b_trace(
+        b_standstill=True, b_active_svc=True, b_carrier_gate=False, b_visa_c=False
+    )
+    init_10c_ctrl, steps_10c_ctrl = _make_probe10c_trace(
+        c_bilat=True, c_logged=True, c_exit_ms_a=True, c_days=w_c_days
     )
     counts = _tally_counts(primary_res, opt_res, control_res, m_sat, m_unsat, m_unk)
     runtime_ms = round((time.perf_counter() - t_start) * 1000.0, 3)
@@ -2687,6 +3023,7 @@ def run_probe_10(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
         ],
         pruning_symmetry_blocking_clauses=[
             "Grounded in EU-VL-01 (Reg 2018/1806 Art. 6(3)), EU-TUR-01 (Soysal/Demirkan), and LEGAL/NATIONAL/THIRD-BILAT/evidence_card.md",
+            "10A (Annex II), 10B (Turkish Annex I), and 10C (Annex II CISA Art. 20(2c)) modeled in strictly non-multiplexed initial states",
             "Exhaustive 40-cell parameter matrix (8 Art. 6(3) + 16 Soysal/Demirkan + 16 CISA Art. 20(2c)) verified 100% Z3 vs Wave2EdgeOracle",
         ],
         timeout_cap_ms=timeout_ms,
@@ -2708,10 +3045,18 @@ def run_probe_10(timeout_ms: int = DEFAULT_TIMEOUT_MS) -> ProbeRunResult:
             "When a Turkish active service provider holds a directly effective Art. 41(1) Soysal exemption (C-228/06) in a standstill-bound MS, yet faces private carrier denial because automated Annex I / ETIAS gateways lack standstill coding, does Charter Art. 47 or CISA Art. 26 provide any pre-boarding remedy?",
             "Under CISA Art. 20(2c) and EES Art. 60(2), when an Annex II traveler holds a valid MS_A pre-Schengen bilateral extension (logged in EES per Art. 20(2b)) at Day 105, how is an inadvertent hub-airport exit via MS_B treated relative to SBC Art. 12 and Return Directive Art. 6?",
         ],
-        initial_state=init_a,
-        witness_steps=steps_a,
-        branch_b_initial_state=init_b,
-        branch_b_steps=steps_b,
+        initial_state=init_10a,
+        witness_steps=steps_10a,
+        branch_b_initial_state=init_10a_ctrl,
+        branch_b_steps=steps_10a_ctrl,
+        subprobe_traces={
+            "10A_primary": (init_10a, steps_10a),
+            "10B_primary": (init_10b, steps_10b),
+            "10C_primary": (init_10c, steps_10c),
+            "10A_control": (init_10a_ctrl, steps_10a_ctrl),
+            "10B_control": (init_10b_ctrl, steps_10b_ctrl),
+            "10C_control": (init_10c_ctrl, steps_10c_ctrl),
+        },
         z3_expected_outcome={
             "external_entry_ms_a_lawful": True,
             "lawful_activity_in_ms_b": False,

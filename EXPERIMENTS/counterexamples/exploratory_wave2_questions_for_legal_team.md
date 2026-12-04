@@ -7,39 +7,38 @@
 
 ---
 
-## 7. `PROBE_7_CYPRUS_DEC565_VISA_EXHAUSTION` — Cyprus Decision 565/2014/EU External-Border EES Exit & Visa Entry-Count Exhaustion Trap
+## 7. `PROBE_7_CYPRUS_DEC565_VISA_EXHAUSTION` — Cyprus Decision 565/2014/EU External-Border EES Exit & Double-Entry Visa Exhaustion Trap
 
 - **Epistemic Status**: `HYPOTHETICAL_PENDING_REVIEW` | `EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING`
 - **Engines**: `C_CROSS_BORDER, E_RIGHTS_LOSS`
-- **Target Property Tested**: `cy_admitted AND refused_visa_entries_exhausted AND NOT schengen_reentry_allowed (vs intra-Schengen MS_A <-> MS_B succeeding)`
-- **Z3 Primary Result**: `SAT` (primary_sat=1, control_sat=1, unsat=4, optimize_passes=1, unknown=0, controls=5/5)
-- **Oracle Differential Replay Agreed**: `True` (`replay_ok=True`, `matrix=24/24` cells 100% agreed)
+- **Target Property Tested**: `cy_admitted AND refused_visa_entries_exhausted AND NOT schengen_reentry_allowed on Double-Entry C-visa without separate CY visa (vs intra-Schengen MS_A <-> GR succeeding)`
+- **Z3 Primary Result**: `SAT` (primary_sat=1, control_sat=2, unsat=4, optimize_passes=1, unknown=0, controls=6/6)
+- **Oracle Differential Replay Agreed**: `True` (`replay_ok=True`, `matrix=96/96` cells 100% agreed)
 - **Hypothetical Rules Invoked**: `HYP_CY_DEC565_ART2_1, HYP_VC_ART24_ENTRY_COUNT, HYP_EES_EXT_BORDER_EXIT`
 
 ### Minimized Witness Assignment
 ```json
-{'visa_entries_allowed': 2, 'side_trip_count': 2, 'dest_is_cy': True, 'has_separate_cy_visa': True, 'has_valid_passport': True, 'within_90_180_budget': True, 'entries_used_before_refusal': 2, 'triggers_ees_exit': True, 'cy_admitted': True, 'schengen_reentry_allowed': False, 'refused_visa_entries_exhausted': True}
+{'visa_entries_allowed': 2, 'planned_schengen_entries': 2, 'dest_is_cy': True, 'has_separate_cy_visa': False, 'has_valid_passport': True, 'within_90_180_budget': True, 'entries_used_final': 2, 'triggers_ees_exit': True, 'cy_admitted': True, 'schengen_reentry_allowed': False, 'refused_visa_entries_exhausted': True, 'last_outcome': 'REFUSED_VISA_ENTRIES_EXHAUSTED'}
 ```
 
 ### Step-by-Step Exploratory Trace
-1. **Step 0** `EnterSchengen` (jurisdiction=`MS_A`, actor=`BORDER_MS_A`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`1`, t_exec=`1`): Initial Schengen entry at MS_A (visa_entries=2).
-1. **Step 1** `ExitSchengenToDest` (jurisdiction=`CY`, actor=`BORDER_MS_A`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`2`, t_exec=`2`): Trip 1: external Schengen exit MS_A -> CY (EES clock paused).
-1. **Step 2** `EnterNonSchengenDest` (jurisdiction=`CY`, actor=`BORDER_CY`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`3`, t_exec=`3`): Trip 1: CY entry check under Decision 565/2014/EU / national CY visa.
-1. **Step 3** `ReenterSchengen` (jurisdiction=`MS_A`, actor=`BORDER_MS_A`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`4`, t_exec=`4`): Trip 1: attempted external Schengen re-entry CY -> MS_A.
-1. **Step 4** `ExitSchengenToDest` (jurisdiction=`CY`, actor=`BORDER_MS_A`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`5`, t_exec=`5`): Trip 2: external Schengen exit MS_A -> CY (EES clock paused).
-1. **Step 5** `EnterNonSchengenDest` (jurisdiction=`CY`, actor=`BORDER_CY`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`6`, t_exec=`6`): Trip 2: CY entry check under Decision 565/2014/EU / national CY visa.
-1. **Step 6** `ReenterSchengen` (jurisdiction=`MS_A`, actor=`BORDER_MS_A`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`7`, t_exec=`7`): Trip 2: attempted external Schengen re-entry CY -> MS_A.
+1. **Step 0** `EnterSchengen` (jurisdiction=`MS_A`, actor=`BORDER_MS_A`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`1`, t_exec=`1`): Entry 1: Schengen entry at MS_A (visa_entries=2).
+1. **Step 1** `ExitSchengenToDest` (jurisdiction=`CY`, actor=`BORDER_MS_A`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`2`, t_exec=`2`): Side trip: external Schengen exit MS_A -> CY (EES clock paused).
+1. **Step 2** `EnterNonSchengenDest` (jurisdiction=`CY`, actor=`BORDER_CY`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`3`, t_exec=`3`): Side trip: CY entry check under Decision 565/2014/EU Art. 2(1) / national CY visa.
+1. **Step 3** `ReenterSchengen` (jurisdiction=`MS_A`, actor=`BORDER_MS_A`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`4`, t_exec=`4`): Side trip return: external Schengen re-entry CY -> MS_A (consumes Entry 2 if admitted).
+1. **Step 4** `ExitSchengenToDest` (jurisdiction=`UK_TR`, actor=`BORDER_MS_A`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`5`, t_exec=`5`): Exit Schengen MS_A -> UK/TR prior to planned 2nd Schengen entry.
+1. **Step 5** `ReenterSchengen` (jurisdiction=`MS_B`, actor=`BORDER_MS_B`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`6`, t_exec=`6`): Planned 2nd Schengen entry UK/TR -> MS_B.
 
 **Comparison Control Trace**:
-- **Step 0** `EnterSchengen` (`MS_A`): Initial Schengen entry at MS_A (visa_entries=2).
-- **Step 1** `IntraSchengenMove` (`MS_B`): Trip 1: intra-Schengen flight MS_A -> MS_B (no external border).
-- **Step 2** `IntraSchengenMove` (`MS_A`): Trip 1: intra-Schengen return MS_B -> MS_A (entries_used unchanged).
-- **Step 3** `IntraSchengenMove` (`MS_B`): Trip 2: intra-Schengen flight MS_A -> MS_B (no external border).
-- **Step 4** `IntraSchengenMove` (`MS_A`): Trip 2: intra-Schengen return MS_B -> MS_A (entries_used unchanged).
+- **Step 0** `EnterSchengen` (`MS_A`): Entry 1: Schengen entry at MS_A (visa_entries=2).
+- **Step 1** `IntraSchengenMove` (`GR`): Side trip: intra-Schengen flight MS_A -> GR (full Schengen, no external border).
+- **Step 2** `IntraSchengenMove` (`MS_A`): Side trip return: intra-Schengen return GR -> MS_A (entries_used unchanged).
+- **Step 3** `ExitSchengenToDest` (`UK_TR`): Exit Schengen MS_A -> UK/TR prior to planned 2nd Schengen entry.
+- **Step 4** `ReenterSchengen` (`MS_B`): Planned 2nd Schengen entry UK/TR -> MS_B.
 
 ### Formal Research Questions for Agents 01 & 02
-- [ ] When an Annex I TCN takes a 2nd side-trip to EU Member State CY on a double-entry C-visa (or 1st side-trip on a single-entry visa paired with a national CY visa), does EES external-border exit at MS_A -> CY lawfully exhaust Schengen re-entry under Visa Code Art. 24 despite intra-EU travel?
-- [ ] Under Decision 565/2014/EU Art. 2(1), because Cyprus lacks EES/VIS integration, can a CY border guard detect that a double-entry Schengen C-visa already consumed both entries upon prior CY -> MS_A return, creating an asymmetric admission-vs-return stranding trap?
+- [ ] When an Annex I TCN holding a double-entry Schengen C-visa (without a separate national CY visa) enters MS_A (Entry 1), takes a side trip MS_A -> CY (lawfully admitted under Decision 565/2014/EU Art. 2(1)), and returns CY -> MS_A, does that intra-EU leg consume Entry 2 under Visa Code Art. 24 so their planned 2nd Schengen entry from UK/TR -> MS_B is refused as entries-exhausted (unlike an identical MS_A -> GR -> MS_A trip)?
+- [ ] For single-entry Schengen C-visa holders, Decision 565/2014/EU Art. 2(1) does not cover CY admission (requiring a separate national CY visa), and even with a separate CY visa the CY -> MS_A return exhausts the single-entry Schengen visa; what operational guidance prevents travelers from conflating CY's unilateral recognition with full Schengen circulation?
 
 ---
 
@@ -48,8 +47,8 @@
 - **Epistemic Status**: `HYPOTHETICAL_PENDING_REVIEW` | `EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING`
 - **Engines**: `A_CONFLICT, C_CROSS_BORDER, D_DB_INCONSISTENCY, E_RIGHTS_LOSS`
 - **Target Property Tested**: `pre_rebuttal_ees_automated_flag AND NOT actual_schengen_overstay (for lawful SM/FO TCN residents)`
-- **Z3 Primary Result**: `SAT` (primary_sat=1, control_sat=3, unsat=4, optimize_passes=1, unknown=0, controls=7/7)
-- **Oracle Differential Replay Agreed**: `True` (`replay_ok=True`, `matrix=32/32` cells 100% agreed)
+- **Z3 Primary Result**: `SAT` (primary_sat=1, control_sat=3, unsat=5, optimize_passes=1, unknown=0, controls=8/8)
+- **Oracle Differential Replay Agreed**: `True` (`replay_ok=True`, `matrix=256/256` cells 100% agreed)
 - **Hypothetical Rules Invoked**: `HYP_SM_LEGGE118_OPEN_ENCLAVE, HYP_DK_FO_GL_EES_SPLIT, HYP_SBC_ART12_REBUTTAL`
 
 ### Minimized Witness Assignment
@@ -78,7 +77,7 @@
 - **Epistemic Status**: `HYPOTHETICAL_PENDING_REVIEW` | `EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING`
 - **Engines**: `A_CONFLICT, B_TEMPORAL, D_DB_INCONSISTENCY, E_RIGHTS_LOSS`
 - **Target Property Tested**: `physically_present_eu AND NOT legally_entered_schengen AND NOT ees_entry_record_present AND eurodac_biometric_enrolled AND cir_mid_indexed AND removal_barred_gnandi AND NOT ouhrami_entry_ban_clock_started`
-- **Z3 Primary Result**: `SAT` (primary_sat=1, control_sat=2, unsat=7, optimize_passes=1, unknown=0, controls=9/9)
+- **Z3 Primary Result**: `SAT` (primary_sat=1, control_sat=4, unsat=8, optimize_passes=1, unknown=0, controls=12/12)
 - **Oracle Differential Replay Agreed**: `True` (`replay_ok=True`, `matrix=48/48` cells 100% agreed)
 - **Hypothetical Rules Invoked**: `HYP_SCR_2024_1356_ART6, HYP_EURODAC_CIR_2024_1358, HYP_GNANDI_OUHRAMI_RET, HYP_SBC_2024_1717_ART23A`
 
@@ -88,16 +87,16 @@
 ```
 
 ### Step-by-Step Exploratory Trace
-1. **Step 0** `ScreeningEncounter` (jurisdiction=`EXT_BORDER`, actor=`SCREENING_EXT_BORDER`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`10`, t_exec=`10`): 2024 Pact screening encounter at EXT_BORDER (1d).
+1. **Step 0** `ScreeningEncounter` (jurisdiction=`EXT_BORDER`, actor=`SCREENING_EXT_BORDER`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`10`, t_exec=`10`): 2024 Pact screening/border encounter at EXT_BORDER (1d, fulfills=False, fm=False).
 1. **Step 1** `EurodacCirIndex` (jurisdiction=`EU_LISA_CIR`, actor=`EU_LISA_EURODAC`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`11`, t_exec=`11`): Eurodac biometric enrollment & CIR/MID indexing (age=6).
 1. **Step 2** `InternalBorderArt23aCheck` (jurisdiction=`EXT_BORDER`, actor=`JOINT_BORDER_POLICE`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`12`, t_exec=`12`): Evaluate SBC Art. 23a rapid bilateral transfer eligibility.
-1. **Step 3** `ActualEuDeparture` (jurisdiction=`EXTERNAL_EU_EXIT`, actor=`RETURN_AUTHORITY`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`13`, t_exec=`13`): Actual EU departure status=False (Ouhrami clock evaluation).
+1. **Step 3** `ActualEuDeparture` (jurisdiction=`EXTERNAL_EU_EXIT`, actor=`RETURN_AUTHORITY`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`13`, t_exec=`13`): Actual EU departure status=False (Gnandi/Ouhrami/physical presence evaluation).
 
 **Comparison Control Trace**:
-- **Step 0** `ScreeningEncounter` (`INTERNAL_BORDER_ZONE`): 2024 Pact screening encounter at INTERNAL_BORDER_ZONE (2d).
+- **Step 0** `ScreeningEncounter` (`INTERNAL_BORDER_ZONE`): 2024 Pact screening/border encounter at INTERNAL_BORDER_ZONE (2d, fulfills=False, fm=False).
 - **Step 1** `EurodacCirIndex` (`EU_LISA_CIR`): Eurodac biometric enrollment & CIR/MID indexing (age=6).
 - **Step 2** `InternalBorderArt23aCheck` (`INTERNAL_BORDER_ZONE`): Evaluate SBC Art. 23a rapid bilateral transfer eligibility.
-- **Step 3** `ActualEuDeparture` (`EXTERNAL_EU_EXIT`): Actual EU departure status=True (Ouhrami clock evaluation).
+- **Step 3** `ActualEuDeparture` (`EXTERNAL_EU_EXIT`): Actual EU departure status=True (Gnandi/Ouhrami/physical presence evaluation).
 
 ### Formal Research Questions for Agents 01 & 02
 - [ ] During Reg (EU) 2024/1356 Art. 6 non-entry fiction (up to 7 days at external borders / 3 days inland), how does Eurodac Reg 2024/1358 + CIR/MID indexing interact with EES absence when a later ETIAS/visa/border check encounters an un-removed person shielded by Gnandi (C-181/16)?
@@ -121,16 +120,26 @@
 ```
 
 ### Step-by-Step Exploratory Trace
-1. **Step 0** `MsBGainfulActivity` (jurisdiction=`MS_B`, actor=`INSPECTORATE_MS_B`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`1`, t_exec=`1`): 10A: Annex II ETIAS traveler performs gainful=True in MS_B (art6_3=True, nat_visa=False).
-1. **Step 1** `CarrierPreboardCheck` (jurisdiction=`MS_A`, actor=`PRIVATE_CARRIER`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`2`, t_exec=`2`): 10B: Carrier check for Turkish national (standstill=True, active_svc=True, gate=True).
-1. **Step 2** `LogBilateralInEes` (jurisdiction=`MS_A`, actor=`IMMIGRATION_MS_A`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`3`, t_exec=`3`): 10C: CISA Art. 20(2b) EES bilateral logging status=True.
-1. **Step 3** `ExitWithBilateralExt` (jurisdiction=`MS_B`, actor=`BORDER_EXIT`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`4`, t_exec=`4`): 10C: Day 105 external exit via MS_B.
+1. **Step 0** `MsBGainfulActivity` (jurisdiction=`MS_B`, actor=`INSPECTORATE_MS_B`, provenance=`LAWFUL_STATUTORY_ACT`, t_effect=`1`, t_exec=`1`): 10A: Pure Annex II ETIAS traveler (day=1) performs gainful=True in MS_B (art6_3=True, nat_visa=False).
 
 **Comparison Control Trace**:
-- **Step 0** `MsBGainfulActivity` (`MS_B`): 10A: Annex II ETIAS traveler performs gainful=False in MS_B (art6_3=True, nat_visa=False).
-- **Step 1** `CarrierPreboardCheck` (`MS_A`): 10B: Carrier check for Turkish national (standstill=True, active_svc=True, gate=False).
-- **Step 2** `LogBilateralInEes` (`MS_A`): 10C: CISA Art. 20(2b) EES bilateral logging status=True.
-- **Step 3** `ExitWithBilateralExt` (`MS_A`): 10C: Day 105 external exit via MS_A.
+- **Step 0** `MsBGainfulActivity` (`MS_B`): 10A: Pure Annex II ETIAS traveler (day=1) performs gainful=False in MS_B (art6_3=True, nat_visa=False).
+
+**Separated Non-Multiplexed Sub-Probe Traces**:
+- `10A_primary`:
+  - Step 0 `MsBGainfulActivity` (`MS_B`): 10A: Pure Annex II ETIAS traveler (day=1) performs gainful=True in MS_B (art6_3=True, nat_visa=False).
+- `10B_primary`:
+  - Step 0 `CarrierPreboardCheck` (`MS_A`): 10B: Pure Turkish Annex I national carrier check (standstill=True, active_svc=True, gate=True, visa_c=False).
+- `10C_primary`:
+  - Step 0 `LogBilateralInEes` (`MS_A`): 10C: Pure Annex II traveler CISA Art. 20(2b) EES bilateral logging status=True.
+  - Step 1 `ExitWithBilateralExt` (`MS_B`): 10C: Day 105 external exit via MS_B.
+- `10A_control`:
+  - Step 0 `MsBGainfulActivity` (`MS_B`): 10A: Pure Annex II ETIAS traveler (day=1) performs gainful=False in MS_B (art6_3=True, nat_visa=False).
+- `10B_control`:
+  - Step 0 `CarrierPreboardCheck` (`MS_A`): 10B: Pure Turkish Annex I national carrier check (standstill=True, active_svc=True, gate=False, visa_c=False).
+- `10C_control`:
+  - Step 0 `LogBilateralInEes` (`MS_A`): 10C: Pure Annex II traveler CISA Art. 20(2b) EES bilateral logging status=True.
+  - Step 1 `ExitWithBilateralExt` (`MS_A`): 10C: Day 105 external exit via MS_A.
 
 ### Formal Research Questions for Agents 01 & 02
 - [ ] Under Reg (EU) 2018/1806 Art. 6(3), because internal Schengen borders lack routine checks, how can an Annex II ETIAS traveler entering lawfully at MS_A reliably know whether short-term paid/gainful activity in MS_B triggers a national visa obligation absent ETIAS screening?
