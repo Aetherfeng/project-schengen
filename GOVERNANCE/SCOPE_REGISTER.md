@@ -43,6 +43,6 @@
 ---
 
 ## 3. Dual-Track Formal Modeling & Legacy Boundary
-- **`MODEL/exploratory/` (`EXPLORATORY_MODEL`)**: Parallel exploratory modeling (`HYPOTHETICAL_PENDING_REVIEW`), remediated against `05B` `ATK-01`..`ATK-10` (pending `05B` re-verification).
-- **`MODEL/approved/` (`APPROVED_MODEL`)**: Strictly empty until `CLAIM_LEDGER.csv` entries receive PI + Red Team sign-off.
+- **`MODEL/approved/v1.0/` (`APPROVED_MODEL v1.0`)**: PI-authorized & `05B` Round-5 verified promotion of the **Core Kernel** (`core_kernel.py`, `schengen_oracle.py`) + **Probes 1–4** (`PROBE_1`..`PROBE_4`), strictly scoped to Full-Schengen directly applicable EU Regulations (`SBC`, `EES`, `VIS`, `SIS`, `ETIAS`, `CIR/MID`) with explicit `DSP-001`–`008` scope boundaries (`DEC-024`).
+- **`MODEL/exploratory/` (`EXPLORATORY_MODEL`)**: Retains **Probes 5 & 6** (`PROBE_5_CARRIER_PREBOARD_RYANAIR_DENIAL`, `PROBE_6_MULTI_COUNTRY_RENEWAL_ASYMMETRY`, both `05B` Round-5 verified `SURVIVES_AS_EXPLORATORY_QUESTION`) plus future exploratory probes (`HYPOTHETICAL_PENDING_REVIEW`).
 - **`LEGACY_FROZEN/`**: Clean-Room v2 Mode (`DEC-002`); read-only mount point preserved if Stage 1–3.2.1 is imported later.

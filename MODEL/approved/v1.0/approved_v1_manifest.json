@@ -1,0 +1,863 @@
+{
+  "manifest_schema_version": "1.0.0-approved-v1",
+  "run_id": "approved-v1.0-001",
+  "created_at_utc": "2026-12-04T02:41:16.881866+00:00",
+  "governance_track": "TRACK_2_APPROVED_MODEL_v1.0",
+  "rule_approval_status": "APPROVED_MODEL_v1.0",
+  "epistemic_disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+  "authorization_basis": {
+    "decision_id": "DEC-024",
+    "baseline_commit": "d1ac165",
+    "red_team_report": "INDEPENDENT_REVIEW/stage2_adversarial/round5_reverification/ROUND5_REPORT.md",
+    "disputes_closed": "17/17 (DSP-009..DSP-025)",
+    "scope": "Core Kernel + Probes 1-4 ONLY (Probes 5 and 6 retained in MODEL/exploratory/)"
+  },
+  "epistemic_warnings": [
+    "FINITE CANDIDATE DOMAIN != EXHAUSTIVE SEARCH OF THE SCHENGEN LEGAL SYSTEM.",
+    "PYTHON ORACLE REPLAY CHECKS IMPLEMENTATION CONSISTENCY ONLY, NOT INDEPENDENT LEGAL TRUTH.",
+    "SAT WITNESS COUNT IS NOT A QUALITY METRIC.",
+    "PROBES 1, 2, AND 4 PARAMETERIZE ABSTRACTED DOMESTIC PROCEDURAL TRIGGERS (NAT-PROC-*) PER 05B ROUND-5 DSP-002 DISCLOSURE."
+  ],
+  "environment": {
+    "python_version": "3.11.2",
+    "platform": "Linux-6.8.0-1062-oracle-aarch64-with-glibc2.36",
+    "solver_name": "Z3",
+    "solver_version": "4.15.4"
+  },
+  "aggregate_counts": {
+    "probe_count": 4,
+    "total_distinct_queries": 24,
+    "total_solver_calls": 28,
+    "primary_sat": 4,
+    "control_sat": 1,
+    "optimize_passes": 4,
+    "total_sat": 8,
+    "total_unsat": 16,
+    "total_unknown": 0,
+    "all_differential_oracle_checks_passed": true
+  },
+  "probes": [
+    {
+      "probe_id": "PROBE_1_EES_ART35_6_DAY91_OVERSTAY",
+      "title": "Short-Stay EES Entry -> In-Country Residence Permit -> Lawful 5-Working-Day Art. 35(6) Window -> Day-91 Overstayer Flag",
+      "engines": [
+        "B_TEMPORAL",
+        "D_DB_INCONSISTENCY",
+        "E_RIGHTS_LOSS"
+      ],
+      "classification_track": "TRACK1_LAWFUL_SYSTEMIC_ANOMALY",
+      "rule_status": "APPROVED_MODEL_v1.0",
+      "epistemic_label": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+      "invoked_approved_rules": [
+        {
+          "rule_id": "EU-SBC-01",
+          "instrument": "Regulation (EU) 2016/399 (Schengen Borders Code \u2014 CELEX 32016R0399)",
+          "article_pinpoint": "Art. 6(1)-(2) & Art. 14",
+          "summary": "External border entry check evaluates valid travel document, visa/ETIAS/permit, 90/180 short-stay conditions, SIS alerts, and substantive entitlement.",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0001"
+          ]
+        },
+        {
+          "rule_id": "EU-SBC-03",
+          "instrument": "Regulation (EU) 2016/399 (Schengen Borders Code \u2014 CELEX 32016R0399)",
+          "article_pinpoint": "Art. 12 & Art. 14 (with EES Art. 12(3) / Art. 16)",
+          "summary": "Rebuttable duration-of-stay presumption, exit border event recording, and reasoned written refusal taking immediate effect.",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0001",
+            "CLM-0003"
+          ]
+        },
+        {
+          "rule_id": "EU-EES-01",
+          "instrument": "Regulation (EU) 2017/2226 (EES) & Regulation (EU) 2025/1534 (CELEX 32017R2226 / 32025R1534)",
+          "article_pinpoint": "Art. 2(3)-(4) & Reg 2025/1534 progressive cutover",
+          "summary": "Identity-category EES/ETIAS exemptions (permit/Art. 10-20 card holders) and t_cutover EES operational switch.",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_legal_effect",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0003"
+          ]
+        },
+        {
+          "rule_id": "EU-EES-02",
+          "instrument": "Regulation (EU) 2017/2226 (EES \u2014 CELEX 32017R2226)",
+          "article_pinpoint": "Arts. 11, 12(3), 34 & 35(5)-(7)",
+          "summary": "Automated 90/180 calculator, <=5 working-day advance erasure upon permit/nationality acquisition (Art. 35(6)), and DB rectification leaving crossing_history immutable.",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0003"
+          ]
+        },
+        {
+          "rule_id": "EU-IO-01",
+          "instrument": "Regulation (EU) 2019/817 (Interoperability \u2014 CELEX 32019R0817)",
+          "article_pinpoint": "Art. 1(2) & Arts. 25-34",
+          "summary": "MID biographical/transliteration YELLOW link detection, manual Art. 29/33 verification (WHITE), and eu-LISA DB synchronization (never creates substantive entitlements).",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0005"
+          ]
+        },
+        {
+          "rule_id": "NAT-PROC-RESIDENCE-ISSUE",
+          "instrument": "Abstracted Domestic Procedural Trigger (National Law / Dir (EU) 2024/1233 / Reg (EC) 1030/2002)",
+          "article_pinpoint": "Permit Application & Issuance Trigger (05B Round-5 DSP-002 Disclosure)",
+          "summary": "Abstracts Member State domestic/Directive procedural trigger granting NATIONAL_RESIDENCE stay basis at t_legal_effect beneath directly applicable EES/SBC/SIS rules.",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "ABSTRACTED_DOMESTIC_PROCEDURAL_TRIGGER",
+          "temporal_anchor": "t_legal_effect",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0080",
+            "CLM-0085"
+          ]
+        }
+      ],
+      "raw_variable_domains": {
+        "t_enter": "[0, 30]",
+        "t_apply": "[1, 120]",
+        "t_permit_effect": "[1, 120]",
+        "t_permit_decision": "[1, 120]",
+        "t_permit_service": "[1, 120]",
+        "t_erase_db_entry": "[1, 150]",
+        "t_erase_db_visible": "[1, 150]",
+        "t_eval": "[1, 120]"
+      },
+      "exact_encoded_constraints": [
+        "t_enter <= t_apply <= t_permit_decision <= t_permit_service",
+        "t_apply <= t_permit_effect AND t_eval >= t_enter",
+        "t_erase_db_entry >= t_permit_decision AND t_erase_db_visible >= t_erase_db_entry",
+        "t_erase_db_visible - t_permit_decision <= 7 (EES Art. 35(6) 5-working-day lawful ceiling)",
+        "ees_overstay_flag == (t_eval < t_erase_db_visible AND (t_eval - t_enter + 1) > 90)",
+        "actual_overstay == (t_eval < t_permit_effect AND (t_eval - t_enter + 1) > 90)",
+        "PRIMARY TARGET: t_permit_effect <= t_permit_decision AND t_permit_effect <= t_enter + 89 AND t_eval >= t_permit_service AND ees_overstay_flag AND NOT actual_overstay"
+      ],
+      "pruning_symmetry_blocking_clauses": [
+        "Single-jurisdiction symmetry reduction to MS_A",
+        "Track-2 restriction: ActProvenance == LAWFUL_STATUTORY_ACT only",
+        "Optimization minimizes (t_eval - t_enter), (t_erase_db_visible - t_permit_decision), and t_enter"
+      ],
+      "timeout_cap_ms": 5000,
+      "searched_combinations": 5,
+      "sat_count": 2,
+      "unsat_count": 3,
+      "unknown_count": 0,
+      "unexplored_space_disclosure": "Bounded to single short-stay entry, integer day ticks in [0, 150], and 1 Member State (MS_A). Rolling 90/180 multi-entry calculation is implemented in SchengenOracle; Z3 Probe 1 models single-entry timing.",
+      "solver_runtime_ms": 268.642,
+      "primary_query_result": "SAT",
+      "control_queries": [
+        {
+          "query_name": "instant_art35_6_erasure_before_eval",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 0.347
+        },
+        {
+          "query_name": "within_90_day_window_no_overstayer_flag",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 0.123
+        },
+        {
+          "query_name": "art35_6_erasure_lag_gt_7_days_unlawful",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 0.113
+        },
+        {
+          "query_name": "actual_overstay_satisfiable_without_valid_stay_basis",
+          "expected": "SAT",
+          "actual": "SAT",
+          "passed": true,
+          "runtime_ms": 8.479
+        }
+      ],
+      "minimized_witness": {
+        "t_enter": 0,
+        "t_apply": 1,
+        "t_permit_effect": 1,
+        "t_permit_decision": 90,
+        "t_permit_service": 90,
+        "t_erase_db_entry": 90,
+        "t_erase_db_visible": 91,
+        "t_eval": 90,
+        "inclusive_ees_days_at_eval": 91,
+        "art35_6_erasure_lag_days": 1
+      },
+      "differential_oracle_verification": {
+        "agreed": true,
+        "replay_ok": true,
+        "invariants": {
+          "p1_precondition_soundness": true,
+          "p3_history_immutability": true,
+          "p4_sync_non_creation": true
+        },
+        "z3_expected": {
+          "ees_reports_overstayer": true,
+          "actual_overstayer": false
+        },
+        "oracle_actual": {
+          "ees_reports_overstayer": true,
+          "actual_overstayer": false
+        },
+        "final_ees_calc_days": 91,
+        "final_crossing_history_len": 1
+      },
+      "cluster_signature": "a0c390f22a16d55d",
+      "research_questions_for_legal_team": [
+        "Even within the lawful 5-working-day ceiling of EES Reg Art. 35(6) (<=7 calendar days), when a residence permit is granted near Day 84-89, an automated Day-91 EES overstayer flag can fire before erasure completes: does Art. 35(5)/SBC Art. 12(2) automatically suppress adverse consequences without border-guard rebuttal?",
+        "When an automated EES Art. 12 overstayer flag is generated solely during the lawful 5-working-day Art. 35(6) erasure window while domestic residence is already in effect, what carrier/border safeguards prevent wrongful Art. 14 refusal or SIS return-alert escalation?",
+        "Does an in-country RENEWAL_RECEIPT (not notified under SBC Art. 39) also trigger EES Art. 35(6) erasure, or is EES erasure restricted to issued residence permits / D-visas?"
+      ],
+      "primary_sat": 1,
+      "control_sat": 1,
+      "optimize_passes": 1,
+      "total_solver_calls": 6
+    },
+    {
+      "probe_id": "PROBE_2_SIS_SUSPENSION_SYNC_LAG_REFUSAL",
+      "title": "MS-A Residence Permit + MS-B SIS Art. 24 Alert -> Judicial Suspension at t_service -> Delayed t_db_visible Deletion -> MS-C Non-Transit Refusal",
+      "engines": [
+        "B_TEMPORAL",
+        "C_CROSS_BORDER",
+        "D_DB_INCONSISTENCY",
+        "E_RIGHTS_LOSS"
+      ],
+      "classification_track": "TRACK1_LAWFUL_SYSTEMIC_ANOMALY",
+      "rule_status": "APPROVED_MODEL_v1.0",
+      "epistemic_label": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+      "invoked_approved_rules": [
+        {
+          "rule_id": "EU-SIS-01",
+          "instrument": "Regulation (EU) 2018/1860 (SIS Return \u2014 CELEX 32018R1860)",
+          "article_pinpoint": "Arts. 3, 6 & 14(1)",
+          "summary": "SIS return-alert lifecycle and deletion upon withdrawn/annulled return decision (parallel textual gap with Art. 40(2) suspension).",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0004"
+          ]
+        },
+        {
+          "rule_id": "EU-SIS-02",
+          "instrument": "Regulation (EU) 2018/1861 (SIS Borders \u2014 CELEX 32018R1861)",
+          "article_pinpoint": "Arts. 24 & 26",
+          "summary": "Enters SIS Art. 24 refusal-of-entry alert and enforces heightened Dir 2004/38 threshold under Art. 26.",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0004"
+          ]
+        },
+        {
+          "rule_id": "EU-SIS-03",
+          "instrument": "Regulation (EU) 2018/1861 (SIS Borders \u2014 CELEX 32018R1861)",
+          "article_pinpoint": "Arts. 27-30, 39 & 40(1)(a), 40(2)",
+          "summary": "SIRENE prior/a-posteriori consultation on permit conflicts and SIS alert deletion/withdrawal (central visibility lags until t_db_visible).",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0004"
+          ]
+        },
+        {
+          "rule_id": "EU-SBC-01",
+          "instrument": "Regulation (EU) 2016/399 (Schengen Borders Code \u2014 CELEX 32016R0399)",
+          "article_pinpoint": "Art. 6(1)-(2) & Art. 14",
+          "summary": "External border entry check evaluates valid travel document, visa/ETIAS/permit, 90/180 short-stay conditions, SIS alerts, and substantive entitlement.",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0001"
+          ]
+        },
+        {
+          "rule_id": "EU-SBC-02",
+          "instrument": "Regulation (EU) 2016/399 (Schengen Borders Code \u2014 CELEX 32016R0399)",
+          "article_pinpoint": "Art. 6(5)(a)",
+          "summary": "Mandatory transit exception authorising entry to reach permit/D-visa-issuing MS despite another MS's SIS alert, absent transit-MS national alert.",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0001"
+          ]
+        },
+        {
+          "rule_id": "EU-IO-01",
+          "instrument": "Regulation (EU) 2019/817 (Interoperability \u2014 CELEX 32019R0817)",
+          "article_pinpoint": "Art. 1(2) & Arts. 25-34",
+          "summary": "MID biographical/transliteration YELLOW link detection, manual Art. 29/33 verification (WHITE), and eu-LISA DB synchronization (never creates substantive entitlements).",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0005"
+          ]
+        },
+        {
+          "rule_id": "NAT-PROC-APPEAL-SUSPEND",
+          "instrument": "Abstracted Domestic Procedural Trigger (Dir 2008/115/EC Art. 13(2) / National Admin Procedure)",
+          "article_pinpoint": "Appeal & Judicial Suspension at t_service (05B Round-5 DSP-002 Disclosure)",
+          "summary": "Abstracts appeal filing and court-ordered judicial suspension taking legal effect upon service (t_service) beneath SIS Reg Art. 40 sync rules.",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "ABSTRACTED_DOMESTIC_PROCEDURAL_TRIGGER",
+          "temporal_anchor": "t_service",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0007"
+          ]
+        }
+      ],
+      "raw_variable_domains": {
+        "t_alert_effect": "[1, 20]",
+        "t_alert_visible": "[1, 20]",
+        "t_appeal": "[2, 30]",
+        "t_suspend_decision": "[3, 40]",
+        "t_suspend_service": "[3, 40]",
+        "t_withdraw_db_entry": "[3, 60]",
+        "t_withdraw_db_visible": "[3, 60]",
+        "t_approach_ms_c": "[1, 50]",
+        "transit_to_issuing_ms": "Bool",
+        "on_ms_c_national_alert": "Bool"
+      },
+      "exact_encoded_constraints": [
+        "t_alert_effect <= t_alert_visible < t_appeal <= t_suspend_decision <= t_suspend_service",
+        "t_withdraw_db_entry >= t_suspend_decision AND t_withdraw_db_visible >= t_withdraw_db_entry",
+        "t_approach_ms_c >= t_withdraw_db_entry",
+        "judicial_suspension_active == (t_approach_ms_c >= t_suspend_service)",
+        "ms_c_sees_active_sis == (t_approach_ms_c >= t_alert_visible AND t_approach_ms_c < t_withdraw_db_visible)",
+        "sbc_art6_5a_transit_override == (transit_to_issuing_ms AND Not(on_ms_c_national_alert))",
+        "ms_c_refusal_sis == (ms_c_sees_active_sis AND Not(sbc_art6_5a_transit_override))",
+        "PRIMARY TARGET (ordinary non-transit entry): transit_to_issuing_ms == False AND on_ms_c_national_alert == False AND judicial_suspension_active AND ms_c_refusal_sis"
+      ],
+      "pruning_symmetry_blocking_clauses": [
+        "3-state symmetry reduction (MS_A=permit, MS_B=alert, MS_C=border)",
+        "Track-2 restriction: ActProvenance == LAWFUL_STATUTORY_ACT only",
+        "Explicit non-transit entry branch (transit_to_issuing_ms=False) separated from SBC Art. 6(5)(a) transit override",
+        "Optimization minimizes t_approach_ms_c and sync lag window"
+      ],
+      "timeout_cap_ms": 5000,
+      "searched_combinations": 4,
+      "sat_count": 1,
+      "unsat_count": 3,
+      "unknown_count": 0,
+      "unexplored_space_disclosure": "Bounded to 3 Member States (MS_A, MS_B, MS_C) and 1 SIS Art. 24 alert cycle. Models ordinary non-transit MS-C entry vs SBC Art. 6(5)(a) transit override; does not exhaustively model Art. 25/27-30 SIRENE deadline expiry outcomes.",
+      "solver_runtime_ms": 35.325,
+      "primary_query_result": "SAT",
+      "control_queries": [
+        {
+          "query_name": "zero_sync_lag_withdraw_visible_before_approach",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 0.231
+        },
+        {
+          "query_name": "approach_before_service_no_active_suspension",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 7.775
+        },
+        {
+          "query_name": "sbc_art6_5a_transit_to_issuing_ms_prevents_sis_refusal",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.001
+        }
+      ],
+      "minimized_witness": {
+        "t_alert_effect": 1,
+        "t_alert_visible": 1,
+        "t_appeal": 2,
+        "t_suspend_decision": 3,
+        "t_suspend_service": 3,
+        "t_withdraw_db_entry": 3,
+        "t_withdraw_db_visible": 4,
+        "t_approach_ms_c": 3,
+        "transit_to_issuing_ms": false,
+        "on_ms_c_national_alert": false
+      },
+      "differential_oracle_verification": {
+        "agreed": true,
+        "replay_ok": true,
+        "invariants": {
+          "p1_precondition_soundness": true,
+          "p3_history_immutability": true,
+          "p4_sync_non_creation": true
+        },
+        "z3_expected": {
+          "last_border_outcome": "REFUSED_SIS_ART24",
+          "judicial_suspension_active": true,
+          "ms_a_permit_valid": true
+        },
+        "oracle_actual": {
+          "last_border_outcome": "REFUSED_SIS_ART24",
+          "judicial_suspension_active": true,
+          "ms_a_permit_valid": true
+        },
+        "sirene_consultations": 1
+      },
+      "cluster_signature": "49f886464d540cd1",
+      "research_questions_for_legal_team": [
+        "Under Reg 2018/1861 Art. 40(1)(a) and Art. 24, when MS-B's court grants judicial suspension effective at t_service while central SIS still shows the alert due to sync lag, must MS-C refuse an ordinary non-transit short-stay entry or recognize the served suspension order?",
+        "Under Reg 2018/1861 Art. 28, can MS-B even enter or maintain an active SIS Art. 24 alert while a SIRENE consultation with permit-issuing MS-A is still PENDING, or must entry of the alert await prior consultation?",
+        "Where the traveler instead transits via MS-C to permit-issuing MS-A (`transit_to_issuing_ms=True`) and is not on MS-C's national alert list, SBC Art. 6(5)(a) overrides SIS refusal: does an un-notified national renewal receipt trigger the same Art. 6(5)(a) transit right?"
+      ],
+      "primary_sat": 1,
+      "control_sat": 0,
+      "optimize_passes": 1,
+      "total_solver_calls": 5
+    },
+    {
+      "probe_id": "PROBE_3_PASSPORT_TRANSLIT_ETIAS_MID_LOCKOUT",
+      "title": "Passport Replacement + Transliteration Change -> ETIAS Invalidation + MID YELLOW Link -> Border Lockout Despite Derived Entitlement",
+      "engines": [
+        "D_DB_INCONSISTENCY",
+        "E_RIGHTS_LOSS",
+        "F_CIRCUMVENTION"
+      ],
+      "classification_track": "TRACK1_LAWFUL_SYSTEMIC_ANOMALY",
+      "rule_status": "APPROVED_MODEL_v1.0",
+      "epistemic_label": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+      "invoked_approved_rules": [
+        {
+          "rule_id": "EU-ETIAS-01",
+          "instrument": "Regulation (EU) 2018/1240 (ETIAS \u2014 CELEX 32018R1240)",
+          "article_pinpoint": "Art. 2(1)-(2)",
+          "summary": "Mandatory ETIAS scope for Annex II visa-exempt TCNs and statutory exemptions for residence-permit/D-visa/Art. 10-20 card holders.",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0089"
+          ]
+        },
+        {
+          "rule_id": "EU-ETIAS-02",
+          "instrument": "Regulation (EU) 2018/1240 (ETIAS \u2014 CELEX 32018R1240)",
+          "article_pinpoint": "Arts. 20, 33 & 34",
+          "summary": "Automated ETIAS cross-checks against EES/VIS/SIS/CIR-MID routing hits to human ENU adjudication.",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_decision",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0089"
+          ]
+        },
+        {
+          "rule_id": "EU-ETIAS-03",
+          "instrument": "Regulation (EU) 2018/1240 (ETIAS \u2014 CELEX 32018R1240)",
+          "article_pinpoint": "Art. 36",
+          "summary": "Passport replacement supersedes old passport and invalidates single-passport-bound ETIAS travel authorisation.",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_legal_effect",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0089"
+          ]
+        },
+        {
+          "rule_id": "EU-IO-01",
+          "instrument": "Regulation (EU) 2019/817 (Interoperability \u2014 CELEX 32019R0817)",
+          "article_pinpoint": "Art. 1(2) & Arts. 25-34",
+          "summary": "MID biographical/transliteration YELLOW link detection, manual Art. 29/33 verification (WHITE), and eu-LISA DB synchronization (never creates substantive entitlements).",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0005"
+          ]
+        },
+        {
+          "rule_id": "EU-SBC-01",
+          "instrument": "Regulation (EU) 2016/399 (Schengen Borders Code \u2014 CELEX 32016R0399)",
+          "article_pinpoint": "Art. 6(1)-(2) & Art. 14",
+          "summary": "External border entry check evaluates valid travel document, visa/ETIAS/permit, 90/180 short-stay conditions, SIS alerts, and substantive entitlement.",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0001"
+          ]
+        }
+      ],
+      "raw_variable_domains": {
+        "t_change_pp": "[1, 20]",
+        "t_sync": "[2, 30]",
+        "t_border": "[3, 40]",
+        "has_valid_passport": "Bool",
+        "has_valid_stay_basis": "Bool",
+        "has_sis_refusal_alert": "Bool",
+        "bio_changed": "Bool",
+        "new_etias_issued": "Bool",
+        "mid_verified": "Bool"
+      },
+      "exact_encoded_constraints": [
+        "t_change_pp <= t_sync <= t_border",
+        "substantive_entitlement == (has_valid_passport AND has_valid_stay_basis AND Not(has_sis_refusal_alert))",
+        "etias_invalidated == Not(new_etias_issued)",
+        "mid_yellow_unverified == (bio_changed AND Not(mid_verified))",
+        "formal_border_refusal == (Not(substantive_entitlement) OR etias_invalidated)",
+        "manual_verification_hold == (substantive_entitlement AND Not(etias_invalidated) AND mid_yellow_unverified)",
+        "TARGET: substantive_entitlement AND etias_invalidated AND mid_yellow_unverified AND formal_border_refusal"
+      ],
+      "pruning_symmetry_blocking_clauses": [
+        "Binary transliteration profile abstraction (BIO_V1 vs BIO_V2)",
+        "Track-2 restriction: ActProvenance == LAWFUL_STATUTORY_ACT only"
+      ],
+      "timeout_cap_ms": 5000,
+      "searched_combinations": 5,
+      "sat_count": 1,
+      "unsat_count": 4,
+      "unknown_count": 0,
+      "unexplored_space_disclosure": "Bounded to 2 biographical profiles (BIO_V1, BIO_V2) and Annex II short-stay ETIAS context. Separates Reg 2019/817 Arts. 1(2) & 29 manual-verification hold from formal SBC Art. 14 refusal.",
+      "solver_runtime_ms": 14.336,
+      "primary_query_result": "SAT",
+      "control_queries": [
+        {
+          "query_name": "no_bio_change_cannot_trigger_mid_yellow",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 0.213
+        },
+        {
+          "query_name": "new_etias_and_no_bio_change_with_entitlement_no_lockout",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 0.976
+        },
+        {
+          "query_name": "invalid_passport_cannot_confer_substantive_entitlement",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 0.106
+        },
+        {
+          "query_name": "mid_yellow_alone_with_valid_new_etias_cannot_issue_formal_refusal",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 0.909
+        }
+      ],
+      "minimized_witness": {
+        "t_change_pp": 1,
+        "t_sync": 2,
+        "t_border": 3,
+        "has_valid_passport": true,
+        "has_valid_stay_basis": true,
+        "has_sis_refusal_alert": false,
+        "bio_changed": true,
+        "new_etias_issued": false,
+        "mid_verified": false,
+        "substantive_entitlement": true
+      },
+      "differential_oracle_verification": {
+        "agreed": true,
+        "replay_ok": true,
+        "invariants": {
+          "p1_precondition_soundness": true,
+          "p3_history_immutability": true,
+          "p4_sync_non_creation": true
+        },
+        "z3_expected": {
+          "last_border_outcome": "LOCKED_ETIAS_AND_MID_YELLOW",
+          "substantive_entry_right": "PERMITTED",
+          "has_unverified_yellow_mid": true
+        },
+        "oracle_actual": {
+          "last_border_outcome": "LOCKED_ETIAS_AND_MID_YELLOW",
+          "substantive_entry_right": "PERMITTED",
+          "has_unverified_yellow_mid": true
+        }
+      },
+      "cluster_signature": "4ef76ee6debe942e",
+      "research_questions_for_legal_team": [
+        "Under Reg 2018/1240 (ETIAS) Art. 36, does passport replacement with a transliteration change require an entirely new ETIAS application, and can an automated MID YELLOW link under Reg 2019/817 Arts. 28-33 stall a newly applied ETIAS or residence-permit holder in second-line manual verification?",
+        "Under Reg 2019/817 Art. 33, which authority bears statutory competence to manually verify and resolve a MID YELLOW link to WHITE (same person) before physical arrival at the external border?",
+        "Confirmed in model: per Reg 2019/817 Arts. 1(2) & 29, an unverified MID YELLOW link alone triggers manual verification hold, not formal SBC Art. 14 refusal \u2014 does carrier liability under Art. 26 CISA still create de facto boarding denial prior to border arrival?"
+      ],
+      "primary_sat": 1,
+      "control_sat": 0,
+      "optimize_passes": 1,
+      "total_solver_calls": 6
+    },
+    {
+      "probe_id": "PROBE_4_LEAN_P5_NON_COMMUTATIVITY",
+      "title": "Lean P5 Non-Commutativity: Full 4-Action Pair Matrix From Verified Reachable States",
+      "engines": [
+        "P5_NON_COMMUTATIVITY",
+        "B_TEMPORAL",
+        "D_DB_INCONSISTENCY"
+      ],
+      "classification_track": "TRACK1_LAWFUL_SYSTEMIC_ANOMALY",
+      "rule_status": "APPROVED_MODEL_v1.0",
+      "epistemic_label": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+      "invoked_approved_rules": [
+        {
+          "rule_id": "NAT-PROC-DOC-REVOKE",
+          "instrument": "Abstracted Domestic Procedural Trigger (National Law / Visa Code Reg (EC) 810/2009 Art. 34(2) / VIS Reg Art. 13)",
+          "article_pinpoint": "Ex Nunc Document Revocation Trigger (05B Round-5 DSP-002 Disclosure)",
+          "summary": "Abstracts ex nunc revocation trigger terminating document validity at t_legal_effect and queueing VIS/ETIAS sync.",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "ABSTRACTED_DOMESTIC_PROCEDURAL_TRIGGER",
+          "temporal_anchor": "t_legal_effect",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0086",
+            "CLM-0088"
+          ]
+        },
+        {
+          "rule_id": "EU-IO-01",
+          "instrument": "Regulation (EU) 2019/817 (Interoperability \u2014 CELEX 32019R0817)",
+          "article_pinpoint": "Art. 1(2) & Arts. 25-34",
+          "summary": "MID biographical/transliteration YELLOW link detection, manual Art. 29/33 verification (WHITE), and eu-LISA DB synchronization (never creates substantive entitlements).",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0005"
+          ]
+        },
+        {
+          "rule_id": "EU-EES-01",
+          "instrument": "Regulation (EU) 2017/2226 (EES) & Regulation (EU) 2025/1534 (CELEX 32017R2226 / 32025R1534)",
+          "article_pinpoint": "Art. 2(3)-(4) & Reg 2025/1534 progressive cutover",
+          "summary": "Identity-category EES/ETIAS exemptions (permit/Art. 10-20 card holders) and t_cutover EES operational switch.",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_legal_effect",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0003"
+          ]
+        },
+        {
+          "rule_id": "EU-EES-02",
+          "instrument": "Regulation (EU) 2017/2226 (EES \u2014 CELEX 32017R2226)",
+          "article_pinpoint": "Arts. 11, 12(3), 34 & 35(5)-(7)",
+          "summary": "Automated 90/180 calculator, <=5 working-day advance erasure upon permit/nationality acquisition (Art. 35(6)), and DB rectification leaving crossing_history immutable.",
+          "status": "APPROVED_MODEL_v1.0",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "APPROVED_MODEL_v1.0 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20134 (DEC-024)",
+          "claim_ids": [
+            "CLM-0003"
+          ]
+        }
+      ],
+      "raw_variable_domains": {
+        "op_a": "{0: Revoke, 1: Synchronize, 2: ChangeResidenceStatus, 3: Delete}",
+        "op_b": "{0: Revoke, 1: Synchronize, 2: ChangeResidenceStatus, 3: Delete}",
+        "init_res_valid": "Bool",
+        "init_ees_present": "Bool",
+        "init_ees_erased": "Bool",
+        "init_ees_exempt": "Bool",
+        "init_ees_open": "Bool",
+        "init_ees_calc_days": "[0, 11]",
+        "init_vis_status": "{0: VALID, 1: REVOKED_EX_NUNC}",
+        "init_q_ees_erase": "Bool",
+        "init_q0_vis": "{-1: EMPTY, 0: VALID, 1: REVOKED_EX_NUNC}",
+        "init_q1_vis": "{-1: EMPTY, 0: VALID, 1: REVOKED_EX_NUNC}"
+      },
+      "exact_encoded_constraints": [
+        "op_a < op_b over all 6 distinct unordered pairs (representing all 12 off-diagonal ordered pairs in 4x4 matrix)",
+        "Reachability constraints linking init_res_valid, init_ees_exempt, init_ees_erased, init_ees_open, init_ees_calc_days, init_q_ees_erase, init_q0_vis, init_q1_vis",
+        "Delete(EES) precondition aligned with SchengenOracle: (ees_exempt OR res_valid) AND ees_present AND Not(ees_erased)",
+        "Synchronize models exact 2-slot FIFO queue flushing AND rolling EES calc_days update (1 -> 11) on non-erased open EES entries",
+        "both_ok_ab == True AND both_ok_ba == True AND state_diverges == True"
+      ],
+      "pruning_symmetry_blocking_clauses": [
+        "op_a < op_b removes duplicate swapped action pairs",
+        "4-action candidate set at fixed clock=10 from reachable initial states",
+        "Primary witness optimization pinned 1-to-1 to _build_reachable_probe4_state while pair_matrix_scan explores all reachable initial states"
+      ],
+      "timeout_cap_ms": 5000,
+      "searched_combinations": 10,
+      "sat_count": 4,
+      "unsat_count": 6,
+      "unknown_count": 0,
+      "unexplored_space_disclosure": "Exhaustively checks all 6 unordered pairs (12 ordered pairs) in the 4-action subset at clock=10 and discovers all 3 non-commuting pairs: (Revoke, Synchronize), (Revoke, ChangeResidenceStatus), and (Synchronize, Delete). Does not check the remaining 11 of 15 actions (15x14/2 = 105 pairs) or multi-step POR diamonds.",
+      "solver_runtime_ms": 114.341,
+      "primary_query_result": "SAT",
+      "control_queries": [
+        {
+          "query_name": "change_residence_status_vs_delete_fails_when_not_exempt_and_no_permit",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.214
+        },
+        {
+          "query_name": "sync_and_change_residence_status_never_diverge",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.223
+        },
+        {
+          "query_name": "revoke_and_delete_never_both_ok_in_both_orders",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.03
+        }
+      ],
+      "minimized_witness": {
+        "op_a_code": 0,
+        "op_a_name": "Revoke",
+        "op_b_code": 1,
+        "op_b_name": "Synchronize",
+        "init_res_valid": true,
+        "init_ees_present": true,
+        "init_ees_erased": false,
+        "init_ees_exempt": true,
+        "init_ees_open": true,
+        "init_ees_calc_days": 1,
+        "init_vis_status": "VALID",
+        "init_q_ees_erase": true,
+        "non_commuting_pairs_discovered": [
+          "(Revoke, Synchronize)",
+          "(Revoke, ChangeResidenceStatus)",
+          "(Synchronize, Delete)"
+        ],
+        "pair_matrix_scan": [
+          {
+            "pair": "(Revoke, Synchronize)",
+            "result": "SAT"
+          },
+          {
+            "pair": "(Revoke, ChangeResidenceStatus)",
+            "result": "SAT"
+          },
+          {
+            "pair": "(Revoke, Delete)",
+            "result": "UNSAT"
+          },
+          {
+            "pair": "(Synchronize, ChangeResidenceStatus)",
+            "result": "UNSAT"
+          },
+          {
+            "pair": "(Synchronize, Delete)",
+            "result": "SAT"
+          },
+          {
+            "pair": "(ChangeResidenceStatus, Delete)",
+            "result": "UNSAT"
+          }
+        ]
+      },
+      "differential_oracle_verification": {
+        "agreed": true,
+        "replay_ok": true,
+        "invariants_branch_ab": {
+          "p1_precondition_soundness": true,
+          "p3_history_immutability": true,
+          "p4_sync_non_creation": true
+        },
+        "invariants_branch_ba": {
+          "p1_precondition_soundness": true,
+          "p3_history_immutability": true,
+          "p4_sync_non_creation": true
+        },
+        "z3_expected": {
+          "non_commutative_both_ok": true,
+          "states_equal": false
+        },
+        "oracle_actual": {
+          "non_commutative_both_ok": true,
+          "states_equal": false
+        },
+        "branch_ab_vis_status": [
+          "REVOKED_EX_NUNC"
+        ],
+        "branch_ab_sync_queue_len": 0,
+        "branch_ba_vis_status": [
+          "VALID"
+        ],
+        "branch_ba_sync_queue_len": 1,
+        "additional_pair_verifications": [
+          {
+            "pair": "(Revoke, Synchronize)",
+            "both_ok": true,
+            "states_equal": false,
+            "non_commutative_confirmed": true,
+            "branch_ab_ees_calc_days": 1,
+            "branch_ba_ees_calc_days": 1
+          },
+          {
+            "pair": "(Revoke, ChangeResidenceStatus)",
+            "both_ok": true,
+            "states_equal": false,
+            "non_commutative_confirmed": true,
+            "branch_ab_ees_calc_days": 1,
+            "branch_ba_ees_calc_days": 1
+          },
+          {
+            "pair": "(Synchronize, Delete)",
+            "both_ok": true,
+            "states_equal": false,
+            "non_commutative_confirmed": true,
+            "branch_ab_ees_calc_days": 11,
+            "branch_ba_ees_calc_days": 1
+          }
+        ]
+      },
+      "cluster_signature": "7d52ccd2defaf949",
+      "research_questions_for_legal_team": [
+        "When an administrative revocation (Revoke) and an eu-LISA central synchronization batch (Synchronize) occur at the same legal instant, does EU law specify deterministic serialization so stale VALID status does not persist in VIS?",
+        "When Revoke(RES_1) and ChangeResidenceStatus(TCN_RESIDENT) occur in the same tick, which legal rule establishes serialization priority between document revocation and statutory residence-status transition?",
+        "When Synchronize (EES rolling 90/180 calculator) and Delete(EES) under Art. 35(6) execute in the same tick without clearing prior calc_days, should EES erasure legally zero out historical calc_days alongside setting erased=True?",
+        "In Lean 4 P5 partial-order reduction (POR), which pairs of legal transitions can be proved genuinely independent (commuting) vs. requiring explicit serialization barriers?"
+      ],
+      "primary_sat": 1,
+      "control_sat": 0,
+      "optimize_passes": 1,
+      "total_solver_calls": 11
+    }
+  ]
+}
