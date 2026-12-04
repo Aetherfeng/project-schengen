@@ -1,8 +1,10 @@
-# Dynamic Multi-Step Stateful 50-Jurisdiction Z3 Bounded Model Checker Report (v3)
+# Dynamic Multi-Step Stateful 50-Jurisdiction Z3 Bounded Model Checker Report (v4)
 
 > **Governance Status**: `EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING` (`HYPOTHETICAL_PENDING_REVIEW`)
 > **Charter Standard**: `PROJECT_CHARTER.md v2.1.0 §7 (DEC-028)`
 > **Scope & Open-Horizon Disclosure**: Bounded search over depths k=1..6, max_per_bucket=10, max_cegar_attempts_per_bucket=(120 for k=1..3; 200 for k=4..6), and encoded 78-field state transitions across 49 physical European jurisdictions + 1 external sentinel. EXHAUSTED_UNSAT proves absence only within depth k and the encoded model; BUDGET_CAP_REACHED / CEGAR_ATTEMPT_CAP_REACHED means enumeration stopped at the cap, NOT exhaustion; chains at depth > max_depth or outside modeled statutes remain unexplored.
+
+> **Publication boundary**: This is the archived raw search report. The 37/37 figure refers to the engine’s internal check. Round 11 found two further reductions. For the 5 + 1 + 11 dispositions, consult [the freeze record](V4_FREEZE.md) and [the trace register](V4_TRACE_DISPOSITION.csv).
 
 ## 1. Search Architecture & Differential Verification Summary
 

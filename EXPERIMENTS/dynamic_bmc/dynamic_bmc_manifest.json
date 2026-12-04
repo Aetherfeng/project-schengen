@@ -2,7 +2,7 @@
   "governance_disclaimer": "EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING",
   "rule_status": "HYPOTHETICAL_PENDING_REVIEW",
   "charter_compliance": "PROJECT_CHARTER.md v2.1.0 §7 (DEC-028)",
-  "engine": "dynamic_bmc_v3_50_jurisdictions",
+  "engine": "dynamic_bmc_v4_50_jurisdictions",
   "z3_version": "4.15.4",
   "jurisdiction_count": 50,
   "physical_european_jurisdictions": 49,

@@ -1,5 +1,5 @@
 """
-CLI Runner for Dynamic Multi-Step Stateful 50-Jurisdiction Z3 Bounded Model Checker (v3).
+CLI Runner for Dynamic Multi-Step Stateful 50-Jurisdiction Z3 Bounded Model Checker (v4).
 
 GOVERNANCE NOTICE:
     EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING.
@@ -90,11 +90,13 @@ def _render_report(manifest: Dict[str, Any], traces: List[Dict[str, Any]]) -> st
     bounds = manifest["search_bounds_and_open_horizon_disclosure"]
 
     lines: List[str] = [
-        "# Dynamic Multi-Step Stateful 50-Jurisdiction Z3 Bounded Model Checker Report (v3)",
+        "# Dynamic Multi-Step Stateful 50-Jurisdiction Z3 Bounded Model Checker Report (v4)",
         "",
         f"> **Governance Status**: `{manifest['governance_disclaimer']}` (`{manifest['rule_status']}`)",
         f"> **Charter Standard**: `{manifest['charter_compliance']}`",
         "> **Scope & Open-Horizon Disclosure**: " + bounds["completeness_caveat"],
+        "",
+        "> **Publication boundary**: This is raw bounded search output. Apply the frozen-corpus disposition in EXPERIMENTS/dynamic_bmc/V4_TRACE_DISPOSITION.csv only to the reviewed snapshot. A new run requires its own review.",
         "",
         "## 1. Search Architecture & Differential Verification Summary",
         "",
@@ -159,7 +161,7 @@ def _render_report(manifest: Dict[str, Any], traces: List[Dict[str, Any]]) -> st
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run Dynamic Multi-Step Stateful 50-Jurisdiction Z3 BMC v3")
+    parser = argparse.ArgumentParser(description="Run Dynamic Multi-Step Stateful 50-Jurisdiction Z3 BMC v4")
     parser.add_argument("--max-depth", type=int, default=6, help="Maximum trajectory depth k >= 1 (default: 6)")
     parser.add_argument("--max-per-bucket", type=int, default=10, help="Max distinct irreducible witnesses per (k, category)")
     parser.add_argument("--max-cegar-attempts", type=int, default=None, help="Max CEGAR solver checks per (k, category); default 120 (k<=3) / 200 (k>=4)")
@@ -207,7 +209,7 @@ def main() -> int:
     agg = manifest["aggregate_counts"]
     rep = manifest["python_differential_replay"]
     print(
-        f"Dynamic BMC v3 k=1..{args.max_depth} complete in {agg['total_runtime_sec']}s | "
+        f"Dynamic BMC v4 k=1..{args.max_depth} complete in {agg['total_runtime_sec']}s | "
         f"Accepted SAT={agg['total_sat_witnesses']} (Raw={agg['total_raw_sat_candidates']}, "
         f"RejectedReducible={agg['total_rejected_reducible']}), "
         f"UNSAT={agg['total_unsat_checks']}, UNKNOWN={agg['total_unknown_checks']} | "
