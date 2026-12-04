@@ -1,0 +1,2214 @@
+{
+  "manifest_schema_version": "1.1.0-approved-v1.1",
+  "run_id": "approved-v1.1-001",
+  "created_at_utc": "2026-12-04T03:03:53.741205+00:00",
+  "governance_track": "TRACK_2_APPROVED_MODEL_v1.1",
+  "rule_approval_status": "APPROVED_MODEL_v1.1",
+  "epistemic_disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+  "authorization_basis": {
+    "release_basis": "PI-Authorized Track-2 Release v1.1 (building on DEC-024)",
+    "baseline_commit": "d1ac165",
+    "red_team_report": "INDEPENDENT_REVIEW/stage2_adversarial/round5_reverification/ROUND5_REPORT.md",
+    "disputes_closed": "17/17 (DSP-009..DSP-025)",
+    "probes_verified": "6/6 SURVIVES_AS_EXPLORATORY_QUESTION",
+    "scope": "Core Kernel + Probes 1-6 (MODEL/approved/v1.0/ remains frozen untouched)"
+  },
+  "epistemic_warnings": [
+    "FINITE CANDIDATE DOMAIN != EXHAUSTIVE SEARCH OF THE SCHENGEN LEGAL SYSTEM.",
+    "PYTHON ORACLE REPLAY CHECKS IMPLEMENTATION CONSISTENCY ONLY, NOT INDEPENDENT LEGAL TRUTH.",
+    "SAT WITNESS COUNT IS NOT A QUALITY METRIC.",
+    "PROBES 1, 2, AND 4 PARAMETERIZE ABSTRACTED DOMESTIC PROCEDURAL TRIGGERS (NAT-PROC-*) PER 05B ROUND-5 DSP-002 DISCLOSURE.",
+    "PROBE 6'S 7 NATIONAL RENEWAL REGIMES ARE ANCHORED ON [L1] DG HOME ANNEX 22 (11/08/2026) + CITED STATUTES IN LEGAL/NATIONAL/{DE,FR,IT,ES,PL,HU}/ (EXCLUDING UNRELATED [L5] SUB-CLAUSES)."
+  ],
+  "environment": {
+    "python_version": "3.11.2",
+    "platform": "Linux-6.8.0-1062-oracle-aarch64-with-glibc2.36",
+    "solver_name": "Z3",
+    "solver_version": "4.15.4"
+  },
+  "aggregate_counts": {
+    "probe_count": 6,
+    "total_distinct_queries": 88,
+    "total_solver_calls": 94,
+    "primary_sat": 6,
+    "control_sat": 6,
+    "optimize_passes": 6,
+    "total_sat": 31,
+    "total_unsat": 57,
+    "total_unknown": 0,
+    "all_differential_oracle_checks_passed": true
+  },
+  "probes": [
+    {
+      "probe_id": "PROBE_1_EES_ART35_6_DAY91_OVERSTAY",
+      "title": "Short-Stay EES Entry -> In-Country Residence Permit -> Lawful 5-Working-Day Art. 35(6) Window -> Day-91 Overstayer Flag",
+      "engines": [
+        "B_TEMPORAL",
+        "D_DB_INCONSISTENCY",
+        "E_RIGHTS_LOSS"
+      ],
+      "classification_track": "TRACK1_LAWFUL_SYSTEMIC_ANOMALY",
+      "rule_status": "APPROVED_MODEL_v1.1",
+      "epistemic_label": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+      "invoked_approved_rules": [
+        {
+          "rule_id": "EU-SBC-01",
+          "instrument": "Regulation (EU) 2016/399 (Schengen Borders Code \u2014 CELEX 32016R0399)",
+          "article_pinpoint": "Art. 6(1)-(2) & Art. 14",
+          "summary": "External border entry check evaluates valid travel document, visa/ETIAS/permit, 90/180 short-stay conditions, SIS alerts, and substantive entitlement.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0001"
+          ]
+        },
+        {
+          "rule_id": "EU-SBC-03",
+          "instrument": "Regulation (EU) 2016/399 (Schengen Borders Code \u2014 CELEX 32016R0399)",
+          "article_pinpoint": "Art. 12 & Art. 14 (with EES Art. 12(3) / Art. 16)",
+          "summary": "Rebuttable duration-of-stay presumption, exit border event recording, and reasoned written refusal taking immediate effect.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0001",
+            "CLM-0003"
+          ]
+        },
+        {
+          "rule_id": "EU-EES-01",
+          "instrument": "Regulation (EU) 2017/2226 (EES) & Regulation (EU) 2025/1534 (CELEX 32017R2226 / 32025R1534)",
+          "article_pinpoint": "Art. 2(3)-(4) & Reg 2025/1534 progressive cutover",
+          "summary": "Identity-category EES/ETIAS exemptions (permit/Art. 10-20 card holders) and t_cutover EES operational switch.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_legal_effect",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0003"
+          ]
+        },
+        {
+          "rule_id": "EU-EES-02",
+          "instrument": "Regulation (EU) 2017/2226 (EES \u2014 CELEX 32017R2226)",
+          "article_pinpoint": "Arts. 11, 12(3), 34 & 35(5)-(7)",
+          "summary": "Automated 90/180 calculator, <=5 working-day advance erasure upon permit/nationality acquisition (Art. 35(6)), and DB rectification leaving crossing_history immutable.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0003"
+          ]
+        },
+        {
+          "rule_id": "EU-IO-01",
+          "instrument": "Regulation (EU) 2019/817 (Interoperability \u2014 CELEX 32019R0817)",
+          "article_pinpoint": "Art. 1(2) & Arts. 25-34",
+          "summary": "MID biographical/transliteration YELLOW link detection, manual Art. 29/33 verification (WHITE), and eu-LISA DB synchronization (never creates substantive entitlements).",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0005"
+          ]
+        },
+        {
+          "rule_id": "NAT-PROC-RESIDENCE-ISSUE",
+          "instrument": "Abstracted Domestic Procedural Trigger (National Law / Dir (EU) 2024/1233 / Reg (EC) 1030/2002)",
+          "article_pinpoint": "Permit Application & Issuance Trigger (05B Round-5 DSP-002 Disclosure)",
+          "summary": "Abstracts Member State domestic/Directive procedural trigger granting NATIONAL_RESIDENCE stay basis at t_legal_effect beneath directly applicable EES/SBC/SIS rules.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "ABSTRACTED_DOMESTIC_PROCEDURAL_TRIGGER",
+          "temporal_anchor": "t_legal_effect",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0080",
+            "CLM-0085"
+          ]
+        }
+      ],
+      "raw_variable_domains": {
+        "t_enter": "[0, 30]",
+        "t_apply": "[1, 120]",
+        "t_permit_effect": "[1, 120]",
+        "t_permit_decision": "[1, 120]",
+        "t_permit_service": "[1, 120]",
+        "t_erase_db_entry": "[1, 150]",
+        "t_erase_db_visible": "[1, 150]",
+        "t_eval": "[1, 120]"
+      },
+      "exact_encoded_constraints": [
+        "t_enter <= t_apply <= t_permit_decision <= t_permit_service",
+        "t_apply <= t_permit_effect AND t_eval >= t_enter",
+        "t_erase_db_entry >= t_permit_decision AND t_erase_db_visible >= t_erase_db_entry",
+        "t_erase_db_visible - t_permit_decision <= 7 (EES Art. 35(6) 5-working-day lawful ceiling)",
+        "ees_overstay_flag == (t_eval < t_erase_db_visible AND (t_eval - t_enter + 1) > 90)",
+        "actual_overstay == (t_eval < t_permit_effect AND (t_eval - t_enter + 1) > 90)",
+        "PRIMARY TARGET: t_permit_effect <= t_permit_decision AND t_permit_effect <= t_enter + 89 AND t_eval >= t_permit_service AND ees_overstay_flag AND NOT actual_overstay"
+      ],
+      "pruning_symmetry_blocking_clauses": [
+        "Single-jurisdiction symmetry reduction to MS_A",
+        "Track-2 restriction: ActProvenance == LAWFUL_STATUTORY_ACT only",
+        "Optimization minimizes (t_eval - t_enter), (t_erase_db_visible - t_permit_decision), and t_enter"
+      ],
+      "timeout_cap_ms": 5000,
+      "searched_combinations": 5,
+      "sat_count": 2,
+      "unsat_count": 3,
+      "unknown_count": 0,
+      "unexplored_space_disclosure": "Bounded to single short-stay entry, integer day ticks in [0, 150], and 1 Member State (MS_A). Rolling 90/180 multi-entry calculation is implemented in SchengenOracle; Z3 Probe 1 models single-entry timing.",
+      "solver_runtime_ms": 199.732,
+      "primary_query_result": "SAT",
+      "control_queries": [
+        {
+          "query_name": "instant_art35_6_erasure_before_eval",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 0.146
+        },
+        {
+          "query_name": "within_90_day_window_no_overstayer_flag",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 0.12
+        },
+        {
+          "query_name": "art35_6_erasure_lag_gt_7_days_unlawful",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 0.109
+        },
+        {
+          "query_name": "actual_overstay_satisfiable_without_valid_stay_basis",
+          "expected": "SAT",
+          "actual": "SAT",
+          "passed": true,
+          "runtime_ms": 2.362
+        }
+      ],
+      "minimized_witness": {
+        "t_enter": 0,
+        "t_apply": 1,
+        "t_permit_effect": 1,
+        "t_permit_decision": 90,
+        "t_permit_service": 90,
+        "t_erase_db_entry": 90,
+        "t_erase_db_visible": 91,
+        "t_eval": 90,
+        "inclusive_ees_days_at_eval": 91,
+        "art35_6_erasure_lag_days": 1
+      },
+      "differential_oracle_verification": {
+        "agreed": true,
+        "replay_ok": true,
+        "invariants": {
+          "p1_precondition_soundness": true,
+          "p3_history_immutability": true,
+          "p4_sync_non_creation": true
+        },
+        "z3_expected": {
+          "ees_reports_overstayer": true,
+          "actual_overstayer": false
+        },
+        "oracle_actual": {
+          "ees_reports_overstayer": true,
+          "actual_overstayer": false
+        },
+        "final_ees_calc_days": 91,
+        "final_crossing_history_len": 1
+      },
+      "cluster_signature": "a0c390f22a16d55d",
+      "research_questions_for_legal_team": [
+        "Even within the lawful 5-working-day ceiling of EES Reg Art. 35(6) (<=7 calendar days), when a residence permit is granted near Day 84-89, an automated Day-91 EES overstayer flag can fire before erasure completes: does Art. 35(5)/SBC Art. 12(2) automatically suppress adverse consequences without border-guard rebuttal?",
+        "When an automated EES Art. 12 overstayer flag is generated solely during the lawful 5-working-day Art. 35(6) erasure window while domestic residence is already in effect, what carrier/border safeguards prevent wrongful Art. 14 refusal or SIS return-alert escalation?",
+        "Does an in-country RENEWAL_RECEIPT (not notified under SBC Art. 39) also trigger EES Art. 35(6) erasure, or is EES erasure restricted to issued residence permits / D-visas?"
+      ],
+      "primary_sat": 1,
+      "control_sat": 1,
+      "optimize_passes": 1,
+      "total_solver_calls": 6
+    },
+    {
+      "probe_id": "PROBE_2_SIS_SUSPENSION_SYNC_LAG_REFUSAL",
+      "title": "MS-A Residence Permit + MS-B SIS Art. 24 Alert -> Judicial Suspension at t_service -> Delayed t_db_visible Deletion -> MS-C Non-Transit Refusal",
+      "engines": [
+        "B_TEMPORAL",
+        "C_CROSS_BORDER",
+        "D_DB_INCONSISTENCY",
+        "E_RIGHTS_LOSS"
+      ],
+      "classification_track": "TRACK1_LAWFUL_SYSTEMIC_ANOMALY",
+      "rule_status": "APPROVED_MODEL_v1.1",
+      "epistemic_label": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+      "invoked_approved_rules": [
+        {
+          "rule_id": "EU-SIS-01",
+          "instrument": "Regulation (EU) 2018/1860 (SIS Return \u2014 CELEX 32018R1860)",
+          "article_pinpoint": "Arts. 3, 6 & 14(1)",
+          "summary": "SIS return-alert lifecycle and deletion upon withdrawn/annulled return decision (parallel textual gap with Art. 40(2) suspension).",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0004"
+          ]
+        },
+        {
+          "rule_id": "EU-SIS-02",
+          "instrument": "Regulation (EU) 2018/1861 (SIS Borders \u2014 CELEX 32018R1861)",
+          "article_pinpoint": "Arts. 24 & 26",
+          "summary": "Enters SIS Art. 24 refusal-of-entry alert and enforces heightened Dir 2004/38 threshold under Art. 26.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0004"
+          ]
+        },
+        {
+          "rule_id": "EU-SIS-03",
+          "instrument": "Regulation (EU) 2018/1861 (SIS Borders \u2014 CELEX 32018R1861)",
+          "article_pinpoint": "Arts. 27-30, 39 & 40(1)(a), 40(2)",
+          "summary": "SIRENE prior/a-posteriori consultation on permit conflicts and SIS alert deletion/withdrawal (central visibility lags until t_db_visible).",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0004"
+          ]
+        },
+        {
+          "rule_id": "EU-SBC-01",
+          "instrument": "Regulation (EU) 2016/399 (Schengen Borders Code \u2014 CELEX 32016R0399)",
+          "article_pinpoint": "Art. 6(1)-(2) & Art. 14",
+          "summary": "External border entry check evaluates valid travel document, visa/ETIAS/permit, 90/180 short-stay conditions, SIS alerts, and substantive entitlement.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0001"
+          ]
+        },
+        {
+          "rule_id": "EU-SBC-02",
+          "instrument": "Regulation (EU) 2016/399 (Schengen Borders Code \u2014 CELEX 32016R0399)",
+          "article_pinpoint": "Art. 6(5)(a)",
+          "summary": "Mandatory transit exception authorising entry to reach permit/D-visa-issuing MS despite another MS's SIS alert, absent transit-MS national alert.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0001"
+          ]
+        },
+        {
+          "rule_id": "EU-IO-01",
+          "instrument": "Regulation (EU) 2019/817 (Interoperability \u2014 CELEX 32019R0817)",
+          "article_pinpoint": "Art. 1(2) & Arts. 25-34",
+          "summary": "MID biographical/transliteration YELLOW link detection, manual Art. 29/33 verification (WHITE), and eu-LISA DB synchronization (never creates substantive entitlements).",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0005"
+          ]
+        },
+        {
+          "rule_id": "NAT-PROC-APPEAL-SUSPEND",
+          "instrument": "Abstracted Domestic Procedural Trigger (Dir 2008/115/EC Art. 13(2) / National Admin Procedure)",
+          "article_pinpoint": "Appeal & Judicial Suspension at t_service (05B Round-5 DSP-002 Disclosure)",
+          "summary": "Abstracts appeal filing and court-ordered judicial suspension taking legal effect upon service (t_service) beneath SIS Reg Art. 40 sync rules.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "ABSTRACTED_DOMESTIC_PROCEDURAL_TRIGGER",
+          "temporal_anchor": "t_service",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0007"
+          ]
+        }
+      ],
+      "raw_variable_domains": {
+        "t_alert_effect": "[1, 20]",
+        "t_alert_visible": "[1, 20]",
+        "t_appeal": "[2, 30]",
+        "t_suspend_decision": "[3, 40]",
+        "t_suspend_service": "[3, 40]",
+        "t_withdraw_db_entry": "[3, 60]",
+        "t_withdraw_db_visible": "[3, 60]",
+        "t_approach_ms_c": "[1, 50]",
+        "transit_to_issuing_ms": "Bool",
+        "on_ms_c_national_alert": "Bool"
+      },
+      "exact_encoded_constraints": [
+        "t_alert_effect <= t_alert_visible < t_appeal <= t_suspend_decision <= t_suspend_service",
+        "t_withdraw_db_entry >= t_suspend_decision AND t_withdraw_db_visible >= t_withdraw_db_entry",
+        "t_approach_ms_c >= t_withdraw_db_entry",
+        "judicial_suspension_active == (t_approach_ms_c >= t_suspend_service)",
+        "ms_c_sees_active_sis == (t_approach_ms_c >= t_alert_visible AND t_approach_ms_c < t_withdraw_db_visible)",
+        "sbc_art6_5a_transit_override == (transit_to_issuing_ms AND Not(on_ms_c_national_alert))",
+        "ms_c_refusal_sis == (ms_c_sees_active_sis AND Not(sbc_art6_5a_transit_override))",
+        "PRIMARY TARGET (ordinary non-transit entry): transit_to_issuing_ms == False AND on_ms_c_national_alert == False AND judicial_suspension_active AND ms_c_refusal_sis"
+      ],
+      "pruning_symmetry_blocking_clauses": [
+        "3-state symmetry reduction (MS_A=permit, MS_B=alert, MS_C=border)",
+        "Track-2 restriction: ActProvenance == LAWFUL_STATUTORY_ACT only",
+        "Explicit non-transit entry branch (transit_to_issuing_ms=False) separated from SBC Art. 6(5)(a) transit override",
+        "Optimization minimizes t_approach_ms_c and sync lag window"
+      ],
+      "timeout_cap_ms": 5000,
+      "searched_combinations": 4,
+      "sat_count": 1,
+      "unsat_count": 3,
+      "unknown_count": 0,
+      "unexplored_space_disclosure": "Bounded to 3 Member States (MS_A, MS_B, MS_C) and 1 SIS Art. 24 alert cycle. Models ordinary non-transit MS-C entry vs SBC Art. 6(5)(a) transit override; does not exhaustively model Art. 25/27-30 SIRENE deadline expiry outcomes.",
+      "solver_runtime_ms": 31.277,
+      "primary_query_result": "SAT",
+      "control_queries": [
+        {
+          "query_name": "zero_sync_lag_withdraw_visible_before_approach",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 0.193
+        },
+        {
+          "query_name": "approach_before_service_no_active_suspension",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.877
+        },
+        {
+          "query_name": "sbc_art6_5a_transit_to_issuing_ms_prevents_sis_refusal",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.078
+        }
+      ],
+      "minimized_witness": {
+        "t_alert_effect": 1,
+        "t_alert_visible": 1,
+        "t_appeal": 2,
+        "t_suspend_decision": 3,
+        "t_suspend_service": 3,
+        "t_withdraw_db_entry": 3,
+        "t_withdraw_db_visible": 4,
+        "t_approach_ms_c": 3,
+        "transit_to_issuing_ms": false,
+        "on_ms_c_national_alert": false
+      },
+      "differential_oracle_verification": {
+        "agreed": true,
+        "replay_ok": true,
+        "invariants": {
+          "p1_precondition_soundness": true,
+          "p3_history_immutability": true,
+          "p4_sync_non_creation": true
+        },
+        "z3_expected": {
+          "last_border_outcome": "REFUSED_SIS_ART24",
+          "judicial_suspension_active": true,
+          "ms_a_permit_valid": true
+        },
+        "oracle_actual": {
+          "last_border_outcome": "REFUSED_SIS_ART24",
+          "judicial_suspension_active": true,
+          "ms_a_permit_valid": true
+        },
+        "sirene_consultations": 1
+      },
+      "cluster_signature": "49f886464d540cd1",
+      "research_questions_for_legal_team": [
+        "Under Reg 2018/1861 Art. 40(1)(a) and Art. 24, when MS-B's court grants judicial suspension effective at t_service while central SIS still shows the alert due to sync lag, must MS-C refuse an ordinary non-transit short-stay entry or recognize the served suspension order?",
+        "Under Reg 2018/1861 Art. 28, can MS-B even enter or maintain an active SIS Art. 24 alert while a SIRENE consultation with permit-issuing MS-A is still PENDING, or must entry of the alert await prior consultation?",
+        "Where the traveler instead transits via MS-C to permit-issuing MS-A (`transit_to_issuing_ms=True`) and is not on MS-C's national alert list, SBC Art. 6(5)(a) overrides SIS refusal: does an un-notified national renewal receipt trigger the same Art. 6(5)(a) transit right?"
+      ],
+      "primary_sat": 1,
+      "control_sat": 0,
+      "optimize_passes": 1,
+      "total_solver_calls": 5
+    },
+    {
+      "probe_id": "PROBE_3_PASSPORT_TRANSLIT_ETIAS_MID_LOCKOUT",
+      "title": "Passport Replacement + Transliteration Change -> ETIAS Invalidation + MID YELLOW Link -> Border Lockout Despite Derived Entitlement",
+      "engines": [
+        "D_DB_INCONSISTENCY",
+        "E_RIGHTS_LOSS",
+        "F_CIRCUMVENTION"
+      ],
+      "classification_track": "TRACK1_LAWFUL_SYSTEMIC_ANOMALY",
+      "rule_status": "APPROVED_MODEL_v1.1",
+      "epistemic_label": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+      "invoked_approved_rules": [
+        {
+          "rule_id": "EU-ETIAS-01",
+          "instrument": "Regulation (EU) 2018/1240 (ETIAS \u2014 CELEX 32018R1240)",
+          "article_pinpoint": "Art. 2(1)-(2)",
+          "summary": "Mandatory ETIAS scope for Annex II visa-exempt TCNs and statutory exemptions for residence-permit/D-visa/Art. 10-20 card holders.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0089"
+          ]
+        },
+        {
+          "rule_id": "EU-ETIAS-02",
+          "instrument": "Regulation (EU) 2018/1240 (ETIAS \u2014 CELEX 32018R1240)",
+          "article_pinpoint": "Arts. 20, 33 & 34",
+          "summary": "Automated ETIAS cross-checks against EES/VIS/SIS/CIR-MID routing hits to human ENU adjudication.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_decision",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0089"
+          ]
+        },
+        {
+          "rule_id": "EU-ETIAS-03",
+          "instrument": "Regulation (EU) 2018/1240 (ETIAS \u2014 CELEX 32018R1240)",
+          "article_pinpoint": "Art. 36",
+          "summary": "Passport replacement supersedes old passport and invalidates single-passport-bound ETIAS travel authorisation.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_legal_effect",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0089"
+          ]
+        },
+        {
+          "rule_id": "EU-IO-01",
+          "instrument": "Regulation (EU) 2019/817 (Interoperability \u2014 CELEX 32019R0817)",
+          "article_pinpoint": "Art. 1(2) & Arts. 25-34",
+          "summary": "MID biographical/transliteration YELLOW link detection, manual Art. 29/33 verification (WHITE), and eu-LISA DB synchronization (never creates substantive entitlements).",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0005"
+          ]
+        },
+        {
+          "rule_id": "EU-SBC-01",
+          "instrument": "Regulation (EU) 2016/399 (Schengen Borders Code \u2014 CELEX 32016R0399)",
+          "article_pinpoint": "Art. 6(1)-(2) & Art. 14",
+          "summary": "External border entry check evaluates valid travel document, visa/ETIAS/permit, 90/180 short-stay conditions, SIS alerts, and substantive entitlement.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0001"
+          ]
+        }
+      ],
+      "raw_variable_domains": {
+        "t_change_pp": "[1, 20]",
+        "t_sync": "[2, 30]",
+        "t_border": "[3, 40]",
+        "has_valid_passport": "Bool",
+        "has_valid_stay_basis": "Bool",
+        "has_sis_refusal_alert": "Bool",
+        "bio_changed": "Bool",
+        "new_etias_issued": "Bool",
+        "mid_verified": "Bool"
+      },
+      "exact_encoded_constraints": [
+        "t_change_pp <= t_sync <= t_border",
+        "substantive_entitlement == (has_valid_passport AND has_valid_stay_basis AND Not(has_sis_refusal_alert))",
+        "etias_invalidated == Not(new_etias_issued)",
+        "mid_yellow_unverified == (bio_changed AND Not(mid_verified))",
+        "formal_border_refusal == (Not(substantive_entitlement) OR etias_invalidated)",
+        "manual_verification_hold == (substantive_entitlement AND Not(etias_invalidated) AND mid_yellow_unverified)",
+        "TARGET: substantive_entitlement AND etias_invalidated AND mid_yellow_unverified AND formal_border_refusal"
+      ],
+      "pruning_symmetry_blocking_clauses": [
+        "Binary transliteration profile abstraction (BIO_V1 vs BIO_V2)",
+        "Track-2 restriction: ActProvenance == LAWFUL_STATUTORY_ACT only"
+      ],
+      "timeout_cap_ms": 5000,
+      "searched_combinations": 5,
+      "sat_count": 1,
+      "unsat_count": 4,
+      "unknown_count": 0,
+      "unexplored_space_disclosure": "Bounded to 2 biographical profiles (BIO_V1, BIO_V2) and Annex II short-stay ETIAS context. Separates Reg 2019/817 Arts. 1(2) & 29 manual-verification hold from formal SBC Art. 14 refusal.",
+      "solver_runtime_ms": 15.841,
+      "primary_query_result": "SAT",
+      "control_queries": [
+        {
+          "query_name": "no_bio_change_cannot_trigger_mid_yellow",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.15
+        },
+        {
+          "query_name": "new_etias_and_no_bio_change_with_entitlement_no_lockout",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.032
+        },
+        {
+          "query_name": "invalid_passport_cannot_confer_substantive_entitlement",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 0.108
+        },
+        {
+          "query_name": "mid_yellow_alone_with_valid_new_etias_cannot_issue_formal_refusal",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.005
+        }
+      ],
+      "minimized_witness": {
+        "t_change_pp": 1,
+        "t_sync": 2,
+        "t_border": 3,
+        "has_valid_passport": true,
+        "has_valid_stay_basis": true,
+        "has_sis_refusal_alert": false,
+        "bio_changed": true,
+        "new_etias_issued": false,
+        "mid_verified": false,
+        "substantive_entitlement": true
+      },
+      "differential_oracle_verification": {
+        "agreed": true,
+        "replay_ok": true,
+        "invariants": {
+          "p1_precondition_soundness": true,
+          "p3_history_immutability": true,
+          "p4_sync_non_creation": true
+        },
+        "z3_expected": {
+          "last_border_outcome": "LOCKED_ETIAS_AND_MID_YELLOW",
+          "substantive_entry_right": "PERMITTED",
+          "has_unverified_yellow_mid": true
+        },
+        "oracle_actual": {
+          "last_border_outcome": "LOCKED_ETIAS_AND_MID_YELLOW",
+          "substantive_entry_right": "PERMITTED",
+          "has_unverified_yellow_mid": true
+        }
+      },
+      "cluster_signature": "4ef76ee6debe942e",
+      "research_questions_for_legal_team": [
+        "Under Reg 2018/1240 (ETIAS) Art. 36, does passport replacement with a transliteration change require an entirely new ETIAS application, and can an automated MID YELLOW link under Reg 2019/817 Arts. 28-33 stall a newly applied ETIAS or residence-permit holder in second-line manual verification?",
+        "Under Reg 2019/817 Art. 33, which authority bears statutory competence to manually verify and resolve a MID YELLOW link to WHITE (same person) before physical arrival at the external border?",
+        "Confirmed in model: per Reg 2019/817 Arts. 1(2) & 29, an unverified MID YELLOW link alone triggers manual verification hold, not formal SBC Art. 14 refusal \u2014 does carrier liability under Art. 26 CISA still create de facto boarding denial prior to border arrival?"
+      ],
+      "primary_sat": 1,
+      "control_sat": 0,
+      "optimize_passes": 1,
+      "total_solver_calls": 6
+    },
+    {
+      "probe_id": "PROBE_4_LEAN_P5_NON_COMMUTATIVITY",
+      "title": "Lean P5 Non-Commutativity: Full 4-Action Pair Matrix From Verified Reachable States",
+      "engines": [
+        "P5_NON_COMMUTATIVITY",
+        "B_TEMPORAL",
+        "D_DB_INCONSISTENCY"
+      ],
+      "classification_track": "TRACK1_LAWFUL_SYSTEMIC_ANOMALY",
+      "rule_status": "APPROVED_MODEL_v1.1",
+      "epistemic_label": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+      "invoked_approved_rules": [
+        {
+          "rule_id": "NAT-PROC-DOC-REVOKE",
+          "instrument": "Abstracted Domestic Procedural Trigger (National Law / Visa Code Reg (EC) 810/2009 Art. 34(2) / VIS Reg Art. 13)",
+          "article_pinpoint": "Ex Nunc Document Revocation Trigger (05B Round-5 DSP-002 Disclosure)",
+          "summary": "Abstracts ex nunc revocation trigger terminating document validity at t_legal_effect and queueing VIS/ETIAS sync.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "ABSTRACTED_DOMESTIC_PROCEDURAL_TRIGGER",
+          "temporal_anchor": "t_legal_effect",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0086",
+            "CLM-0088"
+          ]
+        },
+        {
+          "rule_id": "EU-IO-01",
+          "instrument": "Regulation (EU) 2019/817 (Interoperability \u2014 CELEX 32019R0817)",
+          "article_pinpoint": "Art. 1(2) & Arts. 25-34",
+          "summary": "MID biographical/transliteration YELLOW link detection, manual Art. 29/33 verification (WHITE), and eu-LISA DB synchronization (never creates substantive entitlements).",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0005"
+          ]
+        },
+        {
+          "rule_id": "EU-EES-01",
+          "instrument": "Regulation (EU) 2017/2226 (EES) & Regulation (EU) 2025/1534 (CELEX 32017R2226 / 32025R1534)",
+          "article_pinpoint": "Art. 2(3)-(4) & Reg 2025/1534 progressive cutover",
+          "summary": "Identity-category EES/ETIAS exemptions (permit/Art. 10-20 card holders) and t_cutover EES operational switch.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_legal_effect",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0003"
+          ]
+        },
+        {
+          "rule_id": "EU-EES-02",
+          "instrument": "Regulation (EU) 2017/2226 (EES \u2014 CELEX 32017R2226)",
+          "article_pinpoint": "Arts. 11, 12(3), 34 & 35(5)-(7)",
+          "summary": "Automated 90/180 calculator, <=5 working-day advance erasure upon permit/nationality acquisition (Art. 35(6)), and DB rectification leaving crossing_history immutable.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_db_visible",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0003"
+          ]
+        }
+      ],
+      "raw_variable_domains": {
+        "op_a": "{0: Revoke, 1: Synchronize, 2: ChangeResidenceStatus, 3: Delete}",
+        "op_b": "{0: Revoke, 1: Synchronize, 2: ChangeResidenceStatus, 3: Delete}",
+        "init_res_valid": "Bool",
+        "init_ees_present": "Bool",
+        "init_ees_erased": "Bool",
+        "init_ees_exempt": "Bool",
+        "init_ees_open": "Bool",
+        "init_ees_calc_days": "[0, 11]",
+        "init_vis_status": "{0: VALID, 1: REVOKED_EX_NUNC}",
+        "init_q_ees_erase": "Bool",
+        "init_q0_vis": "{-1: EMPTY, 0: VALID, 1: REVOKED_EX_NUNC}",
+        "init_q1_vis": "{-1: EMPTY, 0: VALID, 1: REVOKED_EX_NUNC}"
+      },
+      "exact_encoded_constraints": [
+        "op_a < op_b over all 6 distinct unordered pairs (representing all 12 off-diagonal ordered pairs in 4x4 matrix)",
+        "Reachability constraints linking init_res_valid, init_ees_exempt, init_ees_erased, init_ees_open, init_ees_calc_days, init_q_ees_erase, init_q0_vis, init_q1_vis",
+        "Delete(EES) precondition aligned with SchengenOracle: (ees_exempt OR res_valid) AND ees_present AND Not(ees_erased)",
+        "Synchronize models exact 2-slot FIFO queue flushing AND rolling EES calc_days update (1 -> 11) on non-erased open EES entries",
+        "both_ok_ab == True AND both_ok_ba == True AND state_diverges == True"
+      ],
+      "pruning_symmetry_blocking_clauses": [
+        "op_a < op_b removes duplicate swapped action pairs",
+        "4-action candidate set at fixed clock=10 from reachable initial states",
+        "Primary witness optimization pinned 1-to-1 to _build_reachable_probe4_state while pair_matrix_scan explores all reachable initial states"
+      ],
+      "timeout_cap_ms": 5000,
+      "searched_combinations": 10,
+      "sat_count": 4,
+      "unsat_count": 6,
+      "unknown_count": 0,
+      "unexplored_space_disclosure": "Exhaustively checks all 6 unordered pairs (12 ordered pairs) in the 4-action subset at clock=10 and discovers all 3 non-commuting pairs: (Revoke, Synchronize), (Revoke, ChangeResidenceStatus), and (Synchronize, Delete). Does not check the remaining 11 of 15 actions (15x14/2 = 105 pairs) or multi-step POR diamonds.",
+      "solver_runtime_ms": 122.221,
+      "primary_query_result": "SAT",
+      "control_queries": [
+        {
+          "query_name": "change_residence_status_vs_delete_fails_when_not_exempt_and_no_permit",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 7.11
+        },
+        {
+          "query_name": "sync_and_change_residence_status_never_diverge",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.371
+        },
+        {
+          "query_name": "revoke_and_delete_never_both_ok_in_both_orders",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.162
+        }
+      ],
+      "minimized_witness": {
+        "op_a_code": 0,
+        "op_a_name": "Revoke",
+        "op_b_code": 1,
+        "op_b_name": "Synchronize",
+        "init_res_valid": true,
+        "init_ees_present": true,
+        "init_ees_erased": false,
+        "init_ees_exempt": true,
+        "init_ees_open": true,
+        "init_ees_calc_days": 1,
+        "init_vis_status": "VALID",
+        "init_q_ees_erase": true,
+        "non_commuting_pairs_discovered": [
+          "(Revoke, Synchronize)",
+          "(Revoke, ChangeResidenceStatus)",
+          "(Synchronize, Delete)"
+        ],
+        "pair_matrix_scan": [
+          {
+            "pair": "(Revoke, Synchronize)",
+            "result": "SAT"
+          },
+          {
+            "pair": "(Revoke, ChangeResidenceStatus)",
+            "result": "SAT"
+          },
+          {
+            "pair": "(Revoke, Delete)",
+            "result": "UNSAT"
+          },
+          {
+            "pair": "(Synchronize, ChangeResidenceStatus)",
+            "result": "UNSAT"
+          },
+          {
+            "pair": "(Synchronize, Delete)",
+            "result": "SAT"
+          },
+          {
+            "pair": "(ChangeResidenceStatus, Delete)",
+            "result": "UNSAT"
+          }
+        ]
+      },
+      "differential_oracle_verification": {
+        "agreed": true,
+        "replay_ok": true,
+        "invariants_branch_ab": {
+          "p1_precondition_soundness": true,
+          "p3_history_immutability": true,
+          "p4_sync_non_creation": true
+        },
+        "invariants_branch_ba": {
+          "p1_precondition_soundness": true,
+          "p3_history_immutability": true,
+          "p4_sync_non_creation": true
+        },
+        "z3_expected": {
+          "non_commutative_both_ok": true,
+          "states_equal": false
+        },
+        "oracle_actual": {
+          "non_commutative_both_ok": true,
+          "states_equal": false
+        },
+        "branch_ab_vis_status": [
+          "REVOKED_EX_NUNC"
+        ],
+        "branch_ab_sync_queue_len": 0,
+        "branch_ba_vis_status": [
+          "VALID"
+        ],
+        "branch_ba_sync_queue_len": 1,
+        "additional_pair_verifications": [
+          {
+            "pair": "(Revoke, Synchronize)",
+            "both_ok": true,
+            "states_equal": false,
+            "non_commutative_confirmed": true,
+            "branch_ab_ees_calc_days": 1,
+            "branch_ba_ees_calc_days": 1
+          },
+          {
+            "pair": "(Revoke, ChangeResidenceStatus)",
+            "both_ok": true,
+            "states_equal": false,
+            "non_commutative_confirmed": true,
+            "branch_ab_ees_calc_days": 1,
+            "branch_ba_ees_calc_days": 1
+          },
+          {
+            "pair": "(Synchronize, Delete)",
+            "both_ok": true,
+            "states_equal": false,
+            "non_commutative_confirmed": true,
+            "branch_ab_ees_calc_days": 11,
+            "branch_ba_ees_calc_days": 1
+          }
+        ]
+      },
+      "cluster_signature": "7d52ccd2defaf949",
+      "research_questions_for_legal_team": [
+        "When an administrative revocation (Revoke) and an eu-LISA central synchronization batch (Synchronize) occur at the same legal instant, does EU law specify deterministic serialization so stale VALID status does not persist in VIS?",
+        "When Revoke(RES_1) and ChangeResidenceStatus(TCN_RESIDENT) occur in the same tick, which legal rule establishes serialization priority between document revocation and statutory residence-status transition?",
+        "When Synchronize (EES rolling 90/180 calculator) and Delete(EES) under Art. 35(6) execute in the same tick without clearing prior calc_days, should EES erasure legally zero out historical calc_days alongside setting erased=True?",
+        "In Lean 4 P5 partial-order reduction (POR), which pairs of legal transitions can be proved genuinely independent (commuting) vs. requiring explicit serialization barriers?"
+      ],
+      "primary_sat": 1,
+      "control_sat": 0,
+      "optimize_passes": 1,
+      "total_solver_calls": 11
+    },
+    {
+      "probe_id": "PROBE_5_CARRIER_PREBOARD_RYANAIR_DENIAL",
+      "title": "Carrier Pre-Boarding Gatekeeping (Dir 2001/51 / CISA Art. 26) vs. Derived Dir 2004/38 Ryanair C-754/18 EU Family Card",
+      "engines": [
+        "A_CONFLICT",
+        "C_CROSS_BORDER",
+        "E_RIGHTS_LOSS"
+      ],
+      "classification_track": "TRACK1_LAWFUL_SYSTEMIC_ANOMALY",
+      "rule_status": "APPROVED_MODEL_v1.1",
+      "epistemic_label": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+      "invoked_approved_rules": [
+        {
+          "rule_id": "EU-CAR-02",
+          "instrument": "CISA Art. 26 & Council Directive 2001/51/EC (Carrier Liability Directive \u2014 CELEX 42000A0922(02) / 32001L0051)",
+          "article_pinpoint": "CISA Art. 26; Dir 2001/51/EC Arts. 2-4; CJEU C-754/18 Ryanair & C-412/17 Touring Tours",
+          "summary": "Carrier pre-boarding document verification and return/penalty liability under strict SBC Art. 39 gating without SBC Art. 14 written refusal or EES entry; internal Schengen carrier checks barred absent Art. 25 controls.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_DIRECTIVE_SCHENGEN_RELEVANT",
+          "temporal_anchor": "t_pre_boarding_check",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0018"
+          ]
+        },
+        {
+          "rule_id": "EU-API-01",
+          "instrument": "Council Directive 2004/82/EC (API Directive \u2014 CELEX 32004L0082)",
+          "article_pinpoint": "Arts. 3 & 4",
+          "summary": "Air carrier API transmission at check-in; expressly does not discharge CISA Art. 26 / Dir 2001/51/EC document-verification liability.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_DIRECTIVE_SCHENGEN_RELEVANT",
+          "temporal_anchor": "t_pre_boarding_check",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0019"
+          ]
+        },
+        {
+          "rule_id": "EU-PNR-01",
+          "instrument": "Directive (EU) 2016/681 (PNR Directive \u2014 CELEX 32016L0681)",
+          "article_pinpoint": "Arts. 8 & 14 (CJEU C-817/19 Ligue des droits humains)",
+          "summary": "Air carrier PNR reservation data transfer to PIUs constrained by Charter Arts. 7, 8 & 52(1) proportionality safeguards.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_DIRECTIVE",
+          "temporal_anchor": "t_pre_boarding_check",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0020"
+          ]
+        },
+        {
+          "rule_id": "EU-CHR-01",
+          "instrument": "Charter of Fundamental Rights of the European Union (CELEX 12012P/TXT)",
+          "article_pinpoint": "Arts. 7, 8, 18, 19, 47 & 52(1)",
+          "summary": "Primary-law constitutional floor guaranteeing effective judicial remedy (Art. 47), data protection (Arts. 7-8), non-refoulement (Arts. 18-19), and proportionality (Art. 52(1)).",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_PRIMARY_CONSTITUTIONAL_LAW",
+          "temporal_anchor": "t_pre_boarding_check",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0025"
+          ]
+        },
+        {
+          "rule_id": "EU-FM-01",
+          "instrument": "Directive 2004/38/EC (Free Movement \u2014 CELEX 32004L0038)",
+          "article_pinpoint": "Arts. 3(1), 5(2), 5(4), 10 & 20",
+          "summary": "Derived EU free-movement family entitlement (mobile EU sponsor + accompanying/joining + valid card/proven link; C-434/09 McCarthy & C-754/18 Ryanair).",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_DIRECTIVE_WITH_DIRECT_EFFECT_AND_PRIMARY_TREATY_ANCHOR",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0006"
+          ]
+        },
+        {
+          "rule_id": "EU-FM-02",
+          "instrument": "Directive 2004/38/EC (Free Movement \u2014 CELEX 32004L0038)",
+          "article_pinpoint": "Arts. 27 & 28 (CJEU C-503/03 Commission v Spain)",
+          "summary": "Bars automatic SIS Art. 24 refusal for qualifying EU family members absent individualized Art. 27 genuine, present, sufficiently serious threat.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_DIRECTIVE_WITH_DIRECT_EFFECT_AND_PRIMARY_TREATY_ANCHOR",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0006"
+          ]
+        },
+        {
+          "rule_id": "EU-SBC-04",
+          "instrument": "Regulation (EU) 2016/399 as amended by Reg (EU) 2024/1717 (CELEX 32016R0399 / 32024R1717)",
+          "article_pinpoint": "Art. 39 (notified residence permits list)",
+          "summary": "Member State notification of Art. 2(16)(a)/(b) residence permits governing Schengen-wide border recognition.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0001",
+            "CLM-0010"
+          ]
+        }
+      ],
+      "raw_variable_domains": {
+        "t_card_valid_from": "[0, 10]",
+        "t_pre_boarding_check": "[1, 100]",
+        "t_card_valid_until": "[0, 365]",
+        "t_execution": "[1, 100]",
+        "has_valid_passport": "Bool",
+        "is_eu_citizen": "Bool",
+        "eu_sponsor_nationality_ms": "{0: IE, 1: CY, 2: MS_A, 3: MS_B}",
+        "host_ms": "{0: IE, 1: CY, 2: MS_A, 3: MS_B}",
+        "accompanying_or_joining": "Bool",
+        "family_link_proven": "Bool",
+        "has_eu_family_card": "Bool",
+        "card_linked_to_active_passport": "Bool",
+        "card_bio_matches_passport": "Bool",
+        "card_scope_covers_dest": "Bool",
+        "card_issuing_ms": "{0: IE, 1: CY, 2: MS_A}",
+        "sbc_art39_notified": "Bool (independent; False for non-Schengen IE/CY)",
+        "has_valid_etias_or_visa": "Bool",
+        "has_sis_art24_alert": "Bool",
+        "art27_public_policy_genuine_present_threat": "Bool",
+        "carrier_strict_art39_gate": "Bool",
+        "route_mode": "{0: EXTERNAL_AIR, 1: INTERNAL_SCHENGEN_COACH, 2: INTERNAL_SCHENGEN_AIR, 3: INTERNAL_SCHENGEN_FERRY}",
+        "reintroduced_sbc_art25_controls": "Bool"
+      },
+      "exact_encoded_constraints": [
+        "t_card_valid_from <= t_card_valid_until AND t_pre_boarding_check <= t_execution",
+        "Implies(Or(card_issuing_ms == 0, card_issuing_ms == 1), Not(sbc_art39_notified)) (MS_A sbc_art39_notified free)",
+        "Or(Not(is_internal_schengen_route), reintroduced_sbc_art25_controls) (Touring Tours C-412/17 / SBC Art. 23)",
+        "card_legally_valid_and_bound == (has_eu_family_card AND t_card_valid_from <= t_pre_boarding_check <= t_card_valid_until AND card_linked_to_active_passport AND card_bio_matches_passport AND card_scope_covers_dest)",
+        "dir_2004_38_derived == (has_valid_passport AND host_ms != eu_sponsor_nationality_ms AND accompanying_or_joining AND Or(card_legally_valid_and_bound, family_link_proven))",
+        "substantive_eu_right == ((is_eu_citizen OR dir_2004_38_derived) AND Implies(has_sis_art24_alert, Not(art27_public_policy_genuine_present_threat)))",
+        "carrier_clears_boarding == (has_valid_passport AND (is_eu_citizen OR has_valid_etias_or_visa OR (card_legally_valid_and_bound AND sbc_art39_notified) OR (dir_2004_38_derived AND Not(carrier_strict_art39_gate))))",
+        "denied_boarding_carrier_liability == (has_valid_passport AND Not(carrier_clears_boarding))",
+        "sbc_art14_decision_issued == False AND ees_refusal_recorded == False"
+      ],
+      "pruning_symmetry_blocking_clauses": [
+        "4-state sponsor/host MS encoding (IE, CY, MS_A, MS_B) and 4-mode route encoding",
+        "Track-2 restriction: ActProvenance == LAWFUL_STATUTORY_ACT only",
+        "Optimization minimizes t_pre_boarding_check, card_issuing_ms, and eu_sponsor_nationality_ms"
+      ],
+      "timeout_cap_ms": 5000,
+      "searched_combinations": 11,
+      "sat_count": 3,
+      "unsat_count": 8,
+      "unknown_count": 0,
+      "unexplored_space_disclosure": "Bounded to single pre-boarding check against 3 card-issuing MS classes (IE, CY, MS_A) and 4 route modes; derives Dir 2004/38 Art. 3(1) entitlement and Art. 27 proportionality without modeling multi-leg itineraries.",
+      "solver_runtime_ms": 63.846,
+      "primary_query_result": "SAT",
+      "control_queries": [
+        {
+          "query_name": "sbc_art39_notified_bound_permit_clears_boarding",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.135
+        },
+        {
+          "query_name": "unnotified_ms_a_card_still_denied_under_strict_art39_gate",
+          "expected": "SAT",
+          "actual": "SAT",
+          "passed": true,
+          "runtime_ms": 2.283
+        },
+        {
+          "query_name": "internal_schengen_coach_barred_by_touring_tours",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.128
+        },
+        {
+          "query_name": "internal_schengen_air_and_ferry_barred_by_touring_tours",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.136
+        },
+        {
+          "query_name": "touring_tours_control_non_tautological_without_statutory_ban",
+          "expected": "SAT",
+          "actual": "SAT",
+          "passed": true,
+          "runtime_ms": 2.434
+        },
+        {
+          "query_name": "static_eu_sponsor_mccarthy_c434_09_no_dir2004_38_right",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.063
+        },
+        {
+          "query_name": "routine_sis_alert_without_art27_threat_preserves_dir2004_38_right",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.088
+        },
+        {
+          "query_name": "carrier_recognizing_ryanair_c754_18_clears_boarding",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.085
+        },
+        {
+          "query_name": "mccarthy_static_sponsor_non_art39_card_cannot_clear_even_gate_relaxed",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.082
+        },
+        {
+          "query_name": "unaccompanied_non_art39_card_cannot_clear_even_gate_relaxed",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.044
+        }
+      ],
+      "minimized_witness": {
+        "t_card_valid_from": 0,
+        "t_pre_boarding_check": 1,
+        "t_card_valid_until": 1,
+        "t_execution": 5,
+        "card_issuing_ms": "IE",
+        "eu_sponsor_nationality_ms": "IE",
+        "host_ms": "MS_A",
+        "accompanying_or_joining": true,
+        "sbc_art39_notified": false,
+        "has_valid_passport": true,
+        "has_eu_family_card": true,
+        "card_linked_to_active_passport": true,
+        "card_bio_matches_passport": true,
+        "card_scope_covers_dest": true,
+        "carrier_strict_art39_gate": true,
+        "route_mode": "EXTERNAL_AIR"
+      },
+      "differential_oracle_verification": {
+        "agreed": true,
+        "replay_ok": true,
+        "controls_verified": true,
+        "invariants": {
+          "p1_precondition_soundness": true,
+          "p3_history_immutability": true,
+          "p4_sync_non_creation": true
+        },
+        "z3_expected": {
+          "last_border_outcome": "DENIED_BOARDING_CARRIER_LIABILITY",
+          "substantive_entry_right": "OVERRIDDEN_EU_FREE_MOVEMENT",
+          "sbc_art14_refusal_decisions": 0,
+          "ees_refusal_recorded": false
+        },
+        "oracle_actual": {
+          "last_border_outcome": "DENIED_BOARDING_CARRIER_LIABILITY",
+          "substantive_entry_right": "OVERRIDDEN_EU_FREE_MOVEMENT",
+          "sbc_art14_refusal_decisions": 0,
+          "ees_refusal_recorded": false
+        },
+        "final_crossing_history_len": 0,
+        "api_pnr_submissions_len": 0
+      },
+      "cluster_signature": "d7eeb17f7d6ac8e0",
+      "research_questions_for_legal_team": [
+        "When an air carrier facing Dir 2001/51/EC / CISA Art. 26 penalties enforces a strict SBC Art. 39 list check and denies boarding to an IE/CY Dir 2004/38 Art. 10/20 cardholder (Ryanair C-754/18), does the absence of an SBC Art. 14 written refusal or EES refusal record violate Charter Art. 47 effective-remedy guarantees (El Hassani C-403/16)?",
+        "Does API transmission (Dir 2004/82/EC) or PNR transfer (Dir 2016/681) provide any carrier safe harbor from CISA Art. 26 return/penalty liability for non-uniform Dir 2004/38, EU-WA-01, or EU-TPD-01 proofs?",
+        "Under Dir 2004/38 Art. 27 and Commission v Spain (C-503/03), what operational SIRENE/carrier-gate mechanism prevents a routine SIS Art. 24 overstay alert from blocking a mobile EU citizen's family member before border arrival?"
+      ],
+      "primary_sat": 1,
+      "control_sat": 2,
+      "optimize_passes": 1,
+      "total_solver_calls": 12
+    },
+    {
+      "probe_id": "PROBE_6_MULTI_COUNTRY_RENEWAL_ASYMMETRY",
+      "title": "Multi-Country Provisional Renewal & Territorial Asymmetry (DE \u00a781(4)/\u00a781(3), FR R\u00e9c\u00e9piss\u00e9, IT Ricevuta, ES Regreso, PL Stempel, HU ITJI)",
+      "engines": [
+        "C_CROSS_BORDER",
+        "E_RIGHTS_LOSS"
+      ],
+      "classification_track": "TRACK1_LAWFUL_SYSTEMIC_ANOMALY",
+      "rule_status": "APPROVED_MODEL_v1.1",
+      "epistemic_label": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+      "invoked_approved_rules": [
+        {
+          "rule_id": "EU-SBC-01",
+          "instrument": "Regulation (EU) 2016/399 (Schengen Borders Code \u2014 CELEX 32016R0399)",
+          "article_pinpoint": "Art. 6(1)-(2) & Art. 14",
+          "summary": "External border entry check evaluates valid travel document, visa/ETIAS/permit, 90/180 short-stay conditions, SIS alerts, and substantive entitlement.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0001"
+          ]
+        },
+        {
+          "rule_id": "EU-SBC-03",
+          "instrument": "Regulation (EU) 2016/399 (Schengen Borders Code \u2014 CELEX 32016R0399)",
+          "article_pinpoint": "Art. 12 & Art. 14 (with EES Art. 12(3) / Art. 16)",
+          "summary": "Rebuttable duration-of-stay presumption, exit border event recording, and reasoned written refusal taking immediate effect.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0001",
+            "CLM-0003"
+          ]
+        },
+        {
+          "rule_id": "EU-SBC-04",
+          "instrument": "Regulation (EU) 2016/399 as amended by Reg (EU) 2024/1717 (CELEX 32016R0399 / 32024R1717)",
+          "article_pinpoint": "Art. 39 (notified residence permits list)",
+          "summary": "Member State notification of Art. 2(16)(a)/(b) residence permits governing Schengen-wide border recognition.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0001",
+            "CLM-0010"
+          ]
+        },
+        {
+          "rule_id": "EU-CISA-01",
+          "instrument": "Convention Implementing the Schengen Agreement (CELEX 42000A0922(02))",
+          "article_pinpoint": "Art. 20(2)-(2d) & Art. 21(1)-(2a)",
+          "summary": "90/180 intra-Schengen circulation for Art. 39 residence-permit/D-visa holders.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_ACQUIS_CONVENTION_AS_AMENDED_BY_REGULATION",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0002"
+          ]
+        },
+        {
+          "rule_id": "EU-ETIAS-01",
+          "instrument": "Regulation (EU) 2018/1240 (ETIAS \u2014 CELEX 32018R1240)",
+          "article_pinpoint": "Art. 2(1)-(2)",
+          "summary": "Mandatory ETIAS scope for Annex II visa-exempt TCNs and statutory exemptions for residence-permit/D-visa/Art. 10-20 card holders.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_DIRECTLY_APPLICABLE",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0089"
+          ]
+        },
+        {
+          "rule_id": "NAT-RENEWAL-ANNEX22",
+          "instrument": "EC DG HOME SBC Art. 39 / Annex 22 (11/08/2026) & EU CELLAR NIM vs National Provisional Renewal Statutes",
+          "article_pinpoint": "SBC Art. 2(16)(b), Art. 39 Annex 22; CISA Art. 21; DE/FR/IT/ES/PL/HU Renewal Acts",
+          "summary": "Cross-border re-entry and third-MS hub transit during timely permit renewal depend on official Annex 22 notification, direct-border-only national exceptions, or exit border-surrender extinguishment.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "EU_REGULATION_PLUS_OFFICIAL_ANNEX22_AND_NATIONAL_STATUTE",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0090",
+            "CLM-0001",
+            "CLM-0002",
+            "CLM-0013",
+            "CLM-0014",
+            "CLM-0031",
+            "CLM-0033",
+            "CLM-0034",
+            "CLM-0044"
+          ]
+        },
+        {
+          "rule_id": "NAT-DE-AUFENTHG-81",
+          "instrument": "Aufenthaltsgesetz (AufenthG \u2014 Germany)",
+          "article_pinpoint": "Secs. 81(3)-(4), 84; DG HOME Annex 22 (DE)",
+          "summary": "Fiktionsbescheinigung splits sharply: Sec. 81(4) Box 3 permits Schengen re-entry ONLY paired with expired permit + passport; Sec. 81(3) grants NO re-entry.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "NATIONAL_STATUTE_VERIFIED_WITH_ANNEX22",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0013",
+            "CLM-0090"
+          ]
+        },
+        {
+          "rule_id": "NAT-FR-CESEDA-RENEWAL",
+          "instrument": "CESEDA & CRPA (France)",
+          "article_pinpoint": "Arts. R.431-12, R.431-15, R.431-15-1, R.431-15-2 CESEDA; DG HOME Annex 22 (FR)",
+          "summary": "Timely renewal attestation de prolongation d'instruction / recepisse de renouvellement permits Schengen travel & re-entry ONLY when paired with expired card.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "NATIONAL_STATUTE_VERIFIED_WITH_ANNEX22",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0033",
+            "CLM-0090"
+          ]
+        },
+        {
+          "rule_id": "NAT-IT-TUI-RICEVUTA",
+          "instrument": "D.Lgs. 286/1998 (TUI) & Nota Min. Interno 400/C/2006 (Italy)",
+          "article_pinpoint": "Arts. 5 & 5(9-bis) TUI; Nota 400/C/2006; DG HOME Annex 22 (IT)",
+          "summary": "Timely renewal ricevuta is NOT Annex 22 Schengen-transit notified: re-entry requires direct non-stop travel through the same Italian border crossing with expired permit + passport.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "NATIONAL_STATUTE_VERIFIED_WITH_ANNEX22",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0034",
+            "CLM-0090"
+          ]
+        },
+        {
+          "rule_id": "NAT-ES-RD1155-REGRESO",
+          "instrument": "Ley Org\u00e1nica 4/2000 & Real Decreto 1155/2024 (Spain)",
+          "article_pinpoint": "Art. 5 RD 1155/2024 (90-day cap); DG HOME Annex 22 (ES)",
+          "summary": "Autorizaci\u00f3n de regreso (max 90 days) permits re-entry ONLY directly at Spanish border posts with no CISA Art. 21 third-MS Schengen hub transit.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "NATIONAL_STATUTE_VERIFIED_WITH_ANNEX22",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0031",
+            "CLM-0090"
+          ]
+        },
+        {
+          "rule_id": "NAT-PL-CUDZ-108",
+          "instrument": "Ustawa o cudzoziemcach (Act on Foreigners \u2014 Poland)",
+          "article_pinpoint": "Arts. 108 & 206; DG HOME Annex 22 (PL)",
+          "summary": "Voivode passport stamp (stempel) confers domestic lawful stay until final decision with NO re-entry or CISA Art. 21 circulation, while preserving post-exit domestic certificate.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "NATIONAL_STATUTE_VERIFIED_WITH_ANNEX22",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0014",
+            "CLM-0090"
+          ]
+        },
+        {
+          "rule_id": "NAT-HU-BTATV-20",
+          "instrument": "Act XC of 2023 (Bt\u00e1tv.) & Gov. Decree 35/2024 (Hungary)",
+          "article_pinpoint": "20. \u00a7 (4)-(5) Act XC of 2023 (Bt\u00e1tv.); DG HOME Annex 22 (HU)",
+          "summary": "OIF ITJI entitles stay strictly inside Hungary with NO exit/re-entry right and mandates border surrender upon exit, extinguishing certificate validity.",
+          "status": "APPROVED_MODEL_v1.1",
+          "precedence_tier": "NATIONAL_STATUTE_VERIFIED_WITH_ANNEX22",
+          "temporal_anchor": "t_execution",
+          "disclaimer": "APPROVED_MODEL_v1.1 \u2014 PI-AUTHORIZED CORE KERNEL + PROBES 1\u20136 (ROUND-5 VERIFIED)",
+          "claim_ids": [
+            "CLM-0044",
+            "CLM-0090"
+          ]
+        }
+      ],
+      "raw_variable_domains": {
+        "regime_a": "{0: DE_81_4, 1: DE_81_3, 2: FR_RECEPISSE_RENEWAL, 3: IT_RICEVUTA, 4: ES_AUTORIZACION_REGRESO, 5: PL_STEMPEL, 6: HU_ITJI}",
+        "regime_b": "{0: DE_81_4, 1: DE_81_3, 2: FR_RECEPISSE_RENEWAL, 3: IT_RICEVUTA, 4: ES_AUTORIZACION_REGRESO, 5: PL_STEMPEL, 6: HU_ITJI}",
+        "timely_renewal_filed": "Bool",
+        "has_valid_passport": "Bool",
+        "has_expired_card_in_hand": "Bool",
+        "no_sis_alert": "Bool",
+        "is_annex_ii_visa_exempt": "Bool",
+        "has_separate_uniform_visa": "Bool",
+        "has_valid_etias": "Bool",
+        "within_90_180_budget": "Bool",
+        "direct_issuing_ms_border": "Bool",
+        "same_italian_bcp_reentry": "Bool",
+        "traveled_outside_issuing_ms": "Bool",
+        "days_since_receipt_issued": "[0, 180]"
+      },
+      "exact_encoded_constraints": [
+        "Each regime is parameterized by statutory flags: (lawful_domestic_stay, annex22_notified, direct_national_reentry_exception, exit_extinguishes_return_right, requires_expired_card_pairing, has_prior_expired_permit, requires_same_bcp, max_validity_days)",
+        "has_valid_etias_annex_ii == (has_valid_etias AND is_annex_ii_visa_exempt AND within_90_180_budget)",
+        "has_separate_short_stay_basis == (has_separate_uniform_visa OR has_valid_etias_annex_ii)",
+        "post_exit_domestic_certificate_intact == (lawful_domestic_stay AND Not(traveled_outside_issuing_ms AND exit_extinguishes_return_right))",
+        "receipt_within_validity == (days_since_receipt_issued <= max_validity_days) (ES_AUTORIZACION_REGRESO capped at 90d per RD 1155/2024 Art. 5)",
+        "pairing_ok == Implies(requires_expired_card_pairing, (has_expired_card_in_hand AND has_prior_expired_permit))",
+        "same_bcp_ok == Implies(requires_same_bcp, same_italian_bcp_reentry) (IT Nota Min. Interno 400/C/2006)",
+        "schengen_annex22_ok == (annex22_notified AND pairing_ok AND receipt_within_validity AND doc_valid_after_exit)",
+        "direct_only_ok == (direct_issuing_ms_border AND direct_national_reentry_exception AND same_bcp_ok AND pairing_ok AND receipt_within_validity AND doc_valid_after_exit)",
+        "external_schengen_reentry_allowed == (has_valid_passport AND no_sis_alert AND lawful_domestic_stay AND (has_separate_short_stay_basis OR schengen_annex22_ok OR direct_only_ok))",
+        "PRIMARY 6A: timely_renewal_filed AND has_valid_passport AND has_expired_card_in_hand AND no_sis_alert AND Not(has_separate_uniform_visa) AND Not(has_valid_etias) AND same_italian_bcp_reentry AND days_since_receipt_issued == 20 AND traveled_outside_issuing_ms AND reentry_allowed_a AND Not(reentry_allowed_b)"
+      ],
+      "pruning_symmetry_blocking_clauses": [
+        "7 audited national renewal regimes grounded in LEGAL/NATIONAL/ and DG HOME Annex 22 (11/08/2026)",
+        "Track-2 restriction: ActProvenance == LAWFUL_STATUTORY_ACT only",
+        "Exhaustive 14-cell regime x route_topology scan + 20 ETIAS/Visa alignment cells + 4 precision cells verified 100% against SchengenOracle"
+      ],
+      "timeout_cap_ms": 5000,
+      "searched_combinations": 53,
+      "sat_count": 20,
+      "unsat_count": 33,
+      "unknown_count": 0,
+      "unexplored_space_disclosure": "Bounded to 7 audited European provisional-renewal regimes (DE \u00a781(4), DE \u00a781(3), FR r\u00e9c\u00e9piss\u00e9, IT ricevuta, ES autorizaci\u00f3n de regreso, PL Art. 108 stamp, HU Bt\u00e1tv. 20. \u00a7 (5) ITJI) across 2 external border topologies (direct national entry vs third-MS Schengen hub transit); does not exhaustively encode all 30 Annex 22 states or bilateral local border traffic / enclave exceptions.",
+      "solver_runtime_ms": 586.103,
+      "primary_query_result": "SAT",
+      "control_queries": [
+        {
+          "query_name": "query_6b_it_es_allow_direct_national_reentry",
+          "expected": "SAT",
+          "actual": "SAT",
+          "passed": true,
+          "runtime_ms": 12.873
+        },
+        {
+          "query_name": "query_6b_it_es_fail_third_ms_hub_transit",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 2.805
+        },
+        {
+          "query_name": "query_6b_de81_4_fr_recepisse_succeed_both_direct_and_hub",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 2.206
+        },
+        {
+          "query_name": "query_6b_de81_3_initial_no_expired_card_fails",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.175
+        },
+        {
+          "query_name": "query_6b_pl_stempel_fails_reentry_without_visa_or_etias",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.122
+        },
+        {
+          "query_name": "query_6b_hu_itji_fails_reentry_without_visa_or_etias",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.12
+        },
+        {
+          "query_name": "query_6c_uniform_annex22_counterfactual_eliminates_asymmetry",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.55
+        },
+        {
+          "query_name": "query_6d_pl_stempel_preserves_certificate_post_exit",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.086
+        },
+        {
+          "query_name": "query_6d_hu_itji_extinguishes_certificate_on_exit",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.042
+        },
+        {
+          "query_name": "query_6e_it_ricevuta_different_bcp_fails",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.119
+        },
+        {
+          "query_name": "query_6f_es_regreso_exceeding_90_day_cap_fails",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 1.117
+        },
+        {
+          "query_name": "query_6g_etias_alone_annex_i_cannot_reenter",
+          "expected": "UNSAT",
+          "actual": "UNSAT",
+          "passed": true,
+          "runtime_ms": 2.726
+        },
+        {
+          "query_name": "query_6h_etias_alone_annex_ii_within_budget_admits",
+          "expected": "SAT",
+          "actual": "SAT",
+          "passed": true,
+          "runtime_ms": 1.861
+        },
+        {
+          "query_name": "query_6i_uniform_visa_c_alone_annex_i_admits",
+          "expected": "SAT",
+          "actual": "SAT",
+          "passed": true,
+          "runtime_ms": 1.812
+        }
+      ],
+      "minimized_witness": {
+        "regime_a_code": 0,
+        "regime_a_name": "DE_81_4",
+        "regime_b_code": 3,
+        "regime_b_name": "IT_RICEVUTA",
+        "timely_renewal_filed": true,
+        "has_valid_passport": true,
+        "has_expired_card_in_hand": true,
+        "no_sis_alert": true,
+        "has_separate_uniform_visa": false,
+        "has_valid_etias": false,
+        "is_annex_ii_visa_exempt": false,
+        "within_90_180_budget": false,
+        "direct_issuing_ms_border": false,
+        "same_italian_bcp_reentry": true,
+        "days_since_receipt_issued": 20,
+        "traveled_outside_issuing_ms": true,
+        "external_schengen_reentry_allowed_a": true,
+        "external_schengen_reentry_allowed_b": false,
+        "regime_matrix_14_cells": [
+          {
+            "regime": "DE_81_4",
+            "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_4",
+            "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED_TRANSIT_SBC_ART6_5_A",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": false,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": false,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "FR_RECEPISSE_RENEWAL",
+            "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "FR_RECEPISSE_RENEWAL",
+            "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED_TRANSIT_SBC_ART6_5_A",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "ES_AUTORIZACION_REGRESO",
+            "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "ES_AUTORIZACION_REGRESO",
+            "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          }
+        ],
+        "etias_visa_alignment_cells": [
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "VISA_C_UNIFORM_ANNEX_I",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_WITHIN_90_180",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_I_FORBIDDEN",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_OVER_90_180",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "NEITHER_VISA_NOR_ETIAS",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "VISA_C_UNIFORM_ANNEX_I",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "ETIAS_AUTH_ANNEX_II_WITHIN_90_180",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "ETIAS_AUTH_ANNEX_I_FORBIDDEN",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "ETIAS_AUTH_ANNEX_II_OVER_90_180",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "NEITHER_VISA_NOR_ETIAS",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "VISA_C_UNIFORM_ANNEX_I",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_WITHIN_90_180",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_I_FORBIDDEN",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_OVER_90_180",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "NEITHER_VISA_NOR_ETIAS",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "VISA_C_UNIFORM_ANNEX_I",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_WITHIN_90_180",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_I_FORBIDDEN",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_OVER_90_180",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "NEITHER_VISA_NOR_ETIAS",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          }
+        ],
+        "precision_differential_cells": [
+          {
+            "check": "IT_RICEVUTA_DIFFERENT_BCP",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "check": "ES_AUTORIZACION_REGRESO_DAY_95_EXPIRED",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "check": "PL_STEMPEL_POST_EXIT_CERTIFICATE_INTACT",
+            "z3_expected_intact": true,
+            "z3_query_sat": true,
+            "oracle_certificate_intact": true,
+            "oracle_doc_status": "VALID",
+            "agreed": true
+          },
+          {
+            "check": "HU_ITJI_POST_EXIT_CERTIFICATE_INTACT",
+            "z3_expected_intact": false,
+            "z3_query_sat": true,
+            "oracle_certificate_intact": false,
+            "oracle_doc_status": "REVOKED_EX_NUNC",
+            "agreed": true
+          }
+        ]
+      },
+      "differential_oracle_verification": {
+        "agreed": true,
+        "replay_ok": true,
+        "invariants_regime_a": {
+          "p1_precondition_soundness": true,
+          "p3_history_immutability": true,
+          "p4_sync_non_creation": true
+        },
+        "invariants_regime_b": {
+          "p1_precondition_soundness": true,
+          "p3_history_immutability": true,
+          "p4_sync_non_creation": true
+        },
+        "z3_expected": {
+          "regime_a_reentry_allowed": true,
+          "regime_b_reentry_allowed": false,
+          "all_14_matrix_cells_agreed": true,
+          "all_etias_visa_cells_agreed": true,
+          "all_precision_cells_agreed": true
+        },
+        "oracle_actual": {
+          "regime_a_reentry_allowed": true,
+          "regime_b_reentry_allowed": false,
+          "all_14_matrix_cells_agreed": true,
+          "all_etias_visa_cells_agreed": true,
+          "all_precision_cells_agreed": true
+        },
+        "regime_a_outcome": "ADMITTED_TRANSIT_SBC_ART6_5_A",
+        "regime_b_outcome": "REFUSED_BORDER_CHECK",
+        "regime_matrix_14_cells": [
+          {
+            "regime": "DE_81_4",
+            "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_4",
+            "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED_TRANSIT_SBC_ART6_5_A",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": false,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": false,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "FR_RECEPISSE_RENEWAL",
+            "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "FR_RECEPISSE_RENEWAL",
+            "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED_TRANSIT_SBC_ART6_5_A",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "ES_AUTORIZACION_REGRESO",
+            "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "ES_AUTORIZACION_REGRESO",
+            "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": false,
+            "has_prior_expired_permit": true,
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          }
+        ],
+        "etias_visa_alignment_cells": [
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "VISA_C_UNIFORM_ANNEX_I",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_WITHIN_90_180",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_I_FORBIDDEN",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_OVER_90_180",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "DE_81_3",
+            "direct_issuing_ms_border": true,
+            "case": "NEITHER_VISA_NOR_ETIAS",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "VISA_C_UNIFORM_ANNEX_I",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "ETIAS_AUTH_ANNEX_II_WITHIN_90_180",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "ETIAS_AUTH_ANNEX_I_FORBIDDEN",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "ETIAS_AUTH_ANNEX_II_OVER_90_180",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "IT_RICEVUTA",
+            "direct_issuing_ms_border": false,
+            "case": "NEITHER_VISA_NOR_ETIAS",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "VISA_C_UNIFORM_ANNEX_I",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_WITHIN_90_180",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_I_FORBIDDEN",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_OVER_90_180",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "PL_STEMPEL",
+            "direct_issuing_ms_border": true,
+            "case": "NEITHER_VISA_NOR_ETIAS",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "VISA_C_UNIFORM_ANNEX_I",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_WITHIN_90_180",
+            "z3_reentry_allowed": true,
+            "oracle_reentry_allowed": true,
+            "oracle_outcome": "ADMITTED",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_I_FORBIDDEN",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "ETIAS_AUTH_ANNEX_II_OVER_90_180",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "regime": "HU_ITJI",
+            "direct_issuing_ms_border": true,
+            "case": "NEITHER_VISA_NOR_ETIAS",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          }
+        ],
+        "precision_differential_cells": [
+          {
+            "check": "IT_RICEVUTA_DIFFERENT_BCP",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "check": "ES_AUTORIZACION_REGRESO_DAY_95_EXPIRED",
+            "z3_reentry_allowed": false,
+            "oracle_reentry_allowed": false,
+            "oracle_outcome": "REFUSED_BORDER_CHECK",
+            "agreed": true
+          },
+          {
+            "check": "PL_STEMPEL_POST_EXIT_CERTIFICATE_INTACT",
+            "z3_expected_intact": true,
+            "z3_query_sat": true,
+            "oracle_certificate_intact": true,
+            "oracle_doc_status": "VALID",
+            "agreed": true
+          },
+          {
+            "check": "HU_ITJI_POST_EXIT_CERTIFICATE_INTACT",
+            "z3_expected_intact": false,
+            "z3_query_sat": true,
+            "oracle_certificate_intact": false,
+            "oracle_doc_status": "REVOKED_EX_NUNC",
+            "agreed": true
+          }
+        ]
+      },
+      "cluster_signature": "f3e6c66a032eef4b",
+      "research_questions_for_legal_team": [
+        "Under SBC Art. 2(16)(b) and Art. 39 Annex 22, when an identically situated timely-renewing TCN holds a domestically lawful provisional document (e.g., IT ricevuta under TUI Art. 5(9-bis) / Nota 400/C/2006 same-BCP rule or ES autorizaci\u00f3n de regreso under RD 1155/2024 Art. 5 90-day cap), does lack of Annex 22 notification lawfully expose the traveler to hub-airport transit refusal in MS-B (and enclave containment traps in Campione d'Italia / Ll\u00edvia)?",
+        "Under PL Art. 108 (domestic stay preserved post-exit, no re-entry right) vs HU Bt\u00e1tv. 20. \u00a7 (5) (exit extinguishes validity / border surrender of ITJI), how does EES exit registration interact with domestic renewal continuity if the TCN inadvertently exits Schengen or transits a juxtaposed border?",
+        "Would uniform EU-wide Annex 22 notification of timely-renewal receipts (without exit-surrender rules) eliminate cross-border renewal asymmetry under CISA Art. 21 and SBC Art. 6(5)(a)?"
+      ],
+      "primary_sat": 1,
+      "control_sat": 3,
+      "optimize_passes": 1,
+      "total_solver_calls": 54
+    }
+  ]
+}

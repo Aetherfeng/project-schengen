@@ -43,6 +43,7 @@
 ---
 
 ## 3. Dual-Track Formal Modeling & Legacy Boundary
-- **`MODEL/approved/v1.0/` (`APPROVED_MODEL v1.0`)**: PI-authorized & `05B` Round-5 verified promotion of the **Core Kernel** (`core_kernel.py`, `schengen_oracle.py`) + **Probes 1–4** (`PROBE_1`..`PROBE_4`), strictly scoped to Full-Schengen directly applicable EU Regulations (`SBC`, `EES`, `VIS`, `SIS`, `ETIAS`, `CIR/MID`) with explicit `DSP-001`–`008` scope boundaries (`DEC-024`).
-- **`MODEL/exploratory/` (`EXPLORATORY_MODEL`)**: Retains **Probes 5 & 6** (`PROBE_5_CARRIER_PREBOARD_RYANAIR_DENIAL`, `PROBE_6_MULTI_COUNTRY_RENEWAL_ASYMMETRY`, both `05B` Round-5 verified `SURVIVES_AS_EXPLORATORY_QUESTION`) plus future exploratory probes (`HYPOTHETICAL_PENDING_REVIEW`).
+- **`MODEL/approved/v1.0/` (`APPROVED_MODEL v1.0`, FROZEN)**: PI-authorized & `05B` Round-5 verified historical baseline containing Core Kernel + Probes 1–4 (`DEC-024`, SHA-256 frozen `7/7 OK`).
+- **`MODEL/approved/v1.1/` (`APPROVED_MODEL v1.1`, ACTIVE)**: PI-authorized & `05B` Round-5 verified release adding **Probe 5** (Carrier Pre-Boarding Gatekeeping & *Ryanair*/*Touring Tours*/*McCarthy*/*Commission v Spain*) and **Probe 6** (7-Regime Multi-Country Renewal Asymmetry anchored in `[L1]` DG HOME Annex 22 + domestic statutes across `DE, FR, IT, ES, PL, HU`), bringing Track 2 to **6 / 6 verified probes** (`DEC-025`, SHA-256 frozen `7/7 OK`).
+- **`MODEL/exploratory/` (`EXPLORATORY_MODEL`)**: Sandbox for future next-wave probes (e.g., `CY` Decision 565/2014 single-entry exhaustion, `AD`/`SM`/`VA`/`DK-FO` missing EES exit, `UK-GI` Gibraltar, 2024 Screening + Eurodac) tagged `HYPOTHETICAL_PENDING_REVIEW`.
 - **`LEGACY_FROZEN/`**: Clean-Room v2 Mode (`DEC-002`); read-only mount point preserved if Stage 1–3.2.1 is imported later.
