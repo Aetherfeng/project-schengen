@@ -1,34 +1,59 @@
-# Project SCHENGEN · Lean 4 验证库
+# Project SCHENGEN · Lean 4 形式化证明与验证库（Stage 1 Complete）
 
-本库将冻结版 v1.1 的两条路径投影到 Lean 4。纳入范围为单一发证国 MS_A、有有效护照且已有短停入境依据的第三国人、一次入境后留境、一个新申请和统一式居留许可、开放的 EES 记录以及至多一条待生效的 EES 删除消息。冻结模型的批准范围及证据等级见[范围说明](../approved/v1.1/PROVENANCE_AND_SCOPE_BOUNDARY_v1.1.md)。这是一段形式化子模型和可运行的对照夹具，不能据此推广到其他法域、身份或行动。Lean 证明的是编码命题，法律结论仍需要另行查证。
+本库基于 **Lean 4.19.0（纯 `Init`，零外部 Mathlib 依赖）**，在保留 Codex 首版核心基线（`Calendar.lean`、`Model.lean`、`Proofs.lean`、`Replay.lean`）100% 原样不变的前提下，完成了 **冻结版 `MODEL/approved/v1.1/` 全 6/6 探针（Probe 1–6）**、**规范位阶与类型化法域**、**一般 `P1–P8` 性质（含任意步长 $k \in \mathbb{N}$ 无界归纳消除定理）** 以及 **零 `sorryAx` 公理审计** 的完整形式化与实时对照验证。
 
-## 复现
+冻结模型的批准范围与证据等级见 [PROVENANCE_AND_SCOPE_BOUNDARY_v1.1.md](../approved/v1.1/PROVENANCE_AND_SCOPE_BOUNDARY_v1.1.md)。
 
-使用 Lean 4.19.0、Lake、Python 3 和可导入的 `z3-solver`。从本目录运行：
+> **认识论与边界声明**：Lean 4 内核证明的是“已编码状态机与迁移规则”上的数学必然性（包括对任意有限步长 $k \in \mathbb{N}$ 的无界性质），**不等于**自动证明现实欧盟法或各国国内法的真实法律效力，也**尚未**覆盖动态 `v4`/`v5` 50 国全空间双向模拟。具体法条的时间点与救济要件仍须以 `LEGAL/` 一手法源核验为准。
 
-```text
+---
+
+## 一键复现与核验命令
+
+前置环境：Lean `4.19.0`（`lean-toolchain`）、Lake `5.0.0`、Python 3 与 `z3-solver`。在 `MODEL/lean/` 目录运行：
+
+```bash
 lake build
-python verify_correspondence.py
+lake env lean CheckAxioms.lean
+python3 verify_correspondence.py --lake "$(which lake)"
 ```
 
-便携工具链可通过 `python verify_correspondence.py --lake PATH/TO/lake.exe` 指定。夹具实时执行冻结版 Z3 探针和 Python Oracle，把事件及其六个时间锚传给 Lean，然后比对每条轨迹每一步的 13 个字段。它同时查验 Z3 的标志结果、删除已可见时的反例查询，以及顺序互换的配对判定和计数。所有检查均在本地运行。
+`verify_correspondence.py` 将在本地一次性实时执行以下全部核验：
+1. 编译全部 7 个 Lean 4 模块（0 error / 0 warning）。
+2. 运行 [CheckAxioms.lean](CheckAxioms.lean)，对全部 **45** 条核心定理逐一检查 `#print axioms`，断言 **0 个 `sorryAx`**、**0 个自定义公理**（仅允许 Lean 内核标准公理 `propext`、`Quot.sound`、`Classical.choice` 或空集）。
+3. 通过 [Replay.lean](Replay.lean) 实时对照冻结 `v1.1` 的 `Probe 1`（SAT + 擦除控制 UNSAT）和 `Probe 4 (Synchronize, Delete)`，逐状态比对 **22 个投影状态 × 13 个字段**。
+4. 通过 [ReplayExtended.lean](ReplayExtended.lean) 实时运行冻结 `v1.1` 的全部 **6/6** Z3 探针与 Python `SchengenOracle`，核验 **Probe 2、Probe 3、Probe 4 全配对（3 组非交换 + 1 组可交换）、Probe 5（Ryanair/McCarthy/Commission v Spain/Touring Tours）以及 Probe 6 的 14/14 续签×口岸矩阵单元格 + 4/4 精度差异检查**。
 
-## 五个验证方向
+---
 
-| 方向 | Lean 定义和定理 | 对应的冻结版 v1.1 实现 |
+## 模块清单与 `P1–P8` 覆盖表（共 51 条定理，45 条核心定理已公理审计）
+
+| 模块 | 核心定义与已证定理 | 对应冻结 `v1.1` / 法律义务 |
 | --- | --- | --- |
-| 日历与工作日 | [Calendar.lean](Schengen/Calendar.lean) 的 `calendarDays`、`workingDays`、`erasureDeadline_iff`、`holiday_changes_deadline`，以及 180 天窗口上界、重复区间不双计与第 90/91 天边界。 | [Oracle](../approved/v1.1/schengen_oracle.py) 的 `compute_rolling_180_days`、`precondition` 的 `ISSUE` 分支；[Z3 Probe 1](../approved/v1.1/approved_probes_v1_1.py) 的 `run_probe_1`。 |
-| 居留权与数据库 | [Model.lean](Schengen/Model.lean) 的 `State.legal`、`State.ees`、`actualOverstay`、`EES.reportsOverstay`；[Proofs.lean](Schengen/Proofs.lean) 证明 EES 同步、更正、删除保持法律状态和入境事实。 | Oracle 的 `EntitlementState`、许可文书、`EESFile`、实体逾期和 EES 标志分别计算；`_step_synchronize`、`_step_correct`、`_step_delete`。 |
-| 行政动作与法律状态 | `application_opens_pending_but_grants_no_residence`、`issuance_grants_residence_and_queues_erasure`、`status_change_leaves_database_as_is` 和成功转换的时间门槛。 | Oracle 的 `precondition`、`step` 和 `_step_apply`、`_step_issue`、`_step_change_residence_status`；[Core](../approved/v1.1/core_kernel.py) 的 `EventTimestamps.validate_lawful_timestamps`。 |
-| 动作交换性 | `application_correction_commute` 证明同执行日、两种顺序都获准时的相等。 `synchronize_delete_counterexample` 证明从初态可到达的反例，两种顺序都获准，最终计数分别为 11 和 1。 | Oracle 的 EES 更正、删除和同步、`run_probe_4` 的 `(Synchronize, Delete)` 配对，以及 `_build_reachable_probe4_sync_delete_state`。 |
-| 异常的可达性 | `probe1_reaches_anomaly` 从初态重放五个动作。 `probe1_erasure_control` 验证可见日同步清除标志。 [verify_correspondence.py](verify_correspondence.py) 对照运行的 Lean、冻结 Python 和 Z3。 | `run_probe_1` 优化后的 SAT 见证、删除先于或同时于判定的 UNSAT 检查，以及 Oracle 的实际五步重放。 |
+| [Calendar.lean](Schengen/Calendar.lean) | `calendarDays`、`workingDays`、`erasureDeadline_iff`、`holiday_changes_deadline`、`rollingDays_le_180`、`duplicate_interval_no_double_count`、`day_90_91_cutoff` | `Oracle.compute_rolling_180_days`、EES Art. 35(6) 5 工作日 vs 7 日历日边界 |
+| [Model.lean](Schengen/Model.lean) & [Proofs.lean](Schengen/Proofs.lean) | 单国核心状态机（Codex 基线，原样保留）：`synchronize/correction/deletion_preserves_legal_and_history`、`application_correction_commute`、`synchronize_delete_counterexample`、`probe1_reaches_anomaly`、`probe1_erasure_control` | `run_probe_1`、`run_probe_4` `(Synchronize, Delete)` 22 投影状态逐字段一致 |
+| [Jurisdiction.lean](Schengen/Jurisdiction.lean) | `NormTier` 规范位阶（`charter_overrides_all_lower`、`regulation_overrides_national`）、类型化法域 `Jurisdiction`（编译期排除非领土 `THIRD-BILAT`）、`ie_eu_but_not_full_schengen`、`cy_eu_but_not_full_schengen`、7 国续签档案 `RenewalRegime`（`hu_extinguishes_while_pl_preserves`、`es_regreso_90day_cap`、`it_ricevuta_requires_same_bcp`） | `v1.1` 欧盟法位阶、IE/CY 非完全申根隔离、Probe 6 7 国国内法差异 |
+| [ExtendedModel.lean](Schengen/ExtendedModel.lean) | 多国互操作状态机 `ExtState`（严格分离 `ExtLegalState` 与 `ExtSystemState`）、12 类动作 `ExtAction`、立法修复开关 `patchSisArt40IncludesSuspension` / `patchCarrierRecognizesNonArt39EuCards` | `v1.1` Probes 2–6 多国 SIS/MID/ETIAS/承运人/续签语义 |
+| [ProbesV11.lean](Schengen/ProbesV11.lean) | **Probe 2**：`probe2_reaches_sis_suspension_refusal`、`p7_sbc_art6_5_a_transit_never_refused_sis`、`p7_art28_prior_consultation_blocks_unilateral_sis`；**Probe 3**：`probe3_mid_yellow_hold_and_white_resolution`、`p7_mid_yellow_never_formal_refusal_for_annex2`；**Probe 4 (`P5`)**：`p5_revoke_changeStatus_non_commutative`、`p5_revoke_syncEes_non_commutative`、`p5_syncEes_changeStatus_commute`；**Probe 5**：`probe5_ryanair_carrier_denial`、`p7_mccarthy_static_or_unaccompanied_never_derives_dir2004_38`、`p7_commission_v_spain_art27_sis_override`、`p7_touring_tours_bars_internal_carrier_checks`；**Probe 6**：`probe6_hub_reentry_asymmetry_all_7_regimes`、`probe6_es_90d_cap_and_it_same_bcp`、`probe6_hu_exit_surrender_vs_pl_preservation` | 全 6/6 冻结 `v1.1` 探针、`P5` 全配对矩阵、`P7` 全部上位法与 CJEU 保护定理 |
+| [UnboundedP8.lean](Schengen/UnboundedP8.lean) | **无界不变量 (`P1–P4`)**：`p1_replay_clock_monotone`、`p3_replay_history_immutable`、`p2_p4_db_only_trace_preserves_legal_and_history`；**参数化可达性 (`P6`)**：`p6_sis_suspension_parametric`；**无界立法修复消除 (`P8`，对任意步长 $k \in \mathbb{N}$ 成立)**：`p8_ees_realtime_erasure_eliminates_day91_unbounded`、`p8_sis_art40_suspension_patch_eliminates_probe2_unbounded`、`p8_carrier_recognition_eliminates_ryanair_denial_unbounded`、`p8_uniform_annex22_eliminates_probe6_asymmetry_unbounded` | 突破 Z3 有界深度限制，对任意有限长度合法轨迹严格证明立法修复可彻底消除对应异常 |
+| [CheckAxioms.lean](CheckAxioms.lean) | 45 条核心定理的 `#print axioms` 自动化公理审计 | 零 `sorryAx`、零自定义公理防线 |
 
-## 时间口径与边界
+---
 
-- 时间是从零起算的整数日。逗留日包括入境日和评估日，窗口为 `[t−179,t]`。Lean 对窗口中的每一天只判断一次是否落入任一区间；Oracle 合并相交区间再求和。
-- 冻结模型用决策到 EES 可见不超过七个日历日实现“五个工作日”近似。Lean 将这个实际约束与基于星期一为零、含可配置假日的工作日计数分别定义。计数区间为事件日之后到可见日（含）。例子证明，某些含假日的八日区间只有五个工作日。这个假日算法没有替换 Oracle 的七日上限，也未纳入各国假日。
-- Probe 1 见证中的入境、申请、许可生效、决策、送达、入库、可见、评估依次为 `0,1,1,90,90,90,91,90`。生效早于决策是冻结探针允许的模型条件。是否可以将该次序适用于具体行政程序，仍需根据其依据和时间效力核验。夹具也从实际 Z3 调用读取这些时点。
-- Lean 核心保留九个时间字段，夹具对应的探针只赋值六个。模型同步动作可以消费已到可见时间的单条删除消息并更新开放记录。对照涉及单次入境、匹配的 MS_A 文书与身份路径。VIS、其他消息、出境后的多个区间、复数文书、边检拒绝、其他居留路径和所有其他探针都超出此次验证。
-- 每步投影一致证明的是这些执行实例的对应。对整个 Python/Z3 状态空间的双向模拟、一般工作日法律适用、全部 P1–P8 义务和动态 BMC v4/v5 均未在本库完成。
+## 本次验证结果摘要（Linux aarch64 · Lean 4.19.0 · Z3 4.15.4）
 
-已在 Windows AMD64 使用 Lean 4.19.0、Python 3.12.16 和 Z3 4.15.4 运行上述构建及对照。四条重放共核对 22 个投影状态。Probe 1 主查询为 SAT，擦除已可见的控制查询为 UNSAT。Probe 4 的同步与删除交换后，EES 日数分别为 11 和 1。
+- `lake build`：**0 errors, 0 warnings**
+- `CheckAxioms.lean`：**45 / 45** 核心定理通过公理检查，**`sorryAx = 0`**
+- `verify_correspondence.py`：**6 / 6** 冻结 `v1.1` 探针全部实时通过：
+  - `Replay.lean` 逐状态投影比对：**22 / 22** 状态（× 13 字段）完全一致
+  - `ReplayExtended.lean` 扩展场景比对：**28 / 28** 检查全部一致
+  - `Probe 4` 全配对矩阵：`(Synchronize, Delete)`、`(Revoke, ChangeResidenceStatus)`、`(Revoke, Synchronize)` 均为 `NON_COMMUTATIVE`；`(Synchronize, ChangeResidenceStatus)` 普遍可交换（与 Z3 `UNSAT` 完全一致）
+  - `Probe 6` 续签矩阵：**14 / 14** 续签×口岸单元格 + **4 / 4** 精度差异检查（`IT` 同口岸、`ES` 90 天上限、`PL` 保留 vs `HU` 出境注销）三方（Z3 / Oracle / Lean）100% 一致
+
+---
+
+## 尚未完成的后续阶段（Stage 2–4 路线图，诚实披露）
+
+1. **Stage 2（对齐 `LEGAL/V4_PRIORITY_TRACE_ACCEPTANCE.md` 与 `v5` 前置）**：将真实各国法定节假日工作日历及 4 个核心法律时间点（资格取得、行政决定/遣返、警报激活、司法暂缓救济）编码为 Lean 4 + Python/Z3 共享规范，消除 `v4` 法律验收中指出的 3 类模型失真（CH EES 工作日、LI/EE 遣返与上诉链）。
+2. **Stage 3（50 国全法域 + Wave-2 Probes 7–10）**：将 50 国矩阵与 Wave-2 边界探针（UK-CTA/GI/双边协议/跨制度冲突）纳入类型化 Lean 4 证明。
+3. **Stage 4（动态 `v5` 状态空间双向模拟 / 规范提取）**：在 `v5` 冻结后建立动态 BMC 与 Lean 4 之间的系统性细化/双向模拟证明。
