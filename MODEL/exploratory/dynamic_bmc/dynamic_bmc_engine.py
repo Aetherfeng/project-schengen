@@ -1,12 +1,12 @@
 """
-Dynamic Multi-Step Stateful 50-Jurisdiction Z3 Bounded Model Checker v3 (Track 1 Exploratory).
+Dynamic Multi-Step Stateful 50-Jurisdiction Z3 Bounded Model Checker v4 (Track 1 Exploratory).
 
 GOVERNANCE NOTICE:
     EXPLORATORY_HYPOTHESIS_ONLY — NOT A CONFIRMED LEGAL FINDING.
     Rule Status: HYPOTHETICAL_PENDING_REVIEW.
     Compliant with GOVERNANCE/PROJECT_CHARTER.md v2.1.0 §7 (DEC-028).
 
-CORE DESIGN (v3 — Remediating ATK-30..ATK-33 / DSP-033, DSP-034, DSP-036, DSP-038..041):
+CORE DESIGN (v3 baseline inherited by v4 — Remediating ATK-30..ATK-33 / DSP-033, DSP-034, DSP-036, DSP-038..041):
     1. True Forward State Inheritance: S[0] -> E[1] -> S[1] -> ... -> E[k] -> S[k].
        S[0] is strictly clean and lawful (zero pre-seeded anomalies).
     2. 49 Physical European Jurisdictions (0..48: AT..ES-LLIVIA) from
@@ -3786,7 +3786,7 @@ def run_incremental_bmc(
         "governance_disclaimer": EXPLORATORY_DISCLAIMER,
         "rule_status": EXPLORATORY_RULE_STATUS,
         "charter_compliance": "PROJECT_CHARTER.md v2.1.0 §7 (DEC-028)",
-        "engine": "dynamic_bmc_v3_50_jurisdictions",
+        "engine": "dynamic_bmc_v4_50_jurisdictions",
         "z3_version": z3.get_version_string(),
         "jurisdiction_count": len(profiles),
         "physical_european_jurisdictions": 49,
